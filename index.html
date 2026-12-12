@@ -670,6 +670,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .backup-actions { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
   .card.export .backup-actions .btn { width: 100%; justify-content: center; }
 }
+/* In a receipt sheet the readings line up on the right, the way figures do on the receipt itself. */
+.receipt-facts .kv { grid-template-columns: max-content minmax(0, 1fr); }
+.receipt-facts .kv dd { text-align: right; }
 
 </style>
 </head>
@@ -976,7 +979,7 @@ const SECTIONS = [
   { id: "sales", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
   { id: "payroll", label: "Payroll", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M2 21c0-3.5 3-6 7-6s7 2.5 7 6|M17 3.5a4 4 0 0 1 0 7.5|M19 15c1.9.8 3 2.6 3 6" },
   { id: "expenses", label: "Expenses and receipts", short: "Expenses", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
-  { id: "year-end", label: "Year-end and workbook", short: "Year-end", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
+  { id: "year-end", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
   { id: "settings", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
 ];
 
@@ -1239,7 +1242,7 @@ function shortTable(opts, first, noun) {
   const draw = (all) => {
     const rest = opts.rows.length - first;
     box.replaceChildren(table({ ...opts, rows: all ? opts.rows : opts.rows.slice(0, first) }),
-      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${noun}${rest === 1 ? "" : "s"}`, h("span", { class: "arrow", "aria-hidden": "true" }, "⌄")) : null);
+      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${noun}${rest === 1 ? "" : "s"}`, h("span", { class: "arrow", "aria-hidden": "true" }, "⌄")) : "");
   };
   draw(opts.rows.length <= first + 2);
   return box;
@@ -3577,7 +3580,12 @@ function paidFrom(p) {
 }
 function purchaseLine(r) {
   return [h("button", { class: "linkish rowlink", type: "button", onclick: () => purchaseSheet(r) }, r.payee),
-    h("span", { class: "sub" }, `${shortDate(r.date)} · ${r.what || r.category.title}`)];
+    h("span", { class: "sub" }, `${shortDate(r.date)} · ${whatOf(r)}`)];
+}
+/** What a purchase was for, starting with a capital: "Monthly service", or the cost account when the entry doesn't say. */
+function whatOf(r) {
+  const w = r.what || r.category.title;
+  return w.charAt(0).toUpperCase() + w.slice(1);
 }
 
 function expenses() {
@@ -3606,7 +3614,7 @@ function expenses() {
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, `${monthName(state.month)}, by cost account`)),
       h("ul", { class: "cat-bars" }, e.by_category.map((c) => h("li", {},
         h("div", { class: "cat-row" }, h("span", { class: "grow" }, c.title, h("span", { class: "muted small" }, ` · ${plural(c.count, "purchase")}`)),
-          h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, `${Math.round((c.amount * 100) / (t.amount || 1))}%`)),
+          h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)))),
         h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (top || 1)))}%` })))))) : null;
     const list = h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Purchases"), h("span", { class: "muted small" }, t.count ? `${plural(t.count, "purchase")} · receipts are kept for each one of ${dollars(e.receipt_needed_from)} or more` : "")),
@@ -3631,7 +3639,7 @@ async function purchaseSheet(r) {
       : h("a", { class: "btn", href: `data:${rc.content_type};base64,${rc.data}`, download: rc.file_name }, "Open the PDF"),
     h("figcaption", { class: "muted small" }, rc.file_name)) : null;
   openDialog((close) => h("form", { method: "dialog", class: "receipt-sheet" },
-    h("header", {}, h("h2", {}, r.payee), h("p", { class: "muted small" }, [longDate(r.date), r.what || r.category.title].join(" · ")), h("div", {}, receiptBadge(r.status))),
+    h("header", {}, h("h2", {}, r.payee), h("p", { class: "muted small" }, [longDate(r.date), whatOf(r)].join(" · ")), h("div", {}, receiptBadge(r.status))),
     h("div", { class: "receipt-body" },
       picture,
       h("div", { class: "receipt-facts" },
@@ -3646,11 +3654,12 @@ async function purchaseSheet(r) {
           h("dt", {}, "Cost account"), h("dd", {}, r.category.title),
           h("dt", {}, "Paid from"), h("dd", {}, paidFrom(r.paid_from)),
           h("dt", {}, "Entry"), h("dd", {}, h("a", { href: withEntry(r.voucher_no), onclick: close }, `Entry ${r.voucher_no}`))))),
-    h("footer", {},
+    // The step the purchase is waiting for is the main button; with nothing to do, Done is.
+    ((step) => h("footer", {}, h("button", { class: "btn" + (step ? "" : " primary"), type: "button", onclick: close }, step ? "Close" : "Done"), step))(
       viewOnly() ? null
-        : rc && rc.status === "to-confirm" ? h("button", { class: "btn", type: "button", onclick: () => confirmReceiptDialog(r, rc) }, "Confirm readings")
-        : !rc ? h("button", { class: "btn", type: "button", onclick: () => addReceiptDialog(r) }, icon("M12 5v14|M5 12h14"), "Add receipt") : null,
-      h("button", { class: "btn primary", type: "button", onclick: close }, "Done"))));
+        : rc && rc.status === "to-confirm" ? h("button", { class: "btn primary", type: "button", onclick: () => confirmReceiptDialog(r, rc) }, "Confirm readings")
+        : !rc && r.status === "missing" ? h("button", { class: "btn primary", type: "button", onclick: () => addReceiptDialog(r) }, icon("M12 5v14|M5 12h14"), "Add receipt")
+        : !rc ? h("button", { class: "btn", type: "button", onclick: () => addReceiptDialog(r) }, icon("M12 5v14|M5 12h14"), "Add receipt") : null)));
 }
 
 function confirmReceiptDialog(r, rc) {
