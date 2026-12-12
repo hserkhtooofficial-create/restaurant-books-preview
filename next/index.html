@@ -718,6 +718,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .hsplit .hs0 .hb > span { background: var(--accent); }
 .hsplit .hs1 .hb > span { background: var(--faint); }
 .hsplit .htag { position: absolute; right: 0; top: calc(-1 * var(--s4) - 34px); font-size: 0.75rem; font-weight: 600; color: var(--ok); }
+.metric.hero .hprev { margin: var(--s3) 0 0; font-size: var(--f-sm); color: var(--hero-muted); }
 
 /* Lists in a sheet (More, Businesses): plain 48px rows with inset dividers. */
 .sheetlist header { padding-bottom: var(--s2); }
@@ -1481,7 +1482,7 @@ function overview() {
         h("h2", { id: "h-money", class: "visually-hidden" }, "Money in and out"),
         h("div", { class: "metrics" },
           metric(`${d.net_income < 0 ? "Loss" : "Profit"}${asOfDay < to ? " so far" : ""} in ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`, d.net_income,
-            heroSplit([[sellsOverCounter() ? "Sales" : "Income", d.revenue], ["Costs", d.expenses]], reconciledAll ? "Reconciled" : null), "hero"),
+            [heroSplit([[sellsOverCounter() ? "Sales" : "Income", d.revenue], ["Costs", d.expenses]], reconciledAll ? "Reconciled" : null), lastMonthLine(d, asOfDay < to)], "hero"),
           d.receivables ? metric("Customers owe you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"])) : null,
           d.payables ? metric("You owe suppliers", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"])) : null,
           // Money in and out of the bank sits with the bank accounts; here only what the month earned and what is owed.
@@ -1540,10 +1541,11 @@ function niceAxis(min, max) {
   const raw = reach / 2.5;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || 10 * mag;
-  const lo = min < 0 ? -Math.ceil(-min / step) * step : 0;
+  // A small dip below zero (a month under way, say) gets just enough room for its bar, not a whole step of empty grid.
+  const lo = min >= 0 ? 0 : -min <= step * 0.4 ? Math.min(min * 1.15, -step * 0.12) : -Math.ceil(-min / step) * step;
   const hi = Math.max(step, Math.ceil(max / step) * step);
   const ticks = [];
-  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v));
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step / 2; v += step) ticks.push(Math.round(v) || 0);
   return { lo, hi, ticks, at: (v) => (100 * (hi - v)) / (hi - lo) };
 }
 const axisLabel = (cents) => cents === 0 ? "0" : shortMoney(cents).replace("$", "").replace(/\.0(?=[kM])/, "");
@@ -1626,6 +1628,14 @@ function stats(items) {
     h("div", { class: "k" }, label), h("div", { class: "v" + (typeof cents === "number" ? (cents < 0 ? " neg" : "") : " count") }, typeof cents === "number" ? figure(cents) : String(cents)), note ? h("div", { class: "n" }, note) : null)));
 }
 /** Inside the hero tile: the two figures the headline is made of, with a bar showing how they compare. */
+/** While a month is under way, last month's whole result, so a few days of costs paid up front (rent on the 1st) read in context. */
+function lastMonthLine(d, underWay) {
+  if (!underWay || !d.trend) return null;
+  const before = d.trend.find((m) => m.month === addMonths(state.month, -1));
+  if (!before || !(before.revenue || before.expenses)) return null;
+  const name = MONTHS[Number(before.month.slice(5, 7)) - 1];
+  return h("p", { class: "hprev" }, `${name} in full: ${dollars(Math.abs(before.net_income))} ${before.net_income < 0 ? "loss" : "profit"} on ${dollars(before.revenue)} ${sellsOverCounter() ? "sales" : "income"}`);
+}
 function heroSplit(parts, tag) {
   const most = Math.max(1, ...parts.map((p) => Math.abs(p[1])));
   return h("div", { class: "hsplit" }, parts.map(([label, cents], i) =>
@@ -2263,7 +2273,7 @@ function costLines(r, lines) {
   const running = r.expenses.filter((f) => !/^5/.test(f.code));
   const sum = (list) => list.reduce((a, f) => a + f.amount, 0);
   const gross = r.total_revenue - sum(direct);
-  const share = r.total_revenue > 0 ? ` · ${Math.round((gross / r.total_revenue) * 1000) / 10}% of ${sellsOverCounter() ? "sales" : "income"}` : "";
+  const share = r.total_revenue > 0 ? `${Math.round((gross / r.total_revenue) * 1000) / 10}% of ${sellsOverCounter() ? "sales" : "income"}` : "";
   return [
     lines(sellsOverCounter() ? "Cost of sales" : "Direct costs", direct, sum(direct), sellsOverCounter() ? "Total cost of sales" : "Total direct costs"),
     h("tr", { class: "subtotal" }, h("td", {}, "Gross profit", h("span", { class: "muted small" }, share)), h("td", { class: "num" + (gross < 0 ? " loss" : "") }, amount(gross))),
