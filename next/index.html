@@ -834,6 +834,37 @@ tfoot td strong, tr.total td strong, tr.subtotal td strong { font-weight: 600; }
 /* A loss's cents keep the loss's colour, at full strength, rather than a pale pink. */
 .metric .v.neg .c, .stat .v.neg .c, .chart-sum .v.neg .c, .year-figs .v.neg .c { color: inherit; opacity: 1; }
 
+/* Tinted icon tiles: an outlined icon on a soft wash of its own colour (menus, figure tiles). A small, harmonised set. */
+.tile { width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center; flex: none; background: var(--t-bg); }
+.tile svg { width: 18px !important; height: 18px !important; stroke: var(--t-fg) !important; stroke-width: 1.8; }
+.t-blue { --t-bg: #eaf1ff; --t-fg: #1d4ed8; } .t-indigo { --t-bg: #eef0ff; --t-fg: #4338ca; } .t-teal { --t-bg: #e6f6f4; --t-fg: #0f766e; }
+.t-green { --t-bg: #e8f6ee; --t-fg: #067647; } .t-amber { --t-bg: #fff4e5; --t-fg: #b45309; } .t-slate { --t-bg: #eef1f5; --t-fg: #475569; }
+@media (prefers-color-scheme: dark) {
+  .t-blue { --t-bg: rgba(122, 162, 255, 0.14); --t-fg: #9ab8ff; } .t-indigo { --t-bg: rgba(140, 130, 255, 0.14); --t-fg: #b3adff; } .t-teal { --t-bg: rgba(46, 211, 183, 0.12); --t-fg: #5fe0c8; }
+  .t-green { --t-bg: rgba(71, 205, 137, 0.12); --t-fg: #6fd8a0; } .t-amber { --t-bg: rgba(253, 176, 34, 0.12); --t-fg: #fdc65c; } .t-slate { --t-bg: rgba(255, 255, 255, 0.07); --t-fg: #c3c8d0; }
+}
+.menu .tile { margin-right: 2px; }
+.menu li + li > * { background-size: calc(100% - 64px) 1px; }
+.metric .k { display: flex; align-items: center; gap: var(--s2); }
+.metric .k .tile { width: 26px; height: 26px; border-radius: 7px; }
+.metric .k .tile svg { width: 15px !important; height: 15px !important; }
+/* A change against the month before: arrow, sign and percent, green for good news and red for bad, never colour alone. */
+.chip-trend { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: var(--f-xs); font-weight: 600; font-variant-numeric: tabular-nums; background: var(--fill); color: var(--muted); }
+.chip-trend svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+.chip-trend .vs { font-weight: 400; color: var(--muted); }
+.chip-trend.good { background: var(--ok-soft); color: var(--ok); }
+.chip-trend.bad { background: var(--bad-soft); color: var(--bad); }
+/* Charts: the main series in the brand blue, the supporting one in teal. */
+.key.a, .col .bar.a { background: var(--chart-1); }
+.key.b, .col .bar.b { background: var(--chart-3); }
+.col .bar.b.neg { background: var(--bad); }
+.s1 { background: var(--chart-3); } .s2 { background: var(--chart-2); }
+/* Motion: short and calm, and none for those who ask for less. */
+.metric, .card, .menu a, .btn, .chip-trend { transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+.sub .late, td .late { color: var(--bad); font-weight: 500; }
+.card.attn { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+
 </style>
 </head>
 <body>
@@ -1051,6 +1082,17 @@ function monthRange(ym) {
 function plain(text) { return String(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => longDate(d)); }
 function badge(kind, text) { return h("span", { class: "badge " + kind }, text); }
 const CHEVRON = "M9 6l6 6-6 6";
+/** An outlined icon on a soft tint of its own colour, for menus and figure tiles. */
+function tile(path, tone) { return h("span", { class: `tile t-${tone || "slate"}`, "aria-hidden": "true" }, icon(path)); }
+/** A change against an earlier figure, as a small chip: an arrow, the sign and the percent, green where it is good news. */
+function trendChip(now, before, name, costs) {
+  if (!before || before <= 0 || now == null) return null;
+  const pct = Math.round(((now - before) / before) * 100);
+  if (!isFinite(pct)) return null;
+  const up = pct > 0, good = pct === 0 ? null : costs ? !up : up;
+  return h("span", { class: "chip-trend" + (good === true ? " good" : good === false ? " bad" : "") },
+    pct === 0 ? "" : icon(up ? "M7 17L17 7|M9 7h8v8" : "M7 7l10 10|M17 9v8H9"), `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}%`, h("span", { class: "vs" }, ` vs ${name}`));
+}
 function icon(path) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -1133,17 +1175,17 @@ function company() { return state.companies.find((c) => c.id === state.company);
 function range() { return monthRange(state.month); }
 
 const SECTIONS = [
-  { id: "overview", label: "Overview", short: "Home", icon: "M3 11l9-8 9 8|M5 10v10h14V10" },
-  { id: "invoices", label: "Invoices and customers", short: "Invoices", icon: "M7 3h10l3 3v15H4V3h3|M8 9h8|M8 13h8|M8 17h5" },
-  { id: "bills", label: "Bills and suppliers", short: "Bills", icon: "M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6" },
-  { id: "reconciliation", label: "Banking and reconciliation", short: "Banking", icon: "M3 10l9-6 9 6|M5 10v8|M10 10v8|M14 10v8|M19 10v8|M3 21h18" },
-  { id: "transactions", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
-  { id: "reports", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
-  { id: "sales", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
-  { id: "payroll", label: "Payroll", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M2 21c0-3.5 3-6 7-6s7 2.5 7 6|M17 3.5a4 4 0 0 1 0 7.5|M19 15c1.9.8 3 2.6 3 6" },
-  { id: "expenses", label: "Expenses and receipts", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
-  { id: "year-end", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
-  { id: "settings", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
+  { id: "overview", tone: "blue", label: "Overview", short: "Home", icon: "M3 11l9-8 9 8|M5 10v10h14V10" },
+  { id: "invoices", tone: "blue", label: "Invoices and customers", short: "Invoices", icon: "M7 3h10l3 3v15H4V3h3|M8 9h8|M8 13h8|M8 17h5" },
+  { id: "bills", tone: "amber", label: "Bills and suppliers", short: "Bills", icon: "M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6" },
+  { id: "reconciliation", tone: "teal", label: "Banking and reconciliation", short: "Banking", icon: "M3 10l9-6 9 6|M5 10v8|M10 10v8|M14 10v8|M19 10v8|M3 21h18" },
+  { id: "transactions", tone: "slate", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
+  { id: "reports", tone: "indigo", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
+  { id: "sales", tone: "green", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
+  { id: "payroll", tone: "teal", label: "Payroll", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M2 21c0-3.5 3-6 7-6s7 2.5 7 6|M17 3.5a4 4 0 0 1 0 7.5|M19 15c1.9.8 3 2.6 3 6" },
+  { id: "expenses", tone: "amber", label: "Expenses and receipts", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
+  { id: "year-end", tone: "indigo", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
+  { id: "settings", tone: "slate", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
 ];
 
 function parseHash() {
@@ -1201,7 +1243,7 @@ function openMore() {
   openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
     h("header", {}, h("h2", {}, "More")),
     h("ul", { class: "menu" }, shownSections().filter((s) => !s.short).map((s) => h("li", {},
-      h("a", { href: link([s.id]), onclick: close, "aria-current": s.id === here ? "page" : null }, icon(s.icon), h("span", { class: "grow" }, s.label), icon(CHEVRON)))))));
+      h("a", { href: link([s.id]), onclick: close, "aria-current": s.id === here ? "page" : null }, tile(s.icon, s.tone), h("span", { class: "grow" }, s.label), icon(CHEVRON)))))));
 }
 function openBusinessSwitcher() {
   openDialog((close) => {
@@ -1371,7 +1413,7 @@ async function screen(what, load, draw) {
 function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phoneAmount }) {
   // A column with `phoneOnly` is the phone list's grey meta line (like "Entry 12 · Dec 4"); a computer shows it as its own columns.
   const columns = allColumns.filter(Boolean);
-  const deskColumns = columns.filter((c) => !c.phoneOnly);
+  const deskColumns = columns.filter((c) => !c.phoneOnly && !c.phoneSub);
   const capId = caption ? "cap" + (++table.n) : null;
   const head = h("thead", {}, h("tr", {}, deskColumns.map((c) => h("th", { scope: "col", class: c.num ? "num" : null }, c.label))));
   const body = h("tbody", {}, rows.map((r) => {
@@ -1401,7 +1443,8 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
       const v = wrapCell(c.cell(r));
       v.querySelectorAll(".deskonly").forEach((n) => n.remove());
       if (blank(v)) return;
-      if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
+      if (c.phoneSub) words.push(v);
+      else if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
       else if (!c.label) acts.push(v);
       else if (v.querySelector(".badge,.st") && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
       else if (!c.num && !v.querySelector(".num,button,a.btn,progress,.bar")) words.push(v);
@@ -1490,8 +1533,8 @@ function overview() {
         h("div", { class: "metrics" },
           metric(`${d.net_income < 0 ? "Loss" : "Profit"}${asOfDay < to ? " so far" : ""} in ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`, d.net_income,
             [heroSplit([[sellsOverCounter() ? "Sales" : "Income", d.revenue], ["Costs", d.expenses]], reconciledAll ? "Reconciled" : null), lastMonthLine(d, asOfDay < to)], "hero"),
-          d.receivables ? metric("Customers owe you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"])) : null,
-          d.payables ? metric("You owe suppliers", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"])) : null,
+          d.receivables ? metric("Customers owe you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"]), [SECTIONS[1].icon, "blue"]) : null,
+          d.payables ? metric("You owe suppliers", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"]), [SECTIONS[2].icon, "amber"]) : null,
           // Money in and out of the bank sits with the bank accounts; here only what the month earned and what is owed.
           !d.receivables && !d.payables ? metric("Money into the bank", d.money_in, "Deposits and transfers") : null,
           !d.receivables && !d.payables ? metric("Money out of the bank", d.money_out, "Payments and transfers") : null)),
@@ -1577,7 +1620,8 @@ function plot(axis, months, column) {
       }))));
 }
 /** Each channel's sales, month by month, stacked in one column a month; each column opens its month. */
-function channelChart(chs) {
+function channelChart(list) {
+  const chs = list.slice().sort((a, b) => (a.kind === b.kind ? a.title.localeCompare(b.title) : a.kind === "delivery-platform" ? 1 : -1));
   const months = chs[0].trend.map((m) => m.month);
   const totals = months.map((_, i) => chs.reduce((s, c) => s + Math.max(0, c.trend[i].sales), 0));
   const axis = niceAxis(0, Math.max(...totals));
@@ -1624,9 +1668,9 @@ function trendChart(points, names) {
     h("figcaption", { class: "visually-hidden" }, `${names.a}${names.b ? " and " + names.b.toLowerCase() : ""} for each month from ${monthName(months[0])} to ${monthName(months[months.length - 1])}. Choose a month to open it.`));
 }
 /** A key figure. A number is cents and shows as money; a string (a count) shows as it is. */
-function metric(label, cents, note, kind, href) {
+function metric(label, cents, note, kind, href, mark) {
   const isMoney = typeof cents === "number";
-  return h(href ? "a" : "div", { class: "metric" + (kind ? " " + kind : ""), href: href || null }, h("div", { class: "k" }, label),
+  return h(href ? "a" : "div", { class: "metric" + (kind ? " " + kind : ""), href: href || null }, h("div", { class: "k" }, mark ? tile(mark[0], mark[1]) : null, label),
     h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), h("div", { class: "n" }, note));
 }
 /** Three or so related figures in one card, side by side with thin dividers, so no tile is left on its own. */
@@ -1637,7 +1681,12 @@ function stats(items) {
 /** Inside the hero tile: the two figures the headline is made of, with a bar showing how they compare. */
 /** While a month is under way, last month's whole result, so a few days of costs paid up front (rent on the 1st) read in context. */
 function lastMonthLine(d, underWay) {
-  if (!underWay || !d.trend) return null;
+  if (!d.trend) return null;
+  if (!underWay) {
+    const before = d.trend.find((m) => m.month === addMonths(state.month, -1));
+    const chip = before && trendChip(d.net_income, before.net_income, MONTHS[Number(before.month.slice(5, 7)) - 1]);
+    return chip ? h("p", { class: "hprev" }, chip) : null;
+  }
   const before = d.trend.find((m) => m.month === addMonths(state.month, -1));
   if (!before || !(before.revenue || before.expenses)) return null;
   const name = MONTHS[Number(before.month.slice(5, 7)) - 1];
@@ -1886,12 +1935,15 @@ function reconciliation(route) {
   const { from, to } = range();
   const [, account, reconId] = route.parts;
   if (account && reconId) return reconDetail(account, reconId);
-  frame("Reconciliation", account ? monthName(state.month) : "Statements compared with the books", !!account);
+  frame("Banking", account ? monthName(state.month) : "Statements compared with the books", !!account);
   screen("reconciliation", async () => {
     const bank = await api("/api/bank", { company: state.company, to });
     const txns = account ? await api("/api/bank/txns", { company: state.company, account, from, to }) : null;
-    return { bank, txns };
-  }, ({ bank, txns }) => {
+    // Lines still waiting to be matched can be dated in any month, so they are fetched apart and shown first.
+    const acct = account && bank.accounts.find((x) => x.code === account);
+    const waiting = acct && acct.unmatched ? (await api("/api/bank/txns", { company: state.company, account, from: "2000-01-01", to })).filter((t) => t.status === "posted" && !t.vouchers) : [];
+    return { bank, txns, waiting };
+  }, ({ bank, txns, waiting }) => {
     if (!bank.accounts.length) return h("div", { class: "card" }, empty("No bank or card accounts yet", "Once an account is linked and a statement is imported, it is compared with the books here."));
     if (!account) {
       return [
@@ -1931,6 +1983,17 @@ function reconciliation(route) {
       viewOnly() ? null : h("div", { class: "actions pageactions" },
         h("button", { class: "btn primary", type: "button", onclick: () => importDialog(a) }, "Import statement"),
         h("button", { class: "btn quiet", type: "button", onclick: () => startDialog(a) }, "Reconcile a statement")),
+      waiting.length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
+        h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched"), h("span", { class: "count" }, String(waiting.length))),
+        table({
+          stack: true,
+          caption: "These came from the bank but aren't in the books yet. Record each one, or match it to an entry, before the statement can be reconciled.",
+          columns: [
+            { label: "Description", wide: true, cell: (t) => { const d = bankLine(t); return [Array.isArray(d) ? d[0] : d, h("span", { class: "sub" }, longDate(t.date))]; } },
+            { label: "Amount", num: true, primary: true, cell: (t) => flow(a.kind === "credit-card" ? -t.amount : t.amount) },
+          ],
+          rows: waiting, rowHref: (t) => link(["reconciliation", account], { month: t.date.slice(0, 7) }),
+        })) : null,
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, a.kind === "credit-card" ? "Card transactions" : "Bank transactions"), h("span", { class: "muted small" }, monthName(state.month))),
@@ -1938,14 +2001,14 @@ function reconciliation(route) {
           stack: true,
           caption: `${txns.length} transaction${txns.length === 1 ? "" : "s"} dated in ${monthName(state.month)}. Money in shows with a plus, money out with a minus.`,
           columns: [
-            { label: "Description", wide: true, cell: (t) => { const d = bankLine(t); return Array.isArray(d) ? [d[0], h("span", { class: "sub" }, [longDate(t.date), d[1] ? d[1].textContent : null].filter(Boolean).join(" · "))] : [d, h("span", { class: "sub" }, longDate(t.date))]; } },
-            { label: "Status", cell: (t) => t.status === "pending" ? badge("plain", "Pending") : t.status === "dropped" ? badge("plain", "Dropped") : t.vouchers ? null : badge("warn", "Not matched") },
+            { label: "Description", wide: true, cell: (t) => { const d = bankLine(t); const flag = t.status === "posted" && !t.vouchers ? h("span", { class: "late" }, "Not matched") : t.status === "pending" ? "Pending" : t.status === "dropped" ? "Dropped" : null;
+              return [Array.isArray(d) ? d[0] : d, h("span", { class: "sub" }, [longDate(t.date), Array.isArray(d) && d[1] ? d[1].textContent : null].filter(Boolean).join(" · "), flag ? " · " : null, flag)]; } },
             { label: "In the books as", phone: false, cell: (t) => t.vouchers ? t.vouchers.split(",").map((n, i) => [i ? ", " : "", h("a", { href: withEntry(n) }, `Entry ${n}`)]) : h("span", { class: "muted" }, "Nothing yet") },
             // As a banking app shows it: money in with a plus in green, money out with a minus. A card purchase is money out.
             { label: "Amount", num: true, cell: (t) => flow(a.kind === "credit-card" ? -t.amount : t.amount) },
           ],
           rows: txns,
-          foot: h("tr", {}, h("td", { colspan: "3" }, `Net of ${posted.length} posted transaction${posted.length === 1 ? "" : "s"} this month`), h("td", { class: "num" }, money(sum))),
+          foot: h("tr", {}, h("td", { colspan: "2" }, `Net of ${posted.length} posted transaction${posted.length === 1 ? "" : "s"} this month`), h("td", { class: "num" }, money(sum))),
         }) : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
   });
@@ -2021,10 +2084,9 @@ function reconDetail(account, id) {
           columns: [
             { label: "Date", cell: (t) => longDate(t.date) },
             { label: "Description", wide: true, cell: bankLine },
-            { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) },
-            { label: "", phone: false, cell: (t) => h("button", { class: "btn sm", type: "button", onclick: () => matchDialog(account, t) }, "Match") },
+            { label: "Amount", num: true, primary: true, cell: (t) => flow(card ? -t.amount : t.amount) },
+            { label: "", cell: (t) => h("button", { class: "btn sm", type: "button", onclick: () => matchDialog(account, t) }, "Match") },
           ], rows: r.unmatched_bank,
-          phoneAmount: (t) => [flow(card ? -t.amount : t.amount), h("span", { class: "ps" }, h("button", { class: "btn sm", type: "button", onclick: () => matchDialog(account, t) }, "Match"))],
           foot: h("tr", {}, h("td", { colspan: "2" }, `Total of ${r.unmatched_bank.length} unmatched`), h("td", { class: "num" }, money(r.unmatched_bank.reduce((s, t) => s + t.amount, 0))), h("td", {})),
         }) : empty("Nothing unmatched", `Every ${card ? "card" : "bank"} transaction through the statement date is matched to an entry.`)),
       h("section", { class: "card", "aria-labelledby": "h-out" }, h("header", {}, h("h2", { id: "h-out" }, `In the books, not yet at ${bankWord}`), h("span", { class: "muted small" }, `${r.outstanding.length + r.timing.length}`)),
@@ -2375,7 +2437,7 @@ function salesTax(r, tabs, keep) {
           { label: "Owed at the end", num: true, phone: false, cell: (a) => h("strong", {}, money(a.owed_at_end)) },
         ],
         rows: r.accounts, rowHref: (a) => link(["reports", "account", a.code], keep),
-        phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, money(a.owed_at_end)), h("span", { class: "sub" }, `${dollars(a.collected)} in, ${dollars(a.paid)} paid`)),
+        phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, money(a.owed_at_end))),
         foot: h("tr", {}, h("td", {}, "All sales tax"), h("td", { class: "num" }, money(r.owed_at_start)), h("td", { class: "num" }, money(r.collected)), h("td", { class: "num" }, money(r.paid)), h("td", { class: "num" }, money(r.owed_at_end))),
       }) : empty("No sales tax in this period", "Tax charged on sales and invoices shows here once there is some.")),
     sales.length ? h("section", { class: "card" },
@@ -2897,10 +2959,11 @@ function sales(route) {
           caption: "Each channel holds your money from the day of the sale until it pays out. Payouts carry the sales tax and card tips collected with the sales, less fees and commissions.",
           columns: [
             { label: "Channel", wide: true, cell: (c) => nameTag(c.title, h("span", { class: "sub" }, `${c.kind === "delivery-platform" ? "Delivery platform" : "Point of sale"} · ${c.days} day${c.days === 1 ? "" : "s"} of sales${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`)) },
-            { label: "Sales", num: true, stackLabel: true, cell: (c) => amount(c.net_sales) },
-            { label: "Paid out", num: true, stackLabel: true, cell: (c) => amount(c.paid_out) },
-            { label: "Fees", num: true, stackLabel: true, cell: (c) => amount(c.costs, { blankZero: true }) },
-            { label: "Still owed to you", num: true, primary: true, phoneLabel: true, cell: (c) => amount(c.holding) },
+            { label: "Sales", num: true, primary: true, cell: (c) => amount(c.net_sales) },
+            { label: "Paid out", num: true, phone: false, cell: (c) => amount(c.paid_out) },
+            { label: "Fees", num: true, phone: false, cell: (c) => amount(c.costs, { blankZero: true }) },
+            { label: "Still owed to you", num: true, phone: false, cell: (c) => amount(c.holding) },
+            { label: "", phoneSub: true, cell: (c) => c.holding ? `${dollars(c.holding)} still to pay out` : "All paid out" },
           ],
           rows: chs, rowHref: (c) => link(["sales", c.id]),
         }) : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
