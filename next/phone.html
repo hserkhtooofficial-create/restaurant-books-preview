@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone frame</title>
+<style>
+html,body{margin:0;background:#d9dce1;font:13px system-ui,sans-serif;color:#222}
+.bar{padding:6px 10px}
+.wrap{display:flex;gap:16px;align-items:flex-start;padding:0 10px 10px}
+iframe{display:block;flex:none;height:844px;border:0;background:#fff;box-shadow:0 0 0 1px #999}
+#report{flex:1;min-width:300px;margin:0;white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace;background:#fff;padding:8px;box-shadow:0 0 0 1px #999;max-height:844px;overflow:auto}
+#report:empty{display:none}
+</style></head>
+<body>
+<div class="bar"><span id="size"></span> · <span id="where"></span></div>
+<div class="wrap"><iframe id="f" title="The app at phone width"></iframe><pre id="report"></pre></div>
+<script>
+// Shows the app inside a frame as wide as a phone, so a desktop browser that can't go narrower than 500px still sees it as a phone does.
+//   ?w=390 (default) or ?w=360, &h=844     the frame's size
+//   &font=wide                            a wider font than Inter, to see what breaks when the phone's own font is wider
+//   &company=sample-thai                   which business to open
+//   &audit=page                           check the shown page and list problems beside it
+//   &audit=crawl                          open every page and sheet reachable from the first, check each, list problems
+const Q = new URLSearchParams(location.search);
+const W = Number(Q.get("w")) || 390, H = Number(Q.get("h")) || 844;
+const f = document.getElementById("f"), where = document.getElementById("where"), out = document.getElementById("report");
+f.style.width = W + "px"; f.style.height = H + "px";
+document.getElementById("size").textContent = `${W} x ${H}` + (Q.get("font") === "wide" ? " · wide font" : "");
+if (Q.get("company")) try { localStorage.setItem("rb.company", Q.get("company")); } catch (e) {}
+const pass = new URLSearchParams(); if (Q.get("v")) pass.set("v", Q.get("v"));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function load(hash) {
+  return new Promise((res) => { f.onload = () => { wide(); res(); }; f.src = "index.html" + (pass.toString() ? "?" + pass : "") + (hash || "#/overview"); });
+}
+function wide() {
+  if (Q.get("font") !== "wide") return;
+  const d = f.contentDocument, s = d.createElement("style");
+  s.textContent = ':root{--font:"DejaVu Sans",Verdana,sans-serif!important;--font-display:"DejaVu Sans",Verdana,sans-serif!important}';
+  d.head.append(s);
+}
+async function settle() {
+  const d = f.contentDocument;
+  for (let i = 0; i < 50; i++) {
+    const st = d.querySelector('[role="status"]'), busy = d.querySelector('[aria-busy="true"]');
+    if (!busy && (!st || /loaded|^$/.test(st.textContent.trim()) || i > 30)) break;
+    await sleep(100);
+  }
+  await sleep(500);
+}
+
+// ---- the checks ----
+const BOX = ".card,.metric,.dialog,.panel,.plist > li,.rows .row,.queue a,.chips a,.btn,.badge,.tile,.hsplit > div,.checklist a,.menu a,.menu button";
+const TITLES = "h1,h2,h3,.queue .t,.metric .k .kl,.hsplit .hk,.btn,.chips a,.utabs a,.badge";
+function label(el) {
+  const t = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+  const c = typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+  return `${el.tagName.toLowerCase()}${c} "${t.slice(0, 48)}${t.length > 48 ? "…" : ""}"`;
+}
+function shown(el, win) {
+  if (el.closest(".visually-hidden,[hidden],template,script,style")) return false;
+  const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
+  const cs = win.getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
+}
+function textBoxes(root, win) {
+  const d = root.ownerDocument, walk = d.createTreeWalker(root, NodeFilter.SHOW_TEXT), boxes = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.nodeValue.trim() || !n.parentElement || !shown(n.parentElement, win)) continue;
+    const r = d.createRange(); r.selectNodeContents(n);
+    for (const b of r.getClientRects()) if (b.width > 1 && b.height > 1) boxes.push({ n, el: n.parentElement, b });
+  }
+  return boxes;
+}
+function lines(el, win) {
+  // Lines are bands of text that don't share any height; a small badge beside a title is on the same line.
+  const bands = [];
+  for (const { b } of textBoxes(el, win).sort((x, y) => x.b.top - y.b.top)) {
+    const mid = (b.top + b.bottom) / 2, hit = bands.find((k) => mid > k.top && mid < k.bottom);
+    if (hit) { hit.top = Math.min(hit.top, b.top); hit.bottom = Math.max(hit.bottom, b.bottom); } else bands.push({ top: b.top, bottom: b.bottom });
+  }
+  return bands.length;
+}
+function audit(root, where) {
+  const win = f.contentWindow, d = f.contentDocument, found = [], add = (kind, el, more) => found.push(`${kind}: ${label(el)}${more ? " " + more : ""}`);
+  const vw = d.documentElement.clientWidth;
+  if (root === d.body && d.documentElement.scrollWidth > vw + 1) found.push(`PAGE WIDER THAN SCREEN: ${d.documentElement.scrollWidth}px on ${vw}px`);
+  const all = [...root.querySelectorAll("*")].filter((el) => shown(el, win));
+  for (const el of all) {
+    const cs = win.getComputedStyle(el), r = el.getBoundingClientRect();
+    if (r.right > vw + 1 && !el.closest('[style*="overflow"],.scroller,.chips,.utabs,.table-wrap') && cs.position !== "fixed") add("PAST RIGHT EDGE", el, `(${Math.round(r.right)}px)`);
+    if (cs.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) add("CUT WITH …", el);
+    const clamp = cs.webkitLineClamp || cs.getPropertyValue("-webkit-line-clamp");
+    if (clamp && clamp !== "none") {
+      if (el.scrollHeight > el.clientHeight + 2) add("LINES HIDDEN", el, `(clamp ${clamp})`);
+      const blocky = [...el.children].find((c) => !/^inline/.test(win.getComputedStyle(c).display) && win.getComputedStyle(c).display !== "contents");
+      if (blocky) add("SAFARI CLAMP RISK", el, `(holds ${label(blocky)})`);
+    }
+    if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth + 2 && !/auto|scroll/.test(cs.overflowX) && el.clientWidth > 0 && !el.matches(".hb,.cl-bar,.spark,svg *") && el.textContent.trim()) add("CLIPPED SIDEWAYS", el, `(${el.scrollWidth} in ${el.clientWidth})`);
+    if (/hidden|clip/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2 && !/auto|scroll/.test(cs.overflowY) && !(clamp && clamp !== "none") && el.textContent.trim() && !el.matches(".visually-hidden")) add("CLIPPED AT BOTTOM", el, `(${el.scrollHeight} in ${el.clientHeight})`);
+  }
+  // Amounts never show "…".
+  for (const { n, el } of textBoxes(root, win)) if (/\d…|…\s*$/.test(n.nodeValue) && /\d/.test(n.nodeValue)) add("FIGURE WITH …", el);
+  // Text that leaves its box, or that sits under something else.
+  const boxes = textBoxes(root, win);
+  const seen = new Set();
+  for (const { el, b } of boxes) {
+    const box = el.closest(BOX);
+    if (box && root.contains(box)) {
+      const r = box.getBoundingClientRect();
+      if ((b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1) && !seen.has(el)) { seen.add(el); add("SPILLS OUT OF ITS BOX", el, `(box ${label(box)})`); }
+    }
+  }
+  const vh = win.innerHeight, top = (d.querySelector(".top") || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
+  const navs = [...d.querySelectorAll("nav.tabbar,.tabbar,nav[aria-label^='Main']")].filter((n) => win.getComputedStyle(n).position === "fixed");
+  const navTop = navs.length ? Math.min(...navs.map((n) => n.getBoundingClientRect().top)) : vh;
+  const scroller = root === d.body ? win : null;
+  const under = new Set();
+  const check = () => {
+    for (const { el, b } of textBoxes(root, win)) {
+      const x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+      if (x < 0 || x > vw || y < (root === d.body ? top + 2 : 0) || y > (root === d.body ? navTop - 2 : vh)) continue;
+      const hit = d.elementFromPoint(x, y);
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+      if (hit.closest("label") && hit.closest("label").contains(el)) continue;
+      if (!under.has(el)) { under.add(el); add("UNDER ANOTHER ELEMENT", el, `(covered by ${label(hit)})`); }
+    }
+  };
+  if (scroller) {
+    const max = d.documentElement.scrollHeight - vh;
+    for (let y = 0; ; y += Math.max(200, navTop - top - 120)) { win.scrollTo(0, Math.min(y, max)); check(); if (y >= max) break; }
+    win.scrollTo(0, 0);
+  } else {
+    const sc = [root, ...root.querySelectorAll("*")].find((e) => /auto|scroll/.test(win.getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
+    if (sc) { for (let y = 0; ; y += 250) { sc.scrollTop = y; check(); if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1) break; } sc.scrollTop = 0; } else check();
+  }
+  // Titles that wrap (a note, not always wrong).
+  for (const el of root.querySelectorAll(TITLES)) if (shown(el, win) && lines(el, win) > 1 && !el.closest(".dialog .choices p")) add("WRAPS TO " + lines(el, win) + " LINES", el);
+  // Two pieces of text on top of each other.
+  const fixed = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const p = win.getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return true; } return false; };
+  const bx = textBoxes(root, win).filter(({ el }) => !fixed(el));
+  for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
+    const a = bx[i].b, c = bx[j].b, ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+    if (ox > 3 && oy > 3 && bx[i].n !== bx[j].n) add("TEXT ON TEXT", bx[i].el, `and ${label(bx[j].el)}`);
+  }
+  return [...new Set(found)].map((s) => `  ${s}`);
+}
+
+function say(s) { out.textContent += s + "\n"; out.scrollTop = out.scrollHeight; }
+const SHEETS = /^(New|Add|Run payroll|Record|Change|Connect|Import|Match|Enter|More actions|More$|Business:|Edit|Show all|Filter)/;
+const NEVER = /Delete|Void|Remove|Approve|Send|Close the month|Close month|Restore|Mark|Sign out|Leave|Disconnect|Reopen/i;
+async function sheets(route) {
+  const d = f.contentDocument, win = f.contentWindow;
+  const btns = [...d.querySelectorAll("main button, header.top button, nav button")].filter((b) => shown(b, win) && !b.disabled && b.type !== "submit");
+  const seenText = new Set();
+  for (const b of btns) {
+    const t = (b.getAttribute("aria-label") || b.textContent || "").replace(/\s+/g, " ").trim();
+    if (!SHEETS.test(t) || NEVER.test(t) || seenText.has(t)) continue;
+    seenText.add(t);
+    const before = win.location.hash;
+    if (!d.contains(b)) continue;
+    b.click(); await sleep(700);
+    const dlg = d.getElementById("dialog");
+    if (dlg && dlg.open) {
+      const found = audit(dlg, route);
+      say(`${route}  sheet "${t}": ${found.length ? found.length + " problems" : "clean"}`); found.forEach(say);
+      sheetCount++;
+      dlg.close(); await sleep(250);
+    }
+    if (win.location.hash !== before) { win.location.hash = before; await settle(); }
+  }
+}
+let sheetCount = 0;
+const norm = (h) => h.replace(/\?.*$/, (q) => q.replace(/=[^&]*/g, "=")).replace(/\/\d+/g, "/N").replace(/\/[A-Z]+-?\d+[\w-]*/g, "/ID");
+async function crawl() {
+  const start = location.hash || "#/overview", queue = [start, "#/invoices", "#/bills", "#/reconciliation", "#/transactions", "#/reports", "#/sales", "#/payroll", "#/expenses", "#/year-end", "#/settings"], done = new Set(), kinds = new Map();
+  const max = Number(Q.get("max")) || 120, perKind = Number(Q.get("per")) || 2;
+  await load(start); await settle();
+  let pages = 0, problems = 0;
+  while (queue.length && pages < max) {
+    const route = queue.shift();
+    if (done.has(route)) continue;
+    const k = norm(route); if ((kinds.get(k) || 0) >= perKind) continue;
+    done.add(route); kinds.set(k, (kinds.get(k) || 0) + 1);
+    f.contentWindow.location.hash = route.slice(1); where.textContent = route; await settle();
+    const found = audit(f.contentDocument.body, route); pages++; problems += found.length;
+    say(`${route}: ${found.length ? found.length + " problems" : "clean"}`); found.forEach(say);
+    if (Q.get("sheets") !== "0") await sheets(route);
+    for (const a of f.contentDocument.querySelectorAll('a[href^="#/"]')) { const h = a.getAttribute("href"); if (!done.has(h) && !queue.includes(h)) queue.push(h); }
+  }
+  say(`DONE: ${pages} pages, ${sheetCount} sheets, ${problems} page problems, width ${W}`);
+  out.dataset.done = "1";
+}
+(async () => {
+  const mode = Q.get("audit");
+  if (mode === "crawl") return crawl();
+  await load(location.hash || "#/overview"); where.textContent = location.hash || "#/overview";
+  addEventListener("hashchange", async () => { f.contentWindow.location.hash = location.hash.slice(1); where.textContent = location.hash; if (mode === "page") { await settle(); out.textContent = ""; const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); } });
+  if (Q.get("debug")) { await settle(); for (const el of f.contentDocument.querySelectorAll(Q.get("debug"))) { const cs = f.contentWindow.getComputedStyle(el); say(`DEBUG ${label(el)} display=${cs.display} clamp=${cs.webkitLineClamp}/${cs.getPropertyValue("-webkit-line-clamp")}/${cs.getPropertyValue("line-clamp")} overflow=${cs.overflow} h=${el.clientHeight}/${el.scrollHeight}`); } }
+  if (mode === "page") { await settle(); const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); out.dataset.done = "1"; }
+})();
+</script></body></html>
