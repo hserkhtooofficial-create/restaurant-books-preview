@@ -1274,6 +1274,11 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .card.export .export-row > .grow { flex: 1 1 11rem; }
   .card.export .export-row > .btn { margin-left: auto; }
 }
+@media (max-width: 860px) {
+  /* An entry's title is its own description and can run long ("Payment received for invoice INV-1185, Bright Labs"):
+     a step smaller on a phone, so it takes two balanced lines rather than three. */
+  .panel > header h2 { font-size: 1.0625rem; text-wrap: balance; }
+}
 
 </style>
 </head>
@@ -1819,7 +1824,7 @@ function fitFigures() {
 }
 let fitQueued = false;
 const queueFit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitFigures(); }); } };
-new MutationObserver(queueFit).observe(document.documentElement, { childList: true, subtree: true });
+if (typeof MutationObserver === "function") new MutationObserver(queueFit).observe(document.documentElement, { childList: true, subtree: true });
 window.addEventListener("resize", queueFit);
 /** A "⋯" button for the actions a page keeps out of the way, such as void: they open in a short list. */
 function moreButton(items, title) {
@@ -1837,6 +1842,7 @@ function backTo(href, label) {
   top.href = href || "#";
   top.onclick = go;
   top.setAttribute("aria-label", label);
+  fitChip(); // the chevron takes room from the title and the business chip, so both are sized again now, not a frame later
   return h("p", { class: "backlink" }, h("a", { href: href || "#", onclick: go }, icon("M15 6l-6 6 6 6"), label));
 }
 
