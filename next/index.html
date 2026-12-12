@@ -1225,6 +1225,14 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hc-ticks span.first { transform: none; margin-left: -4px; }
 .hc-ticks span.last { transform: translateX(-100%); margin-left: 4px; }
 .metric.hero .hchart + .n .hsplit { margin-top: var(--s4); }
+/* A row's name is never cut: it wraps instead (a payee and a reference can run long). Only the line under it is held to two. */
+.rows .rn { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+@media (max-width: 860px) {
+  /* A tile's note wraps in full on a phone: it holds a reason ("2 bank lines to match, and checks not at the bank") worth reading whole. */
+  .metric .n { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; white-space: normal; }
+}
+/* The line under a row's name may run to three lines before it is cut, so a date at its end ("reconciled to Oct 31") stays. */
+.rows .rs { -webkit-line-clamp: 3; line-clamp: 3; }
 
 </style>
 </head>
@@ -2247,7 +2255,7 @@ function originTile(origin) {
 /** The accounts an entry touches, as a short line: the first two and how many more. */
 function touched(list) {
   const names = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
-  return names.length <= 3 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} · ${names.length - 2} more`;
+  return names.length <= 2 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} · ${names.length - 2} more`;
 }
 function transactions(route) {
   const { from, to } = range();
@@ -2743,8 +2751,8 @@ function startDialog(a) {
 }
 function importDialog(a) {
   formDialog({
-    title: `Import a statement for ${a.title}`,
-    intro: "Choose the CSV file downloaded from the bank or card. The file is kept unchanged. Transactions already on file are recognized and not added twice. If any row can't be read, nothing is imported.",
+    title: "Import a statement",
+    intro: `For ${a.title}. Choose the CSV file downloaded from the bank or card. The file is kept unchanged. Transactions already on file are recognized and not added twice. If any row can't be read, nothing is imported.`,
     fields: [
       field("Statement file (CSV)", h("input", { name: "file", type: "file", accept: ".csv,text/csv", required: true })),
       field("Opening balance on the statement (optional)", h("input", { name: "stated_opening", inputmode: "decimal", autocomplete: "off" })),

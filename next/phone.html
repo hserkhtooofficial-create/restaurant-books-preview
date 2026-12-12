@@ -60,12 +60,31 @@ function shown(el, win) {
   const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
   const cs = win.getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
 }
+/** The part of the screen an element can paint in: its ancestors' clipping boxes (overflow, clip), intersected. */
+function clipOf(el, win) {
+  let c = { left: -1e9, top: -1e9, right: 1e9, bottom: 1e9 };
+  for (let e = el.parentElement; e && e.nodeType === 1; e = e.parentElement) {
+    const cs = win.getComputedStyle(e);
+    if (cs.overflowX !== "visible" || cs.overflowY !== "visible" || (cs.clip && cs.clip !== "auto") || (cs.clipPath && cs.clipPath !== "none")) {
+      const r = e.getBoundingClientRect();
+      c = { left: Math.max(c.left, r.left), top: Math.max(c.top, r.top), right: Math.min(c.right, r.right), bottom: Math.min(c.bottom, r.bottom) };
+    }
+  }
+  return c;
+}
 function textBoxes(root, win) {
-  const d = root.ownerDocument, walk = d.createTreeWalker(root, NodeFilter.SHOW_TEXT), boxes = [];
+  // Only what is actually painted: lines a clamp hides, rows scrolled out of a sheet and visually hidden table heads don't count.
+  const d = root.ownerDocument, walk = d.createTreeWalker(root, NodeFilter.SHOW_TEXT), boxes = [], clips = new Map();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (!n.nodeValue.trim() || !n.parentElement || !shown(n.parentElement, win)) continue;
-    const r = d.createRange(); r.selectNodeContents(n);
-    for (const b of r.getClientRects()) if (b.width > 1 && b.height > 1) boxes.push({ n, el: n.parentElement, b });
+    const el = n.parentElement;
+    if (!clips.has(el)) clips.set(el, clipOf(el, win));
+    const c = clips.get(el), r = d.createRange(); r.selectNodeContents(n);
+    for (const b of r.getClientRects()) {
+      if (b.width <= 1 || b.height <= 1) continue;
+      const v = { left: Math.max(b.left, c.left), top: Math.max(b.top, c.top), right: Math.min(b.right, c.right), bottom: Math.min(b.bottom, c.bottom) };
+      if (v.right - v.left > 2 && v.bottom - v.top > b.height / 2) boxes.push({ n, el, b });
+    }
   }
   return boxes;
 }
@@ -81,6 +100,7 @@ function lines(el, win) {
 function audit(root, where) {
   const win = f.contentWindow, d = f.contentDocument, found = [], add = (kind, el, more) => found.push(`${kind}: ${label(el)}${more ? " " + more : ""}`);
   const vw = d.documentElement.clientWidth;
+  const fixed = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const p = win.getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return true; } return false; };
   if (root === d.body && d.documentElement.scrollWidth > vw + 1) found.push(`PAGE WIDER THAN SCREEN: ${d.documentElement.scrollWidth}px on ${vw}px`);
   const all = [...root.querySelectorAll("*")].filter((el) => shown(el, win));
   for (const el of all) {
@@ -93,8 +113,8 @@ function audit(root, where) {
       const blocky = [...el.children].find((c) => !/^inline/.test(win.getComputedStyle(c).display) && win.getComputedStyle(c).display !== "contents");
       if (blocky) add("SAFARI CLAMP RISK", el, `(holds ${label(blocky)})`);
     }
-    if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth + 2 && !/auto|scroll/.test(cs.overflowX) && el.clientWidth > 0 && !el.matches(".hb,.cl-bar,.spark,svg *") && el.textContent.trim()) add("CLIPPED SIDEWAYS", el, `(${el.scrollWidth} in ${el.clientWidth})`);
-    if (/hidden|clip/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2 && !/auto|scroll/.test(cs.overflowY) && !(clamp && clamp !== "none") && el.textContent.trim() && !el.matches(".visually-hidden")) add("CLIPPED AT BOTTOM", el, `(${el.scrollHeight} in ${el.clientHeight})`);
+    if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== "ellipsis" && el.scrollWidth > el.clientWidth + 2 && !/auto|scroll/.test(cs.overflowX) && el.clientWidth > 0 && !el.matches(".hb,.cl-bar,.spark,svg *") && el.textContent.trim() && el.clientWidth > 2 && el.clientHeight > 2) add("CLIPPED SIDEWAYS", el, `(${el.scrollWidth} in ${el.clientWidth})`);
+    if (/hidden|clip/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2 && !/auto|scroll/.test(cs.overflowY) && !(clamp && clamp !== "none") && el.textContent.trim() && !el.matches(".visually-hidden") && el.clientWidth > 2 && el.clientHeight > 2) add("CLIPPED AT BOTTOM", el, `(${el.scrollHeight} in ${el.clientHeight})`);
   }
   // Amounts never show "…".
   for (const { n, el } of textBoxes(root, win)) if (/\d…|…\s*$/.test(n.nodeValue) && /\d/.test(n.nodeValue)) add("FIGURE WITH …", el);
@@ -120,6 +140,7 @@ function audit(root, where) {
       const hit = d.elementFromPoint(x, y);
       if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
       if (hit.closest("label") && hit.closest("label").contains(el)) continue;
+      if (fixed(hit) && !fixed(el)) continue;
       if (!under.has(el)) { under.add(el); add("UNDER ANOTHER ELEMENT", el, `(covered by ${label(hit)})`); }
     }
   };
@@ -134,7 +155,6 @@ function audit(root, where) {
   // Titles that wrap (a note, not always wrong).
   for (const el of root.querySelectorAll(TITLES)) if (shown(el, win) && lines(el, win) > 1 && !el.closest(".dialog .choices p")) add("WRAPS TO " + lines(el, win) + " LINES", el);
   // Two pieces of text on top of each other.
-  const fixed = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const p = win.getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return true; } return false; };
   const bx = textBoxes(root, win).filter(({ el }) => !fixed(el));
   for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
     const a = bx[i].b, c = bx[j].b, ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
