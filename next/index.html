@@ -1262,6 +1262,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 }
 /* On the narrowest phones a two-up tile drops its icon so its label stays whole. */
 @media (max-width: 380px) { .metric:not(.hero) .k .tile { display: none; } }
+.notile > .metric .k .tile { display: none; }
 
 </style>
 </head>
@@ -1774,6 +1775,7 @@ function frame(title, context, showPeriod) {
   document.getElementById("business").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
   document.getElementById("business-chip").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
   document.getElementById("business-chip").setAttribute("aria-label", `Business: ${c ? c.name : "None"}`);
+  fitChip();
   requestAnimationFrame(fitChip);
   drawPeriod(showPeriod === false ? false : typeof showPeriod === "string" ? showPeriod : true);
   document.getElementById("back").hidden = true;
@@ -1791,6 +1793,12 @@ function fitChip() {
 window.addEventListener("resize", () => requestAnimationFrame(fitChip));
 /** A figure never ends in "…": one too wide for its tile on a narrow phone, or in a wider phone font, is set just small enough to fit. */
 function fitFigures() {
+  // Tiles that sit side by side keep their icons only while every label fits on one line; otherwise all of them drop the icon together.
+  const groups = new Set([...document.querySelectorAll(".metric:not(.hero) .k .tile")].map((t) => t.closest(".metric").parentElement));
+  for (const g of groups) {
+    g.classList.remove("notile");
+    if ([...g.querySelectorAll(":scope > .metric .k .kl")].some((l) => l.getClientRects().length > 1 || l.offsetHeight > parseFloat(getComputedStyle(l).lineHeight) * 1.4)) g.classList.add("notile");
+  }
   for (const v of document.querySelectorAll(".metric .v, .stat .v, .chart-sum .v, .year-figs .v, .aging .v, .hsplit .hv")) {
     v.style.fontSize = "";
     if (!v.clientWidth || v.scrollWidth <= v.clientWidth + 1) continue;
