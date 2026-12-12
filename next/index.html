@@ -1052,6 +1052,65 @@ tfoot tr.minor td, .plist.ptotal li.minor .pt, .plist.ptotal li.minor .pa { font
 .kv.tie dd { padding-left: var(--s4); font-weight: 400; }
 .kv.tie dt.sum, .kv.tie dd.sum { font-weight: 600; }
 
+/* Round 12, from a walk at a true 390px phone width. */
+/* The top bar: the page's name keeps its room; the business chip shrinks first, down to its initial. */
+@media (max-width: 860px) {
+  .top h1 { flex: 0 0 auto; min-width: 0; max-width: 74%; }
+  .bizchip { flex: 0 1 auto; min-width: 0; max-width: none; margin-left: auto; gap: 6px; padding-left: 4px; }
+  .bizchip::before { content: attr(data-initial); flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font: 600 0.6875rem/1 var(--font); }
+  /* A tile's note may take a second line rather than lose its end. */
+  .metric .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Three tiles with no headline: the first takes the row, the other two share the next. */
+  .metrics:not(:has(> .hero)) > .metric:last-child:nth-child(odd) { grid-column: auto; }
+  .metrics:not(:has(> .hero)) > .metric:first-child:nth-last-child(odd):not(:only-child) { grid-column: 1 / -1; }
+  /* A year's figures read as three lines, label on the left and the figure on the right, never broken mid-number. */
+  .year-figs { grid-template-columns: minmax(0, 1fr); }
+  .year-figs .yf { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 12px var(--s4); }
+  .year-figs .yf + .yf { border-left: 0; border-top: 1px solid var(--divider); }
+  .year-figs .v { overflow-wrap: normal; white-space: nowrap; font-size: 1.0625rem; }
+  /* Trial balance: each account's one balance on the right, labelled debit or credit beneath it. */
+  .tb > .tbh { grid-template-columns: minmax(0, 1fr) auto; }
+  .tb > .tbh > .num:last-child { display: none; }
+  .tb > .tbh > .num:nth-child(2) { font-size: 0; }
+  .tb > .tbh > .num:nth-child(2)::after { content: "Balance"; font-size: var(--f-xs); }
+  .tb > .tbr { grid-template-columns: minmax(0, 1fr) auto; }
+  .tb > .tbr > .num:empty { display: none; }
+  .tb > .tbf { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .tb .num { font-size: var(--f-base); }
+  .tbk { display: block; font-size: var(--f-xs); color: var(--muted); font-weight: 400; }
+  /* Report statements: the label takes every pixel the amount doesn't need. */
+  .table-wrap.sheet table { width: 100%; table-layout: auto; }
+  .table-wrap.sheet td:first-child { width: 100%; }
+  /* Search and status side by side, inside the card. */
+  .filters.searchrow .field.grow { flex: 1 1 0; min-width: 0; }
+  .filters.searchrow .field.grow input { width: 100%; min-width: 0; }
+  .filters.searchrow .field:not(.grow) { flex: none; }
+  /* Settings: the item's name is never cut for its note. */
+  .card.setmenu .menu .grow { flex: 1 0 auto; }
+  .card.setmenu .menu .mnote { flex: 0 1 auto; min-width: 0; max-width: none; }
+  /* Sheets that list choices end clear of the phone's home bar. */
+  .dialog .sheetlist, .dialog form.sheetlist { padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 861px) { .tbk { display: none; } }
+/* A row of tabs or chips that scrolls fades at its right edge, and the last chip keeps a little room. */
+.utabs.scrolls, .chips.scrolls { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.chips::after, .utabs::after { content: ""; flex: 0 0 var(--s4); }
+/* A list's total lines up with the amounts above it, past the chevrons' column. */
+.rows:has(.row.go) + .rowfoot { padding-right: calc(var(--s5) + 16px + var(--s3)); }
+@media (max-width: 860px) { .rows:has(.row.go) + .rowfoot { padding-right: calc(var(--s4) + 16px + 12px); } }
+/* Sheets: rows of details sit inside the same side margins as the header and footer. */
+.dialog form > .pad { padding: var(--s2) var(--s6) var(--s4); }
+@media (max-width: 860px) { .dialog form > .pad { padding: var(--s2) var(--s4) var(--s4); } }
+.dialog header.person-head { flex-direction: row; align-items: center; }
+/* A row with no icon starts at the card's own margin. */
+.rows .row.nolead { grid-template-columns: minmax(0, 1fr) auto; }
+.rows .row.nolead.go { grid-template-columns: minmax(0, 1fr) auto 16px; }
+.rows .row.nolead > :first-child { grid-column: auto; }
+/* A card's own secondary step, under its content. */
+.card-actions { display: flex; gap: var(--s2); justify-content: flex-end; padding: var(--s3) var(--s5) var(--s4); border-top: 1px solid var(--divider); }
+@media (max-width: 860px) { .card-actions { padding: var(--s3) var(--s4) var(--s4); } .card-actions .btn { flex: 1; } }
+.panel .sec:has(> .table-wrap:last-child) { padding-bottom: 0; overflow: hidden; }
+
 </style>
 </head>
 <body>
@@ -1280,6 +1339,8 @@ function tile(path, tone) { return h("span", { class: `tile t-${tone || "slate"}
 /** A change against an earlier figure, as a small chip: an arrow, the sign and the percent, green where it is good news. */
 function trendChip(now, before, name, costs) {
   if (!before || now == null) return null;
+  // A profit that turned into a loss (or back) has no meaningful percent change.
+  if ((now < 0) !== (before < 0) && now !== 0) return null;
   const pct = Math.round(((now - before) / Math.abs(before)) * 100);
   if (!isFinite(pct)) return null;
   const up = pct > 0, good = pct === 0 ? null : costs ? !up : up;
@@ -1550,6 +1611,7 @@ function frame(title, context, showPeriod) {
   document.getElementById("business-name").textContent = c ? c.name : "None";
   document.getElementById("business-chip-name").textContent = c ? c.name : "None";
   document.getElementById("business").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
+  document.getElementById("business-chip").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
   drawPeriod(showPeriod === false ? false : typeof showPeriod === "string" ? showPeriod : true);
   document.getElementById("back").hidden = true;
 }
@@ -1592,6 +1654,7 @@ async function screen(what, load, draw) {
     if (mine !== drawing) return;
     main.replaceChildren(...[takeFlash(), draw(data)].flat().filter(Boolean));
     signAll(main);
+    showCurrentTabs(main);
     say(`${what} loaded`);
   } catch (e) {
     if (mine !== drawing) return;
@@ -1600,6 +1663,15 @@ async function screen(what, load, draw) {
   }
 }
 
+/** A row of tabs or chips wider than the screen scrolls sideways; the chosen one is brought into view, never left off the edge. */
+function showCurrentTabs(root) {
+  requestAnimationFrame(() => { try { root.querySelectorAll(".utabs, .chips").forEach((row) => {
+    const on = row.querySelector('[aria-current="page"]');
+    if (!(row.scrollWidth > row.clientWidth + 1)) return;
+    row.classList.add("scrolls");
+    if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  }); } catch { /* a layout this browser can't measure keeps its tabs where they are */ } });
+}
 /**
  * A table on a wide screen and a list of rows on a phone. Both are built from the same columns.
  * On a phone each row shows its title on the left (the first wide column), its main amount on the right (the
@@ -1664,7 +1736,8 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     return li;
   }));
   // Totals: the footer's first cell is the label; each money cell lines up with a column by its colspan.
-  const totals = feet.length ? h("ul", { class: "plist ptotal" }, feet.map((tr) => {
+  const phoneFeet = feet.filter((tr) => !/\bdeskonly\b/.test(tr.className || (tr.getAttribute && tr.getAttribute("class")) || ""));
+  const totals = phoneFeet.length ? h("ul", { class: "plist ptotal" }, phoneFeet.map((tr) => {
     let at = 0, label = "", main = null;
     const extra = [];
     for (const td of Array.from(tr.children)) {
@@ -1774,8 +1847,8 @@ function overview() {
         h("h2", { id: "h-money", class: "visually-hidden" }, "Money in and out"),
         h("div", { class: "metrics" },
           overviewHero(d, asOfDay < to ? asOfDay : null, reconciledAll),
-          d.receivables ? metric("Customers owe you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"]), [SECTIONS[1].icon, "blue"]) : null,
-          d.payables ? metric("You owe suppliers", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"]), [SECTIONS[2].icon, "amber"]) : null,
+          d.receivables ? metric("Owed to you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"]), [SECTIONS[1].icon, "blue"]) : null,
+          d.payables ? metric("You owe", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"]), [SECTIONS[2].icon, "amber"]) : null,
           // Money in and out of the bank sits with the bank accounts; here only what the month earned and what is owed.
           !d.receivables && !d.payables ? metric("Money into the bank", d.money_in, "Deposits and transfers") : null,
           !d.receivables && !d.payables ? metric("Money out of the bank", d.money_out, "Payments and transfers") : null)),
@@ -2047,7 +2120,7 @@ function transactions(route) {
       h("div", { class: "filters searchrow" },
         h("label", { class: "field grow", for: "f-q" }, h("span", { class: "visually-hidden" }, "Search"), search),
         h("label", { class: "field" }, h("span", { class: "visually-hidden" }, "Status"), h("select", { onchange: (e) => setFilter({ state: e.target.value }) },
-          h("option", { value: "", selected: st === "" }, "All entries"), h("option", { value: "posted", selected: st === "posted" }, "Posted"), h("option", { value: "draft", selected: st === "draft" }, "Drafts")))),
+          h("option", { value: "", selected: st === "" }, "All"), h("option", { value: "posted", selected: st === "posted" }, "Posted"), h("option", { value: "draft", selected: st === "draft" }, "Drafts")))),
       list, more);
     if (q) queueMicrotask(() => { search.focus(); search.setSelectionRange(q.length, q.length); });
     return card;
@@ -2079,12 +2152,13 @@ async function showEntry(no) {
     panel.replaceChildren(
       // The entry is named by what it records; its number sits with the date, where a bookkeeper looks for it.
       header(v.narration || `Entry ${no}`, `Entry ${no} · ${longDate(v.business_date)} · ${ORIGINS[v.origin] || v.origin}`),
-      v.state === "draft" || v.reversed_by || v.reverses_no || (v.corrections && v.corrections.length) ? h("div", { class: "sec" },
-        h("div", {}, v.state === "draft" ? badge("warn", "Draft: not part of the books") : null, " ",
+      v.reversed_by || v.reverses_no || (v.corrections && v.corrections.length) ? h("div", { class: "sec" },
+        h("div", {},
           v.reversed_by ? [badge("plain", "Reversed"), " by ", h("a", { href: withEntry(v.reversed_by) }, `entry ${v.reversed_by}`)] : null,
           v.reverses_no ? [badge("plain", "Reversal"), " of ", h("a", { href: withEntry(v.reverses_no) }, `entry ${v.reverses_no}`)] : null),
         v.corrections && v.corrections.length ? h("p", { class: "small" }, "Corrected by ", v.corrections.map((c, i) => [i ? ", " : "", h("a", { href: withEntry(c) }, `entry ${c}`)])) : null) : "",
       v.state === "draft" ? h("div", { class: "sec" },
+        h("div", {}, badge("warn", "Draft: not part of the books")),
         h("p", { class: "small" }, "Posting makes this entry part of the books permanently. A posted entry is never edited; a mistake is fixed by reversing it."),
         h("div", { class: "actions" },
           actionButton("Post to the books", "primary", async () => { await send("/api/voucher/post", { no: Number(no) }); refresh(`Entry ${no} is posted.`); }, "Posting…"),
@@ -2297,7 +2371,7 @@ function rowList(items) {
   // A row that opens nothing still keeps the chevron's column when its neighbours have one, so the amounts line up.
   const anyGo = items.some((it) => it.href || it.onclick);
   return h("ul", { class: "rows" }, items.map((it) => it.day ? h("li", { class: "rday" }, it.day) : h("li", {},
-    h(it.href ? "a" : it.onclick ? "button" : "div", { class: "row" + (it.href || it.onclick || anyGo ? " go" : ""), href: it.href || null, type: it.onclick ? "button" : null, onclick: it.onclick || null },
+    h(it.href ? "a" : it.onclick ? "button" : "div", { class: "row" + (it.href || it.onclick || anyGo ? " go" : "") + (it.lead ? "" : " nolead"), href: it.href || null, type: it.onclick ? "button" : null, onclick: it.onclick || null },
       it.lead || null,
       h("span", { class: "rm" }, h("span", { class: "rn" }, it.title), it.sub ? h("span", { class: "rs" }, it.sub) : null),
       h("span", { class: "rv" }, it.amount || null, it.flag || null),
@@ -2735,8 +2809,8 @@ function reports(route) {
         h("div", { class: "tbh", role: "row" }, h("span", { role: "columnheader" }, "Account"), h("span", { role: "columnheader", class: "num" }, "Debit"), h("span", { role: "columnheader", class: "num" }, "Credit")),
         r.rows.map((x) => h("a", { class: "tbr", role: "row", href: link(["reports", "account", x.code], keep) },
           h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, x.title), h("span", { class: "tbc" }, x.code)),
-          h("span", { role: "cell", class: "num" }, x.debit ? dollars(x.debit) : ""), h("span", { role: "cell", class: "num" }, x.credit ? dollars(x.credit) : ""))),
-        h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, dollars(r.debits)), h("span", { role: "cell", class: "num" }, dollars(r.credits))))
+          h("span", { role: "cell", class: "num" }, x.debit ? [dollars(x.debit), h("span", { class: "tbk" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [dollars(x.credit), h("span", { class: "tbk" }, "Credit")] : ""))),
+        h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, dollars(r.debits), h("span", { class: "tbk" }, "Debits")), h("span", { role: "cell", class: "num" }, dollars(r.credits), h("span", { class: "tbk" }, "Credits"))))
       : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), exportCard()]);
   }
 }
@@ -2749,6 +2823,9 @@ function salesTax(r, tabs, keep) {
   const owed = r.accounts.filter((a) => a.owed_at_end > 0);
   const payButton = owed.length ? h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment") : null;
   const sales = r.areas.filter((a) => a.days > 0);
+  // A business that charges no sales tax gets one plain line, not four tiles of $0.00.
+  const none = !r.owed_at_start && !r.collected && !r.paid && !r.owed_at_end && !sales.length && !r.platform.sales && !r.invoices.count;
+  if (none) return [tabs, h("section", { class: "card" }, empty("No sales tax in this period", "Nothing was charged, collected or paid. Tax charged on sales and invoices shows here once there is some."))];
   return [
     tabs,
     h("div", { class: "metrics" },
@@ -2768,10 +2845,11 @@ function salesTax(r, tabs, keep) {
         ],
         rows: r.accounts, rowHref: (a) => link(["reports", "account", a.code], keep),
         phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, money(a.owed_at_end))),
-        foot: h("tr", {}, h("td", {}, "All sales tax"), h("td", { class: "num" }, money(r.owed_at_start)), h("td", { class: "num" }, money(r.collected)), h("td", { class: "num" }, money(r.paid)), h("td", { class: "num" }, money(r.owed_at_end))),
+        // The tiles above already give the totals; a total row only helps when there is more than one account.
+        foot: r.accounts.length > 1 ? h("tr", { class: "deskonly" }, h("td", {}, "All sales tax"), h("td", { class: "num" }, money(r.owed_at_start)), h("td", { class: "num" }, money(r.collected)), h("td", { class: "num" }, money(r.paid)), h("td", { class: "num" }, money(r.owed_at_end))) : null,
       }) : empty("No sales tax in this period", "Tax charged on sales and invoices shows here once there is some.")),
     sales.length ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Register and delivery sales"), h("span", { class: "muted small" }, "For the lines of the return")),
+      h("header", {}, h("h2", {}, "Sales by tax area"), h("span", { class: "muted small" }, "For the lines of the return")),
       table({
         columns: [
           { label: "Tax area", cell: (a) => [a.title, h("span", { class: "sub" }, a.last_day ? `Sales through ${shortDate(a.last_day)}` : "No sales in this period")] },
@@ -2883,8 +2961,8 @@ function settings(route) {
     const years = s.years.filter((y) => y.starts_on <= today());
     const open = s.periods.filter((p) => p.starts_on <= today() && p.status !== "closed").length;
     const notes = {
-      business: s.company.name, people: people ? `${people.people.filter((p) => p.active).length} with access` : state.me.signin_on ? "" : "Sign-in is off",
-      connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
+      business: "", people: people ? `${people.people.filter((p) => p.active).length}` : state.me.signin_on ? "" : "Off",
+      connections: `${(con.connections || con || []).length || 0}`, months: `${open} open`,
       accounts: `${s.accounts.filter((a) => a.used !== false).length} in use`, decisions: `${s.decisions.length}`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
     };
@@ -2908,7 +2986,7 @@ function settings(route) {
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => accountsCard(s.accounts),
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "Owner's decisions", h("span", { class: "count" }, String(s.decisions.length)))),
-        s.decisions.length ? rowList(s.decisions.map((d) => ({ lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"), title: d.question,
+        s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"), title: d.question,
           sub: [String(d.choice || "").replace(/^./, (c) => c.toUpperCase()), `since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · ") })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "Recent activity"), h("span", { class: "muted small" }, "Newest first")),
@@ -2920,6 +2998,17 @@ function settings(route) {
   });
 }
 
+/** One owner's decision in full: the question, the answer and who decided it. */
+function decisionSheet(d) {
+  openDialog((close) => h("form", { method: "dialog", onsubmit: (e) => e.preventDefault() },
+    h("header", {}, h("h2", {}, "Owner's decision"), h("p", { class: "muted small" }, [d.decided_by, `In effect since ${longDate(d.effective_on)}`].filter(Boolean).join(" · "))),
+    h("div", { class: "pad" }, h("dl", { class: "kv stacked2" },
+      h("dt", {}, "Question"), h("dd", {}, d.question),
+      h("dt", {}, "Decision"), h("dd", {}, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())),
+      d.explanation ? [h("dt", {}, "Why"), h("dd", {}, d.explanation)] : null,
+      d.evidence ? [h("dt", {}, "Evidence"), h("dd", {}, d.evidence)] : null)),
+    h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Close"))));
+}
 /** A long list in groups by month, newest first: the latest few months, then a button for the earlier ones. */
 function byMonth(rows, dateOf, draw, noun, first = 3) {
   // Sparse lists (one customer's invoices, a few a year) group by year, so no heading stands over a single row.
@@ -3354,18 +3443,15 @@ function sales(route) {
         channelChart(chs)) : null,
       h("section", { class: "card", "aria-labelledby": "h-ch" },
         h("header", {}, h("h2", { id: "h-ch" }, "Sales channels"), h("span", { class: "muted small" }, chs.length ? `${chs.length}` : "")),
-        chs.length ? table({
-          caption: "Each channel holds your money from the day of the sale until it pays out. Payouts carry the sales tax and card tips collected with the sales, less fees and commissions.",
-          columns: [
-            { label: "Channel", wide: true, cell: (c) => nameTag(c.title, h("span", { class: "sub" }, `${c.kind === "delivery-platform" ? "Delivery platform" : "Point of sale"} · ${c.days} day${c.days === 1 ? "" : "s"} of sales${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`)) },
-            { label: "Sales", num: true, primary: true, cell: (c) => amount(c.net_sales) },
-            { label: "Paid out", num: true, phone: false, cell: (c) => amount(c.paid_out) },
-            { label: "Fees", num: true, phone: false, cell: (c) => amount(c.costs, { blankZero: true }) },
-            { label: "Still owed to you", num: true, phone: false, cell: (c) => amount(c.holding) },
-            { label: "", phoneSub: true, cell: (c) => c.holding ? `${dollars(c.holding)} still to pay out` : "All paid out" },
-          ],
-          rows: chs, rowHref: (c) => link(["sales", c.id]),
-        }) : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
+        chs.length ? [
+          h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
+          // One row a channel: its sales this month on the right, and under them what it still holds.
+          rowList(chs.map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
+            sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"} · ${c.days} day${c.days === 1 ? "" : "s"} of sales${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`,
+            amount: h("span", { class: "num" }, dollars(c.net_sales)),
+            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") }))),
+          h("div", { class: "rowfoot" }, h("span", {}, "Sales this month"), h("span", { class: "num" }, dollars(chs.reduce((a, c) => a + c.net_sales, 0))))]
+        : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       connectionsCard(con),
     ];
   });
@@ -3546,6 +3632,7 @@ function sourceOf(ref) {
   if (kind === "paycheck") return "a paycheck, under Payroll";
   if (kind === "voucher" && /^\d+$/.test(id)) return h("a", { href: withEntry(id) }, `entry ${id}`);
   if (kind === "sales-day") return "the day's sales from the register";
+  if ((kind === "invoice" || kind === "bill") && /^\d+$/.test(id)) return h("a", { href: link([`${kind}s`, id]) }, `the ${kind}`);
   if (kind === "payout") return "a card processor payout";
   return ref.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => longDate(d)).replace(/^./, (c) => c.toUpperCase());
 }
@@ -3963,6 +4050,8 @@ function runsCard(p, to) {
     }, 6, "payday"));
 }
 
+/** Whole dollars for a round threshold: $30,600, not $30,600.00. */
+function wholeDollars(c) { return c % 100 ? dollars(c) : "$" + (c / 100).toLocaleString("en-US"); }
 /** A rate kept per 10,000, as a percent: 305 is 3.05%. */
 function basisPoints(r) { return `${(r / 100).toFixed(2).replace(/\.?0+$/, "")}%`; }
 /** What the business paid on top of one check, in words. */
@@ -3986,8 +4075,8 @@ function taxesCard(p) {
     { title: "Colorado income tax withheld", sub: "To the state each month, by the 15th", cents: n(t.state_tax) },
     { title: "Colorado family leave premium", sub: `${basisPoints(r.family_leave_rate || 0)} of pay, ${r.employer_pays_family_leave ? "split with" : "all from"} the staff · each quarter`,
       cents: n(t.family_leave) + n(t.employer_family_leave) },
-    { title: "Colorado unemployment premium", sub: `${basisPoints(r.state_unemployment_rate || 0)} of the first ${dollars(r.state_unemployment_base)} each person earns · each quarter`, cents: n(t.state_unemployment) },
-    { title: "Federal unemployment tax", sub: `${basisPoints(r.futa_rate || 0)} of the first ${dollars(r.futa_wage_base)} · once it passes $500`, cents: n(t.futa) },
+    { title: "Colorado unemployment premium", sub: `${basisPoints(r.state_unemployment_rate || 0)} of each person's first ${wholeDollars(r.state_unemployment_base)} · each quarter`, cents: n(t.state_unemployment) },
+    { title: "Federal unemployment tax", sub: `${basisPoints(r.futa_rate || 0)} of each person's first ${wholeDollars(r.futa_wage_base)} · once over $500`, cents: n(t.futa) },
   ];
   const total = rows.reduce((a, x) => a + x.cents, 0);
   return h("section", { class: "card" },
@@ -3995,11 +4084,12 @@ function taxesCard(p) {
     h("div", { class: "pad" }, h("dl", { class: "kv" },
       h("dt", {}, "Owed to the tax offices now"), h("dd", { class: "num" }, h("strong", {}, money(p.taxes_owed))),
       p.last_tax_payment ? [h("dt", {}, "Last payment"), h("dd", { class: "num" }, `${dollars(p.last_tax_payment.amount)} on ${shortDate(p.last_tax_payment.date)}`)] : null)),
-    h("p", { class: "card-note" }, `Taxes from checks written in ${head}: ${dollars(p.period.withheld)} withheld from pay and ${dollars(p.period.employer_taxes)} the business's own share.`),
+    h("h3", { class: "subhead" }, `On checks written in ${head}`),
+    h("p", { class: "card-note" }, `${dollars(p.period.withheld)} withheld from pay and ${dollars(p.period.employer_taxes)} the business's own share, ${dollars(total)} in all.`),
     total ? rowList(rows.map((x) => ({ title: x.title, sub: x.sub, amount: h("span", { class: "num" }, dollars(x.cents)) })))
       : h("p", { class: "pad muted small" }, `No checks written in ${head}.`),
-    h("p", { class: "pad muted small" }, "Social Security is 6.2% and Medicare 1.45% of pay, taken from the check and matched by the business. Social Security and the family leave premium stop once someone's pay for the year passes ", dollars(r.social_security_wage_base), "."),
-    viewOnly() ? null : h("div", { class: "pad", style: "padding-top:0" }, h("button", { class: "btn", type: "button", onclick: () => stateRulesDialog(p) }, "Change Colorado rates")));
+    h("p", { class: "pad muted small" }, "Social Security is 6.2% and Medicare 1.45% of pay, taken from the check and matched by the business. Social Security and the family leave premium stop once someone's pay for the year passes ", wholeDollars(r.social_security_wage_base), "."),
+    viewOnly() ? null : h("div", { class: "card-actions" }, h("button", { class: "btn", type: "button", onclick: () => stateRulesDialog(p) }, "Change Colorado rates")));
 }
 /** The two Colorado settings that differ from one employer to the next: the unemployment rate the state assigned,
  * and whether the business pays half the family leave premium (required from ten employees). */
@@ -4024,23 +4114,20 @@ function stateRulesDialog(p) {
 function peopleCard(p) {
   const on = p.people.filter((x) => x.active), left = p.people.filter((x) => !x.active);
   const year = p.as_of.slice(0, 4);
-  const cols = [
-    { label: "Name", wide: true, cell: (x) => h("button", { class: "linkish", type: "button", onclick: () => personSheet(p, x) }, nameTag(x.name, h("span", { class: "sub" }, x.role || "Staff"))) },
-    { label: "Last paid", stackLabel: true, cell: (x) => x.last_paid ? `Last paid ${shortDate(x.last_paid)}` : h("span", { class: "muted" }, "Not yet paid") },
-    // Servers' card tips are paid through their checks, so their pay can pass a manager's: the label says so.
-    { label: p.accounts.tips_owed ? `Wages and tips, ${year}` : `Pay in ${year}`, num: true, primary: true, cell: (x) => amount(x.pay_this_year) },
-  ];
-  const total = on.reduce((a, x) => a + x.pay_this_year, 0) + left.reduce((a, x) => a + x.pay_this_year, 0);
+  // Each person is one row: who, their role and last payday, and their pay this year; a tap opens their sheet.
+  const row = (x) => ({ onclick: () => personSheet(p, x), lead: avatar(x.name), title: x.name,
+    sub: `${x.role || "Staff"} · ${x.last_paid ? `last paid ${shortDate(x.last_paid)}` : x.active ? "not yet paid" : "never paid"}`,
+    amount: x.pay_this_year || x.active ? h("span", { class: "num" }, dollars(x.pay_this_year)) : h("span", { class: "rx" }, `None in ${year}`) });
+  const total = [...on, ...left].reduce((a, x) => a + x.pay_this_year, 0);
   return [
     h("section", { class: "card" },
       h("header", {}, h("h2", {}, "On payroll", h("span", { class: "count" }, String(on.length))), p.addPerson || null),
-      h("p", { class: "card-note" }, `Pay in ${year}, through ${shortDate(p.as_of)}`),
-      on.length ? table({ columns: cols, rows: on, foot: h("tr", {}, h("td", {}, `Everyone paid in ${year}`), h("td", {}), h("td", { class: "num" }, money(total))) })
+      h("p", { class: "card-note" }, `${p.accounts.tips_owed ? "Wages and tips" : "Pay"} in ${year}, through ${shortDate(p.as_of)}`),
+      on.length ? [rowList(on.map(row)), h("div", { class: "rowfoot" }, h("span", {}, `Everyone paid in ${year}`), h("span", { class: "num" }, dollars(total)))]
         : empty("Nobody on payroll yet", "Add the people you pay, then write their checks.")),
     left.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "No longer on payroll", h("span", { class: "count" }, `${left.length}`))),
-      table({ columns: [cols[0], { label: "Last paid", stackLabel: true, cell: (x) => x.last_paid ? `Last paid ${longDate(x.last_paid)}` : h("span", { class: "muted" }, "Never paid") },
-        { label: `Pay in ${year}`, num: true, primary: true, cell: (x) => x.pay_this_year ? amount(x.pay_this_year) : h("span", { class: "muted" }, `None in ${year}`) }], rows: left })) : null,
+      rowList(left.map(row))) : null,
   ];
 }
 /** One person: their role, their last check and their pay this year, with the step that takes them off or back on payroll. */
@@ -4324,7 +4411,7 @@ function yearFigures(y, soFar) {
     fig(y.net_income < 0 ? (soFar ? "Loss so far" : "Loss") : (soFar ? "Profit so far" : "Profit"), y.net_income, y.net_income < 0 ? "neg" : "pos"));
 }
 function yearEnd() {
-  frame("Year-end and workbook", "", false);
+  frame("Year-end", "Results, closing and workbooks", false);
   screen("the financial years", () => api("/api/years", { company: state.company }), (years) => {
     if (!years.length) return h("div", { class: "card" }, empty("No financial year has begun", "Set up a financial year in Settings, and each one will be listed here with its result."));
     const owner = !state.me.signin_on || isOwner();
@@ -4407,7 +4494,7 @@ function whatOf(r) {
 
 function expenses() {
   const { from, to } = range();
-  frame("Expenses and receipts", `${monthName(state.month)}, as of ${longDate(asOf(to))}`);
+  frame("Expenses", `Purchases and receipts, as of ${longDate(asOf(to))}`);
   screen("expenses", () => api("/api/expenses", { company: state.company, from, to }), (e) => {
     const t = e.totals, w = e.waiting;
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -4440,7 +4527,7 @@ function expenses() {
     const rest = e.rows.filter((r) => !waits.has(key(r))), above = e.rows.length - rest.length;
     const list = h("section", { class: "card" },
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null)),
-      t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
+      t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest, foot: h("tr", {}, h("td", {}, `Month's total, all ${plural(t.count, "purchase")}`), h("td", {}), h("td", { class: "num" }, money(t.amount)), h("td", {})) }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
     return [summary, counts, waitingCard, categories, list];
