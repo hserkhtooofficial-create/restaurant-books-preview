@@ -187,6 +187,7 @@ async function crawl() {
   if (mode === "crawl") return crawl();
   await load(location.hash || "#/overview"); where.textContent = location.hash || "#/overview";
   addEventListener("hashchange", async () => { f.contentWindow.location.hash = location.hash.slice(1); where.textContent = location.hash; if (mode === "page") { await settle(); out.textContent = ""; const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); } });
+  if (Q.get("debug")) { await settle(); for (const el of f.contentDocument.querySelectorAll(Q.get("debug"))) { const cs = f.contentWindow.getComputedStyle(el); say(`DEBUG ${label(el)} display=${cs.display} clamp=${cs.webkitLineClamp}/${cs.getPropertyValue("-webkit-line-clamp")}/${cs.getPropertyValue("line-clamp")} overflow=${cs.overflow} h=${el.clientHeight}/${el.scrollHeight}`); } }
   if (mode === "page") { await settle(); const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); out.dataset.done = "1"; }
 })();
 </script></body></html>
