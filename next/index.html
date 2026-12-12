@@ -1870,7 +1870,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
       else if (text && /num/.test(td.className || "")) {
         const c = deskColumns[col];
         if ((c && c === columns[primaryAt]) || (!c && main == null)) main = text;
-        else extra.push(Object.assign(h("span", { class: "m" }, c && c.label ? h("span", { class: "ml" }, c.label + " ") : null, h("span", { class: "num" }, text)), { hiddenOnPhone: !!(c && c.phone === false) }));
+        else extra.push(Object.assign(h("span", { class: "m" }, c && c.label ? h("span", { class: "ml" }, c.label + " ") : null, h("span", { class: "num" }, signed(text))), { hiddenOnPhone: !!(c && c.phone === false) }));
       }
       at += span;
     }
@@ -2012,7 +2012,7 @@ function checklist(steps, summary) {
       h("span", { style: `width:${steps.length ? (100 * done) / steps.length : 100}%` })), h("p", { class: "muted small" }, summary)),
     h("ul", {}, steps.map((s) => h("li", { class: s.done ? "done" : null }, h("a", { href: s.go },
       h("span", { class: "tick", "aria-hidden": "true" }, s.done ? icon("M5 12.5l4.5 4.5L19 7.5") : null),
-      h("span", { class: "cl-t" }, h("span", {}, s.title), h("span", { class: "visually-hidden" }, s.done ? ", done" : ", not done yet")),
+      h("span", { class: "cl-t" }, h("span", {}, String(s.title || "").replace(/\s*\(([^()]*?)\s*(••\d+)\)/, "\u00a0$2")), h("span", { class: "visually-hidden" }, s.done ? ", done" : ", not done yet")),
       h("span", { class: "cl-d" }, plain(s.detail)))))));
 }
 /** Short money for chart labels: $1.2k, $38k, $1.4M. */
@@ -3869,7 +3869,7 @@ function trade(route) {
     return [...[head].flat(), summary,
       h("section", { class: "card", "aria-labelledby": "h-docs" },
         h("header", {}, h("h2", { id: "h-docs" }, who ? t.Title : `All ${t.one}s`), add("New", () => docDialog(t, people, allDocs))),
-        h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All", live.length), chip("open", "Open", openN), chip("overdue", "Past due", late.length), chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
+        h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All"), chip("open", "Open", openN), chip("overdue", "Past due", late.length), chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
         null,
         shown.length ? byMonth(shown, (d) => d.issued_on, (rows) => table({ stack: true,
           columns: [
