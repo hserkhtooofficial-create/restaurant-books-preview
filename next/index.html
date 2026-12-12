@@ -303,7 +303,7 @@ tr.grand td { font-weight: 600; border-top: 1px solid var(--text); border-bottom
 .chips a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
 .chips a .muted { font-variant-numeric: tabular-nums; color: inherit; opacity: 0.7; font-weight: 500; }
 .chips a:focus-visible { outline: none; box-shadow: var(--ring); }
-.report-bar { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; justify-content: space-between; }
+.report-bar { display: flex; flex-direction: column; gap: var(--s3); align-items: stretch; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
 
 /* Lists and states */
@@ -552,8 +552,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .card.export .export-row { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s5); }
 .card.export h2 { font-size: var(--f-base); margin: 0; }
 .card.export p { margin: 2px 0 0; }
-.export-icon { flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: color-mix(in srgb, #1d7a46 11%, transparent); }
-.export-icon svg { stroke: #1d7a46; width: 22px; height: 22px; }
+.export-icon { flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--ok-soft); }
+.export-icon svg { stroke: var(--ok); width: 22px; height: 22px; }
 @media (prefers-color-scheme: dark) { .export-icon { background: color-mix(in srgb, #4cc38a 15%, transparent); } .export-icon svg { stroke: #4cc38a; } }
 .dialog .export-body { gap: var(--s3); }
 .export-lead { margin: var(--s1) 0 0; line-height: 1.5; }
@@ -562,9 +562,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .export-sheets li + li { border-top: 1px solid var(--line); }
 .export-sheets strong { font-weight: 600; color: var(--text); }
 @media (max-width: 560px) {
-  .card.export .export-row { flex-wrap: wrap; padding: var(--s4); }
-  .card.export .export-row .grow { flex: 1 1 calc(100% - 56px); }
-  .card.export .export-row .btn { width: 100%; justify-content: center; }
+  .card.export .export-row { padding: var(--s4); gap: var(--s3); }
+  .card.export .export-row .btn { min-height: 36px; padding: 0 var(--s3); font-size: var(--f-sm); }
+  .card.export .export-row .btn svg { display: none; }
 }
 
 /* Sign-in page */
@@ -638,7 +638,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .year-figs .yf + .yf { border-left: 1px solid var(--line); }
 .year-figs .k { font-size: var(--f-sm); color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .year-figs .v { font: 600 1.125rem/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
-.year-figs .v.pos { color: var(--ok); }
+.year-figs .v.pos { color: var(--ink); }
 .year-figs .v.neg { color: var(--bad); }
 .year .chart { border-top: 1px solid var(--line); padding-top: var(--s5); }
 .year .chart-sum { display: none; }
@@ -675,10 +675,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .cat-bars { list-style: none; margin: 0; padding: var(--s2) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
 .cat-row { display: flex; align-items: baseline; gap: var(--s3); font-size: var(--f-table); }
 .cat-row .grow { flex: 1; min-width: 0; color: var(--ink); }
-.cat-row .num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
-.cat-row .share { min-width: 3.2ch; text-align: right; font-variant-numeric: tabular-nums; }
-.cat-track { height: 8px; background: var(--fill); border-radius: 99px; margin-top: 6px; overflow: hidden; }
-.cat-track > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.cat-row .num { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.cat-row .share { min-width: 3.6ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--faint); }
+.cat-track { height: 4px; background: var(--fill); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.cat-track > span { display: block; height: 100%; background: var(--chart-2); border-radius: 2px; }
 .overline { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; margin: 0; }
 .receipt-body { padding: var(--s2) var(--s6) var(--s5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); overflow-y: auto; }
 .receipt-paper { margin: 0; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s4); display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
@@ -771,6 +771,18 @@ main > p:first-child > a svg { width: 16px; height: 16px; margin-left: -4px; }
 .filters.searchrow .field { flex-direction: row; }
 .filters.searchrow .field.grow { flex: 1 1 auto; }
 .filters.searchrow select { width: auto; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.stat { padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stat + .stat { border-left: 1px solid var(--divider); }
+.stat .k { font-size: var(--f-xs); color: var(--faint); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v { font: 600 1.125rem/1.25 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.stat .v:not(.count)::before { content: "$"; }
+.stat .v.neg::before { content: "−$"; }
+.stat .v .c { color: var(--faint); font-size: 0.8em; }
+.stat .n { font-size: var(--f-xs); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 860px) { .stat { padding: var(--s3); } .stat .v { font-size: 1rem; } }
+.menu .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card > header .hstate { font-size: 0.8125rem; color: var(--faint); font-weight: 500; }
 
 </style>
 </head>
@@ -1238,7 +1250,14 @@ function frame(title, context, showPeriod) {
   document.title = `${title} · Restaurant Books`;
   const c = company();
   // The business is named once, in the chip; the line under the title only adds what the page is about.
-  const said = [context, viewOnly() ? "View only" : ""].filter(Boolean);
+  // The month pill already says the month, so the line under it doesn't say it again.
+  let about = String(context || "");
+  if (showPeriod !== false) {
+    const m = monthName(state.month);
+    if (about === m) about = "";
+    else if (about.startsWith(m + ", ") || about.startsWith(m + " · ")) about = about.slice(m.length + 2).replace(/^./, (c) => c.toUpperCase());
+  }
+  const said = [about, viewOnly() ? "View only" : ""].filter(Boolean);
   document.getElementById("context").textContent = said.join(" · ");
   document.getElementById("business-name").textContent = c ? c.name : "None";
   document.getElementById("business-chip-name").textContent = c ? c.name : "None";
@@ -1330,6 +1349,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     columns.forEach((c, i) => {
       if (i === titleAt || i === primaryAt || c.phone === false) return;
       const v = wrapCell(c.cell(r));
+      v.querySelectorAll(".deskonly").forEach((n) => n.remove());
       if (blank(v)) return;
       if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
       else if (!c.label) acts.push(v);
@@ -1445,7 +1465,7 @@ function overview() {
             rows: d.accounts,
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances.")),
         h("section", { class: "card", "aria-labelledby": "h-close" },
-          h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? badge(period.status === "closed" ? "ok" : "plain", period.status === "closed" ? "Closed" : "Open") : null),
+          h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
           : period.status === "closed" ? h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record."))
           : checklist(d.close_checks || [], d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
@@ -1556,6 +1576,11 @@ function metric(label, cents, note, kind, href) {
   const isMoney = typeof cents === "number";
   return h(href ? "a" : "div", { class: "metric" + (kind ? " " + kind : ""), href: href || null }, h("div", { class: "k" }, label),
     h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), h("div", { class: "n" }, note));
+}
+/** Three or so related figures in one card, side by side with thin dividers, so no tile is left on its own. */
+function stats(items) {
+  return h("div", { class: "card stats" }, items.map(([label, cents, note]) => h("div", { class: "stat" },
+    h("div", { class: "k" }, label), h("div", { class: "v" + (typeof cents === "number" ? (cents < 0 ? " neg" : "") : " count") }, typeof cents === "number" ? figure(cents) : String(cents)), note ? h("div", { class: "n" }, note) : null)));
 }
 /** Inside the hero tile: the two figures the headline is made of, with a bar showing how they compare. */
 function heroSplit(parts, tag) {
@@ -2349,7 +2374,7 @@ function settings() {
       h("div", { class: "pad" }, h("dl", { class: "kv" },
         h("dt", {}, "Name"), h("dd", {}, s.company.name),
         h("dt", {}, "Time zone"), h("dd", {}, zoneName(s.company.time_zone)),
-        h("dt", {}, "Financial years"), h("dd", {}, s.years.length ? s.years.filter((y) => y.starts_on <= today()).map((y) => h("div", {}, `${y.label}: ${longDate(y.starts_on)} to ${longDate(y.ends_on)} `, y.closed ? badge("ok", "Closed") : badge("plain", "Open"))) : "None set up")))),
+        h("dt", {}, "Financial years"), h("dd", {}, s.years.length ? s.years.filter((y) => y.starts_on <= today()).map((y) => h("div", {}, `${y.label}: ${longDate(y.starts_on)} to ${longDate(y.ends_on)}`, h("span", { class: "muted" }, y.closed ? " · Closed" : " · Open"))) : "None set up")))),
     accessCard(people),
     connectionsCard(con),
     backupCard(s.backup),
@@ -2478,7 +2503,7 @@ function monthsCard(periods) {
   const head = h("header", {}, h("h2", { id: "h-months" }, "Months"), h("span", { class: "muted small" }, `${open.length} open, ${closed.length} closed`));
   const list = (rows) => table({ columns: [
     { label: "Month", cell: (p) => monthName(p.starts_on.slice(0, 7)) },
-    { label: "Status", cell: (p) => p.status === "closed" ? badge("ok", "Closed") : badge("plain", "Open") },
+    { label: "Status", num: true, primary: true, cell: (p) => p.status === "closed" ? h("span", { class: "muted" }, "Closed") : "Open" },
   ], rows });
   if (!periods.length) { section.append(head, empty("No months yet", "Months are created with each financial year.")); return section; }
   const shown = open.length ? open.slice().reverse() : closed.slice(0, 1);
@@ -2597,12 +2622,12 @@ function accessCard(people) {
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(" · ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People"), h("button", { class: "btn", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add a person")),
+    h("header", {}, h("h2", { id: "h-people" }, "People"), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     table({
       caption: `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, and ${off} ${off === 1 ? "is" : "are"} turned off` : ""}. Each signs in with their own email address and password, and everything they change is recorded under their name.`,
       columns: [
         { label: "Person", wide: true, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, about(p))) },
-        { label: "Access", cell: (p) => p.active ? badge(p.role === "owner" ? "info" : "plain", ROLES[p.role][0]) : badge("plain", "Turned off") },
+        { label: "Access", cell: (p) => p.active ? ROLES[p.role][0] : badge("plain", "Turned off") },
         { label: "Last signed in", stackLabel: true, cell: (p) => p.last_signed_in ? when(p.last_signed_in) : h("span", { class: "muted" }, "Not yet") },
         { label: "", phone: false, cell: manage },
       ],
@@ -2774,10 +2799,8 @@ function sales(route) {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
     return [
       chs.length ? h("div", { class: "metrics" },
-        metric("Sales through channels", sum("net_sales"), `${monthName(state.month)}, ${chs.length} channel${chs.length === 1 ? "" : "s"}, after discounts and refunds. Invoiced sales are under Invoices`, "hero"),
-        metric("Paid out to you", sum("paid_out"), "Deposits this month, including sales from the last days of the month before"),
-        metric("Fees and commissions", sum("costs"), "Kept apart from sales"),
-        metric("Still owed to you", sum("holding"), `Held by the channels ${asOf(to) < to ? "today" : "on " + longDate(to)}`)) : null,
+        metric("Sales through channels", sum("net_sales"), `${chs.length} channel${chs.length === 1 ? "" : "s"}, after discounts and refunds`, "hero")) : null,
+      chs.length ? stats([["Paid out", sum("paid_out"), "Deposits"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
         channelChart(chs)) : null,
@@ -2866,20 +2889,25 @@ function salesChannel(id) {
 
 /** The services this business is connected to, with a way to connect another, bring in new activity, or pause. */
 function connectionsCard(con) {
-  const stateBadge = (k) => k.state === "needs-keys" ? badge("warn", "Waiting for permission") : k.state === "paused" ? badge("plain", "Paused") : badge("ok", "Connected");
+  const pause = async (k) => {
+    try {
+      await send("/api/connections/pause", { id: k.id, paused: k.state !== "paused" });
+      refresh(k.state === "paused" ? `${k.name} is on again.` : `${k.name} is paused. Nothing more is brought in until you resume it.`);
+    } catch (e) { say(e.message); alert(e.message); }
+  };
+  const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `brought in through ${longDate(k.synced_through)}` : "nothing brought in yet";
   return h("section", { class: "card", "aria-labelledby": "h-conn" },
-    h("header", {}, h("h2", { id: "h-conn" }, "Connected accounts"), h("button", { class: "btn", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
+    h("header", {}, h("h2", { id: "h-conn" }, "Connected accounts"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
-        { label: "Service", wide: true, cell: (k) => nameTag(k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${k.channel ? "pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || ""}`)) },
-        { label: "Status", cell: stateBadge },
-        { label: "Brought in through", stackLabel: true, cell: (k) => k.state === "needs-keys" ? h("span", { class: "muted" }, "Not yet: waiting for permission") : k.synced_through ? longDate(k.synced_through) : "Nothing yet" },
-        { label: "", cell: (k) => k.state === "needs-keys" ? null : h("span", { class: "actions" },
-            k.state === "on" ? h("button", { class: "btn", type: "button", onclick: () => syncDialog(k) }, "Bring in") : null,
-            actionButton(k.state === "paused" ? "Resume" : "Pause", "quiet", async () => {
-              await send("/api/connections/pause", { id: k.id, paused: k.state !== "paused" });
-              refresh(k.state === "paused" ? `${k.name} is on again.` : `${k.name} is paused. Nothing more is brought in until you resume it.`);
-            })) },
+        { label: "Service", wide: true, cell: (k) => nameTag(k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
+        { label: "Feeds", phone: false, cell: (k) => k.channel ? "Pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || "" },
+        // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
+        { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
+        { label: "", cell: (k) => k.state === "needs-keys" || viewOnly() ? null : moreButton([
+            k.state === "on" ? ["Bring in now", () => syncDialog(k)] : null,
+            [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
+          ].filter(Boolean)) },
       ],
       rows: con.connections, phoneAmount: () => null,
     }) : empty("Nothing connected yet", con.sample_business
@@ -3245,7 +3273,7 @@ function payPeriodFor(iso) {
 }
 function checkStatus(k) {
   if (k.status === "voided") return badge("plain", "Voided");
-  if (k.status === "cleared") return badge("ok", `Cleared ${shortDate(k.cleared_on)}`);
+  if (k.status === "cleared") return h("span", { class: "deskonly muted small" }, `Cleared ${shortDate(k.cleared_on)}`);
   return badge("warn", "Not cleared");
 }
 
@@ -3259,9 +3287,9 @@ function payroll(route) {
       h("a", { href: link(["payroll"]), "aria-current": people ? null : "page" }, "Paychecks"),
       h("a", { href: link(["payroll", "people"]), "aria-current": people ? "page" : null }, "People"));
     const active = p.people.filter((x) => x.active);
-    const toolbar = h("div", { class: "toolbar" }, tabs, h("div", { class: "actions" },
-      h("button", { class: "btn", type: "button", onclick: () => personDialog() }, icon("M12 5v14|M5 12h14"), "Person"),
-      h("button", { class: "btn primary", type: "button", disabled: active.length === 0, onclick: () => payRunDialog(p) }, icon("M12 5v14|M5 12h14"), "Write paychecks")));
+    const toolbar = h("div", { class: "toolbar" }, tabs);
+    p.addPerson = viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => personDialog() }, icon("M12 5v14|M5 12h14"), "Person");
+    p.writeChecks = viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", disabled: active.length === 0, onclick: () => payRunDialog(p) }, icon("M12 5v14|M5 12h14"), "Paychecks");
     const inPeriod = p.checks.filter((k) => k.pay_date >= from && k.status !== "voided");
     const paydays = [...new Set(inPeriod.map((k) => k.pay_date))].sort();
     const lastPaid = p.people.map((x) => x.last_paid).filter(Boolean).sort().pop();
@@ -3271,9 +3299,11 @@ function payroll(route) {
       metric("Net pay", p.period.net_pay, paydays.length ? `${p.period.checks} check${p.period.checks === 1 ? "" : "s"}, paid ${paydays.map(shortDate).join(" and ")}`
         : p.next_payday && p.next_payday > asOf(to) ? `No payday ${p.next_payday <= to ? "yet " : ""}this month. The next is ${longDate(p.next_payday)}`
         : (lastPaid ? `No payday this month. Last paid ${longDate(lastPaid)}` : "No checks written yet"), "hero"),
-      metric("Gross pay", gross, p.period.tips ? `${dollars(p.period.wages)} wages and ${dollars(p.period.tips)} card tips` : "Wages before anything is withheld"),
-      metric("Not yet cleared", out.total, out.count ? `${out.count} check${out.count === 1 ? "" : "s"}, the oldest written ${shortDate(out.oldest)}` : "Every check has cleared the bank", out.count && out.oldest_days > 30 ? "warn" : null),
-      metric("Payroll taxes owed", p.taxes_owed, p.last_tax_payment ? `Last paid ${dollars(p.last_tax_payment.amount)} on ${longDate(p.last_tax_payment.date)}` : "Withheld, plus the business's share"));
+      null);
+    const figures = stats([
+      ["Gross pay", gross, p.period.tips ? "Wages and tips" : "Before withholding"],
+      ["Not cleared", out.total, out.count ? `${out.count} check${out.count === 1 ? "" : "s"}` : "All cleared"],
+      ["Taxes owed", p.taxes_owed, p.last_tax_payment ? `Paid ${shortDate(p.last_tax_payment.date)}` : "Withheld and owed"]]);
     if (people) return [toolbar, ...peopleCard(p)];
     const wanted = Number(route.query.get("check"));
     const asked = wanted && p.checks.find((k) => k.id === wanted);
@@ -3284,7 +3314,7 @@ function payroll(route) {
       render.last = JSON.stringify([["payroll"], [], state.company, state.month]);
       if (asked) setTimeout(() => checkDialog(p, asked), 0);
     }
-    return [toolbar, summary, checksCard(p, from, to), runsCard(p, to), taxesCard(p)];
+    return [toolbar, summary, figures, checksCard(p, from, to), runsCard(p, to), taxesCard(p)];
   });
 }
 /** The address that opens one paycheck. */
@@ -3311,13 +3341,15 @@ function checksCard(p, from, to) {
   const total = (f) => footRows.reduce((a, k) => a + f(k), 0);
   const footLabel = own.length ? `Total, ${plural(footRows.length, "check")} written this month` : p.shown_run ? `Total, ${plural(footRows.length, "check")} on ${shortDate(p.shown_run)}` : "";
   return h("section", { class: "card" },
-    h("header", {}, h("h2", {}, p.shown_run ? "Last payday" : "Paychecks"), h("span", { class: "muted small" }, note)),
+    h("header", {}, h("h2", {}, p.shown_run ? "Last payday" : "Paychecks"), p.writeChecks || null),
+    h("p", { class: "card-note" }, note),
     rows.length ? table({
       columns: [
         { label: "Paid to", wide: true, cell: (k) => [h("a", { class: "rowlink", href: checkLink(k), onclick: (e) => { e.preventDefault(); checkDialog(p, k); } }, k.name), h("span", { class: "sub" }, `Check ${k.check_no} · ${shortDate(k.pay_date)}`)] },
-        { label: "Gross pay", num: true, stackLabel: true, cell: (k) => amount(k.wages + k.tips) },
-        { label: "Withheld", num: true, stackLabel: true, cell: (k) => amount(k.federal_tax + k.state_tax + k.social_security + k.medicare) },
-        { label: "Net pay", num: true, primary: true, cell: (k) => h("strong", { class: "num" }, money(k.net_pay)) },
+        // Gross and withheld are in the check itself; the list keeps to who, which check, and what they took home.
+        { label: "Gross pay", num: true, phone: false, cell: (k) => amount(k.wages + k.tips) },
+        { label: "Withheld", num: true, phone: false, cell: (k) => amount(k.federal_tax + k.state_tax + k.social_security + k.medicare) },
+        { label: "Net pay", num: true, primary: true, cell: (k) => amount(k.net_pay) },
         { label: "Status", cell: checkStatus },
       ],
       rows,
@@ -3373,7 +3405,8 @@ function peopleCard(p) {
   const total = on.reduce((a, x) => a + x.pay_this_year, 0) + left.reduce((a, x) => a + x.pay_this_year, 0);
   return [
     h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "On payroll"), h("span", { class: "muted small" }, `${on.length} ${on.length === 1 ? "person" : "people"} · pay in ${year} to ${shortDate(p.as_of)}`)),
+      h("header", {}, h("h2", {}, "On payroll", h("span", { class: "count" }, String(on.length))), p.addPerson || null),
+      h("p", { class: "card-note" }, `Pay in ${year}, through ${shortDate(p.as_of)}`),
       on.length ? table({ columns: cols, rows: on, foot: h("tr", {}, h("td", {}, `Everyone paid in ${year}`), h("td", {}), h("td", { class: "num" }, money(total))) })
         : empty("Nobody on payroll yet", "Add the people you pay, then write their checks.")),
     left.length ? h("section", { class: "card" },
@@ -3670,7 +3703,7 @@ function yearEnd() {
     return years.map((y) => {
       const head = h("header", {},
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
-        y.status === "closed" ? badge("ok", "Closed") : y.status === "ended" ? badge("warn", "Not closed yet") : badge("info", "Under way"));
+        y.status === "ended" ? badge("warn", "Not closed yet") : h("span", { class: "hstate" }, y.status === "closed" ? "Closed" : "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
       const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(y.months.map((m) => ({ month: m.month, a: m.revenue, b: m.net_income })), { a: "Sales", b: "Profit" }) : null;
       if (y.status === "closed") {
@@ -3749,8 +3782,10 @@ function expenses() {
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const summary = h("div", { class: "metrics" },
       metric("Costs paid", t.amount, t.count ? `${plural(t.count, "purchase")} from bank and card accounts` : "No purchases from bank or card accounts this month", "hero"),
-      metric("Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Readings to check against the receipt" : "Every receipt's readings are checked", w.to_confirm ? "warn" : null),
-      metric("Missing receipts", String(w.missing), w.missing ? `${dollars(w.missing_amount)} of costs in the last 12 months` : `Every cost of ${dollars(e.receipt_needed_from)} or more has one`, w.missing ? "bad" : null));
+      null);
+    const counts = stats([
+      ["Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Readings to check" : "All checked"],
+      ["Missing receipts", String(w.missing), w.missing ? `${dollars(w.missing_amount)} of costs` : "None missing"]]);
     const order = { "to-confirm": 0, missing: 1 };
     const waiting = w.rows.slice().sort((a, b) => order[a.status] - order[b.status] || b.date.localeCompare(a.date));
     const columns = [
@@ -3760,7 +3795,8 @@ function expenses() {
       { label: "Receipt", cell: (r) => receiptBadge(r.status) },
     ];
     const waitingCard = waiting.length ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Waiting for you"), h("span", { class: "muted small" }, [w.to_confirm ? `${plural(w.to_confirm, "receipt")} to confirm` : "", w.missing ? `${plural(w.missing, "receipt")} to find` : ""].filter(Boolean).join(" and ") + " from the last 12 months")),
+      h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
+      h("p", { class: "card-note" }, [w.to_confirm ? `${plural(w.to_confirm, "receipt")} to confirm` : "", w.missing ? `${plural(w.missing, "receipt")} to find` : ""].filter(Boolean).join(" and ") + " from the last 12 months"),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const top = e.by_category[0] ? e.by_category[0].amount : 0;
     const categories = e.by_category.length ? h("section", { class: "card" },
@@ -3770,10 +3806,11 @@ function expenses() {
           h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)))),
         h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (top || 1)))}%` })))))) : null;
     const list = h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Purchases"), h("span", { class: "muted small" }, t.count ? `${plural(t.count, "purchase")} · receipts are kept for each one of ${dollars(e.receipt_needed_from)} or more` : "")),
+      h("header", {}, h("h2", {}, "Purchases", t.count ? h("span", { class: "count" }, String(t.count)) : null)),
+      t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more`) : null,
       e.rows.length ? shortTable({ columns, rows: e.rows, foot: h("tr", {}, h("td", {}, `Total, ${plural(t.count, "purchase")}`), h("td", {}), h("td", { class: "num" }, money(t.amount)), h("td", {})) }, 12, "purchase")
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
-    return [summary, waitingCard, categories, list];
+    return [summary, counts, waitingCard, categories, list];
   });
 }
 
