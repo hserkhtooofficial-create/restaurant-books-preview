@@ -502,6 +502,24 @@ tr.grand td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom:
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 @media (max-width: 860px) { .dialog:has(form.wide) { width: 100vw; } }
 
+/* The year in Excel: a quiet card under each report, and the export dialog. */
+.card.export .export-row { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s5); }
+.card.export h2 { font-size: var(--f-base); margin: 0; }
+.card.export p { margin: 2px 0 0; }
+.export-icon { flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: color-mix(in srgb, #1d7a46 11%, transparent); }
+.export-icon svg { stroke: #1d7a46; width: 22px; height: 22px; }
+@media (prefers-color-scheme: dark) { .export-icon { background: color-mix(in srgb, #4cc38a 15%, transparent); } .export-icon svg { stroke: #4cc38a; } }
+.export-lead { margin: var(--s4) 0 var(--s2); }
+.export-sheets { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.export-sheets li { display: flex; flex-direction: column; gap: 1px; padding: var(--s2) var(--s3); font-size: var(--f-sm); }
+.export-sheets li + li { border-top: 1px solid var(--line); }
+.export-sheets strong { font-weight: 600; color: var(--text); }
+@media (max-width: 560px) {
+  .card.export .export-row { flex-wrap: wrap; padding: var(--s4); }
+  .card.export .export-row .grow { flex: 1 1 calc(100% - 56px); }
+  .card.export .export-row .btn { width: 100%; justify-content: center; }
+}
+
 </style>
 </head>
 <body>
@@ -562,6 +580,9 @@ window.BOOKS_TODAY = "2026-12-12";
     const url = new URL(String(input), "https://preview.invalid/");
     if (init && init.method && init.method !== "GET") {
       return reply(400, { error: "Changes are turned off in this preview, so nothing was saved." });
+    }
+    if (url.pathname === "/api/workbook") {
+      return reply(400, { error: "Downloads are turned off here, so no file was saved." });
     }
     const p = new Map(url.searchParams);
     let hit = snap[keyOf(url.pathname, p)];
@@ -1666,6 +1687,59 @@ function reportPeriod(which) {
   }
   return { ...range(), label: monthName(state.month) };
 }
+/** A card under each report that saves the whole year as one Excel workbook, for an accountant or a tax preparer. */
+function exportCard() {
+  return h("section", { class: "card export" },
+    h("div", { class: "export-row" },
+      h("span", { class: "export-icon", "aria-hidden": "true" }, icon("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z|M14 3v5h5|M9 13l2.5 3.5L14 13|M9 17.5l5-4.5")),
+      h("div", { class: "grow" }, h("h2", {}, "The year in Excel"), h("p", { class: "muted small" }, "Every report, every ledger line and the bank checks in one workbook, ready for your accountant.")),
+      h("button", { class: "btn", type: "button", onclick: exportDialog }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Export")));
+}
+function exportDialog() {
+  openDialog((close) => {
+    const body = h("div", { class: "pad" }, loading("the years"));
+    const form = h("form", { method: "dialog", onsubmit: (e) => e.preventDefault() },
+      h("header", {}, h("h2", {}, "Export the year to Excel")), body);
+    api("/api/settings", { company: state.company }).then((s) => {
+      const years = (s.years || []).filter((y) => y.starts_on <= today()).slice().sort((a, b) => (a.starts_on < b.starts_on ? 1 : -1));
+      if (!years.length) { body.replaceChildren(empty("No financial years yet", "Set up a financial year in Settings to export one.")); return; }
+      const end = range().to;
+      const current = years.find((y) => y.starts_on <= end && end <= y.ends_on) || years[0];
+      const pick = h("select", { name: "year" }, years.map((y) => h("option", { value: y.label, selected: y === current },
+        `${y.label}: ${shortDate(y.starts_on)} to ${shortDate(y.ends_on)}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
+      const sheets = [["Summary", "Key figures, and checks that every sheet ties to the ledger"], ["Profit and loss", "Each month side by side, with the year's total"],
+        ["Balance sheet", "At the year's end, or today for a year under way"], ["Trial balance", "Every account, debits and credits"], ["General ledger", "Every posted line, with filters"],
+        ["Bank and cards", "Each account against its statements at every month end"], ["Sales tax", "Collected, paid and owed, by month and area"], ["Payroll", "Every paycheck, or each payroll run"]];
+      const [download, problem] = actionButton("Download", "primary", async () => {
+        const url = new URL("/api/workbook", location.origin);
+        url.searchParams.set("company", state.company);
+        url.searchParams.set("year", pick.value);
+        let response;
+        try { response = await fetch(url); } catch (e) { throw new Error("The program isn't answering. Check that Restaurant Books is still running, then try again."); }
+        if (!response.ok) {
+          let b = null;
+          try { b = await response.json(); } catch (e) { /* not JSON */ }
+          throw new Error((b && b.error) || `The export failed (${response.status}).`);
+        }
+        const name = (/filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "") || [])[1] || "Books.xlsx";
+        const file = URL.createObjectURL(await response.blob());
+        const a = h("a", { href: file, download: name, hidden: true });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(file), 30000);
+        close();
+        flash = `Saved ${name}.`;
+        render();
+      }, "Preparing…");
+      body.replaceChildren(
+        h("label", { class: "field" }, "Financial year", pick),
+        h("p", { class: "muted small export-lead" }, "One sheet for each part of the books. Totals are live formulas, so the file checks itself."),
+        h("ul", { class: "export-sheets" }, sheets.map(([n, d]) => h("li", {}, h("strong", {}, n), h("span", { class: "muted" }, d)))),
+        problem);
+      form.append(h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), download));
+    }).catch((e) => body.replaceChildren(failed(e, () => { close(); exportDialog(); })));
+    return form;
+  });
+}
 function reports(route) {
   const which = REPORT_PERIODS.some(([k]) => k === route.query.get("period")) ? route.query.get("period") : "month";
   const { from, to, label } = reportPeriod(which);
@@ -1691,7 +1765,7 @@ function reports(route) {
       lines("Sales", r.revenue, r.total_revenue, "Total sales"),
       lines("Costs", r.expenses, r.total_expenses, "Total costs"),
       h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" }, amount(r.net_income))),
-    ]))]);
+    ])), exportCard()]);
   } else if (kind === "balance") {
     screen("the report", () => api("/api/report/balance", params), (r) => {
       const ties = r.total_assets === r.total_liabilities + r.total_equity;
@@ -1704,10 +1778,10 @@ function reports(route) {
         h("tr", {}, h("td", {}, `Profit this financial year, since ${longDate(r.year_starts_on)}`), h("td", { class: "num" }, amount(r.this_year_profit))),
         h("tr", { class: "total" }, h("td", {}, "Total equity"), h("td", { class: "num" }, amount(r.total_equity))),
         h("tr", { class: "grand" }, h("td", {}, "Liabilities plus equity"), h("td", { class: "num" }, amount(r.total_liabilities + r.total_equity))),
-      ])), h("div", { class: "notice " + (ties ? "ok" : "bad") }, ties ? "Assets equal liabilities plus equity." : "Assets do not equal liabilities plus equity. This should never happen; please report it.")];
+      ])), h("div", { class: "notice " + (ties ? "ok" : "bad") }, ties ? "Assets equal liabilities plus equity." : "Assets do not equal liabilities plus equity. This should never happen; please report it."), exportCard()];
     });
   } else if (kind === "sales-tax") {
-    screen("the report", () => api("/api/report/sales-tax", params), (r) => salesTax(r, tabs, keep));
+    screen("the report", () => api("/api/report/sales-tax", params), (r) => [].concat(salesTax(r, tabs, keep), exportCard()));
   } else {
     screen("the report", () => api("/api/report/trial", params), (r) => [tabs, scope, h("section", { class: "card" },
       r.rows.length ? table({
@@ -1717,7 +1791,7 @@ function reports(route) {
           { label: "Credit", num: true, phone: false, cell: (x) => amount(x.credit, { blankZero: true }) },
         ], rows: r.rows, rowHref: (x) => link(["reports", "account", x.code], keep), phoneAmount: (x) => drcr(x.debit, x.credit),
         foot: h("tr", {}, h("td", {}, "Total, all accounts"), h("td", { class: "num" }, money(r.debits)), h("td", { class: "num" }, money(r.credits))),
-      }) : empty("No balances yet", "Accounts with a balance on this date will be listed here."))]);
+      }) : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), exportCard()]);
   }
 }
 
