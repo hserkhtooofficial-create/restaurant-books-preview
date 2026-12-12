@@ -127,6 +127,9 @@ main > p:first-child > a { display: inline-flex; align-items: center; gap: 2px; 
 .btn.danger:hover { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent); padding: 0 var(--s2); }
 .btn.quiet:hover { background: var(--accent-soft); }
+.btn.quiet.danger { color: var(--bad); }
+.btn.quiet.danger:hover { background: var(--bad-soft); border-color: transparent; }
+[tabindex="-1"]:focus { outline: none; }
 .btn.icon { width: 38px; padding: 0; }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
 
@@ -550,6 +553,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .role-choices { display: flex; flex-direction: column; gap: var(--s2); margin-top: 2px; }
 .choice.role { align-items: flex-start; min-height: 0; padding: var(--s3) var(--s4); }
 .choice.role input { margin: 3px 0 0; accent-color: var(--accent); }
+.choice.role input:focus-visible { outline: none; }
+.choice.role:has(input:focus-visible) { box-shadow: var(--ring); border-color: var(--accent); }
 .choice.role strong { display: block; font-weight: 600; color: var(--ink); font-size: var(--f-base); }
 .choice.role .sub { display: block; color: var(--muted); font-size: var(--f-sm); font-weight: 400; line-height: 1.4; margin-top: 1px; }
 .person-more { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--line); padding-top: var(--s3); }
@@ -865,6 +870,9 @@ function openDialog(build) {
   const dialog = document.getElementById("dialog");
   dialog.replaceChildren(build(() => dialog.close()));
   dialog.showModal();
+  // Start at the title, not the first control: no stray focus ring and no keyboard popping up on a phone.
+  const title = dialog.querySelector("h2");
+  if (title) { title.tabIndex = -1; title.focus(); }
 }
 function openMore() {
   openDialog((close) => h("form", { method: "dialog" },
@@ -1388,6 +1396,13 @@ const ACTIVITY = {
   "sales-channel.added": "Sales channel added", "sales.posting-accounts-set": "Sales accounts set", "sales-day.recorded": "Day's sales recorded",
   "sales-day.voided": "Day's sales voided", "payout.recorded": "Payout recorded", "payout.voided": "Payout voided",
   "period.close": "Month closed", "period.closed": "Month closed", "period.reopen": "Month reopened", "period.reopened": "Month reopened",
+  "account.renamed": "Account renamed", "connection.resumed": "Connection resumed",
+  "payroll.set-up": "Payroll set up", "payroll.run": "Pay run recorded", "employee.added": "Employee added",
+  "employee.activated": "Employee back on payroll", "employee.deactivated": "Employee taken off payroll",
+  "paycheck.cleared": "Paycheck cleared the bank", "paycheck.voided": "Paycheck voided",
+  "signin.turned-on": "Sign-in turned on", "person.added": "Person given access", "person.access-changed": "Access changed",
+  "person.turned-off": "Access turned off", "person.turned-on": "Access turned back on",
+  "person.password-set": "New password set", "person.password-changed": "Password changed",
 };
 function activity(a) {
   const title = ACTIVITY[a.action] || a.action.replace(/[.-]/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -1399,7 +1414,8 @@ function activity(a) {
   else if (m && m[1] === "clearing") sub = `Match #${m[2]}`;
   else if (m) sub = "";
   else if (/^(invoice|bill)\.issued$|^document\.voided$|^payment\.recorded$/.test(a.action)) sub = `#${s}`;
-  else if (/^connection\.|^party\./.test(a.action)) sub = "";
+  else if (/^connection\.|^party\.|^paycheck\.|^employee\.|^payroll\.set/.test(a.action)) sub = "";
+  else if (a.action === "payroll.run") sub = `Entry #${s}`;
   else if (a.action === "account.added" || a.action.startsWith("account.")) sub = `Account ${s}`;
   return [title, sub];
 }
