@@ -155,7 +155,7 @@ function audit(root, where) {
   }
   // Titles that wrap (a note, not always wrong).
   // A sheet's title and a long page name are laid out for two balanced lines; a third is still a problem.
-  const twoOk = (el) => el.matches(".panel > header h2, .dialog > header h2, .top h1.two");
+  const twoOk = (el) => el.matches(".panel > header h2, .dialog header h2, .top h1.two");
   for (const el of root.querySelectorAll(TITLES)) if (shown(el, win) && !closed(el) && lines(el, win) > (twoOk(el) ? 2 : 1) && !el.closest(".dialog .choices p")) add("WRAPS TO " + lines(el, win) + " LINES", el);
   // Two pieces of text on top of each other.
   const bx = textBoxes(root, win).filter(({ el }) => !closed(el) && !fixed(el));
