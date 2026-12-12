@@ -1125,9 +1125,10 @@ tfoot tr.minor td, .plist.ptotal li.minor .pt, .plist.ptotal li.minor .pa { font
 /* One scrollbar: the page stays still while a sheet is open. */
 html:has(dialog[open]) { overflow: hidden; }
 /* A decision, each part with its label over it. */
-.stack-kv { margin: 0; display: grid; gap: var(--s4); }
+.stack-kv { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .stack-kv dt { font-size: var(--f-sm); color: var(--muted); margin-bottom: 4px; }
 .stack-kv dd { margin: 0; color: var(--ink); line-height: 1.5; }
+.stack-kv dd:not(:last-child) { margin-bottom: var(--s4); }
 .panel > .sec, .panel > * { flex-shrink: 0; }
 
 /* Round 14. A row's second line runs the full width, under the amount too, so the detail is never squeezed
@@ -1156,6 +1157,8 @@ html:has(dialog[open]) { overflow: hidden; }
 /* No word left alone on a line. */
 p, dd, dt, .rn, .rs, .k, .card-note, .rowfoot span, h2, h3 { text-wrap: pretty; }
 html { scrollbar-gutter: stable; }
+.rows .rs:has(> .rs-line) { display: flex; flex-direction: column; gap: 1px; -webkit-line-clamp: unset; }
+.rows .rs > .rs-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 </style>
 </head>
@@ -2338,7 +2341,8 @@ function activityList(items) {
     if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? longDate(d) : d }); last = d; }
     const [title, sub] = activity(a);
     const span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
-    out.push({ lead: activityTile(a.action), title, sub: [sub, span, a.actor].filter(Boolean).join(" · ") });
+    // What else happened on one line, when and who on the next, so the time and the person are never cut off.
+    out.push({ lead: activityTile(a.action), title, sub: [sub ? h("span", { class: "rs-line" }, sub) : null, h("span", { class: "rs-line" }, [span, a.actor].filter(Boolean).join(" · "))] });
   }
   return rowList(out);
 }
@@ -3076,7 +3080,7 @@ function settings(route) {
       accounts: () => accountsCard(s.accounts),
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"), title: d.question,
-          sub: [String(d.choice || "").replace(/^./, (c) => c.toUpperCase()), `since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · ") })))
+          sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
@@ -3091,7 +3095,7 @@ function settings(route) {
 function decisionSheet(d) {
   openDialog((close) => h("form", { method: "dialog", onsubmit: (e) => e.preventDefault() },
     h("header", {}, h("h2", {}, "Owner's decision"), h("p", { class: "muted small" }, [d.decided_by, `In effect since ${longDate(d.effective_on)}`].filter(Boolean).join(" · "))),
-    h("div", { class: "pad" }, h("dl", { class: "kv stacked2" },
+    h("div", { class: "pad" }, h("dl", { class: "stack-kv" },
       h("dt", {}, "Question"), h("dd", {}, d.question),
       h("dt", {}, "Decision"), h("dd", {}, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())),
       d.explanation ? [h("dt", {}, "Why"), h("dd", {}, d.explanation)] : null,
