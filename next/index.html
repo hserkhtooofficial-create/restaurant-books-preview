@@ -1234,6 +1234,35 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* The line under a row's name may run to three lines before it is cut, so a date at its end ("reconciled to Oct 31") stays. */
 .rows .rs { -webkit-line-clamp: 3; line-clamp: 3; }
 
+/* Round 16, from a walk at 360 and 390 through the phone frame. */
+.metric .v, .stat .v, .year-figs .k { text-overflow: clip; }
+@media (max-width: 860px) {
+  /* A row with a figure and a note under it: the name and the figure share the first line; the detail and the note share the
+     second when both fit, and the note drops under the detail when they don't, so neither is squeezed into a narrow column. */
+  .rows .row:has(> .rv > :nth-child(2)) { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 12px; row-gap: 2px; position: relative; padding-left: calc(var(--s4) + 36px + 12px); }
+  .rows .row.go:has(> .rv > :nth-child(2)) { padding-right: calc(var(--s4) + 16px + 12px); }
+  .rows .row.nolead:has(> .rv > :nth-child(2)) { padding-left: var(--s4); }
+  .rows .row:has(> .rv > :nth-child(2))::before { content: ""; order: 3; flex: 0 0 100%; height: 0; }
+  .rows .row:has(> .rv > :nth-child(2)) > .rv { display: contents; }
+  .rows .row:has(> .rv > :nth-child(2)) > .avatar, .rows .row:has(> .rv > :nth-child(2)) > .tile { position: absolute; left: var(--s4); top: 50%; transform: translateY(-50%); }
+  .rows .row:has(> .rv > :nth-child(2)) > .rc { position: absolute; right: var(--s4); top: 50%; transform: translateY(-50%); }
+  .rows .row:has(> .rv > :nth-child(2)) .rn { order: 1; flex: 1 1 0; min-width: 0; }
+  .rows .row:has(> .rv > :nth-child(2)) > .rv > :first-child { order: 2; flex: none; margin-left: auto; }
+  .rows .row:has(> .rv > :nth-child(2)) .rs { order: 4; flex: 1 1 9rem; min-width: 0; }
+  .rows .row:has(> .rv > :nth-child(2)) > .rv > :nth-child(2) { order: 5; flex: none; margin-left: auto; text-align: right; }
+  /* A tile's label takes a second line before it loses its end. */
+  .metric .k .kl { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+  /* A long page name: two lines a size down. */
+  .top h1.two { white-space: normal; text-overflow: clip; font-size: 0.9375rem; line-height: 1.25; padding: 6px 0; text-wrap: balance; }
+  /* A sheet's title takes the room left by Close, in two balanced lines at most. */
+  .panel > header h2 { font-size: 1.125rem; line-height: 1.3; }
+  /* A settings row keeps its note whole; the row's name takes a second line instead. */
+  .card.setmenu .menu .mnote { flex: none; max-width: none; }
+  .card.setmenu .menu .grow { white-space: normal; text-overflow: clip; line-height: 1.35; }
+}
+/* On the narrowest phones a two-up tile drops its icon so its label stays whole. */
+@media (max-width: 380px) { .metric:not(.hero) .k .tile { display: none; } }
+
 </style>
 </head>
 <body>
@@ -1755,8 +1784,24 @@ function fitChip() {
   if (!chip || !name) return;
   chip.classList.remove("compact");
   if (name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
+  // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
+  const title = document.getElementById("title");
+  if (title) { title.classList.remove("two"); if (title.scrollWidth > title.clientWidth + 1) title.classList.add("two"); }
 }
 window.addEventListener("resize", () => requestAnimationFrame(fitChip));
+/** A figure never ends in "…": one too wide for its tile on a narrow phone, or in a wider phone font, is set just small enough to fit. */
+function fitFigures() {
+  for (const v of document.querySelectorAll(".metric .v, .stat .v, .chart-sum .v, .year-figs .v, .aging .v, .hsplit .hv")) {
+    v.style.fontSize = "";
+    if (!v.clientWidth || v.scrollWidth <= v.clientWidth + 1) continue;
+    const size = parseFloat(getComputedStyle(v).fontSize);
+    v.style.fontSize = Math.max(12, Math.floor((size * v.clientWidth / v.scrollWidth) * 0.98)) + "px";
+  }
+}
+let fitQueued = false;
+const queueFit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitFigures(); }); } };
+new MutationObserver(queueFit).observe(document.documentElement, { childList: true, subtree: true });
+window.addEventListener("resize", queueFit);
 /** A "⋯" button for the actions a page keeps out of the way, such as void: they open in a short list. */
 function moreButton(items, title) {
   return h("button", { class: "btn icon", type: "button", "aria-label": "More actions", "aria-haspopup": "dialog", onclick: () => openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
@@ -2157,13 +2202,22 @@ function svgEl(tag, attrs, ...kids) {
   kids.flat().filter(Boolean).forEach((k) => el.append(k));
   return el;
 }
+/** True when a line's memo only repeats its account's name ("Sales tax, City of Aurora" under "Sales tax owed: City of Aurora"),
+ *  so the line shows the account number alone rather than the same words twice. */
+function echoes(memo, title) {
+  const words = (t) => String(t || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const have = new Set(words(title));
+  const said = words(memo);
+  return !!said.length && said.every((w) => have.has(w));
+}
 /** The headline's chart: profit so far this month, day by day, as a solid line with a soft fill, and last month's as a thin
  *  dashed line, both from day 1, so the two months compare day for day. The lines are drawn in a stretched SVG; the dot, its
  *  label and the day ticks are laid out in percentages over it, so text keeps its size and never clips at the edges. */
 function heroChart(daily, monthKey, uptoDay, href) {
-  const cur = (daily && daily.month || []).slice(0, uptoDay || undefined), prev = (daily && daily.prev) || [];
+  const cur = (daily && daily.month || []).slice(0, uptoDay || undefined), prevAll = (daily && daily.prev) || [];
   if (cur.length < 2) return null;
-  const days = Math.max(cur.length, prev.length, (daily.month || []).length);
+  // The axis is this month's own days (30 for November); last month is drawn for the same days only.
+  const days = (daily.month || []).length || cur.length, prev = prevAll.slice(0, days);
   const all = [0, ...cur, ...prev], lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
   const W = 1000, H = 100;
   const x = (i) => (i * W) / (days - 1), y = (n) => 4 + ((hi - n) * (H - 8)) / span;
@@ -2172,7 +2226,7 @@ function heroChart(daily, monthKey, uptoDay, href) {
   const name = MONTHS[Number(monthKey.slice(5, 7)) - 1], prevName = MONTHS[(Number(monthKey.slice(5, 7)) + 10) % 12];
   const ticks = [1, 8, 15, 22, days];
   const whole = (c) => (c < 0 ? "−$" : "$") + money(Math.abs(c)).split(".")[0];
-  const label = `Profit day by day: ${name} ${whole(cur[last])} by day ${last + 1}` + (prev.length ? `, ${prevName} ${whole(prev[Math.min(last, prev.length - 1)])} by the same day and ${whole(prev[prev.length - 1])} in full` : "");
+  const label = `Profit day by day: ${name} ${whole(cur[last])} by day ${last + 1}` + (prevAll.length ? `, ${prevName} ${whole(prevAll[Math.min(last, prevAll.length - 1)])} by the same day and ${whole(prevAll[prevAll.length - 1])} in full` : "");
   return h(href ? "a" : "div", { class: "hchart", href: href || null, "aria-label": label + (href ? ". Opens profit and loss" : ""), role: href ? null : "img" },
     h("div", { class: "hc-legend", "aria-hidden": "true" },
       h("span", { class: "hc-key cur" }, name),
@@ -2339,7 +2393,7 @@ async function showEntry(no) {
       h("div", { class: "sec" }, h("h3", {}, "Financial breakdown"),
         table({
           columns: [
-            { label: "Account", cell: (l) => [titles[l.line_no] || l.account, h("span", { class: "sub" }, l.account + (l.memo && l.memo !== titles[l.line_no] ? " · " + l.memo : ""))] },
+            { label: "Account", cell: (l) => [titles[l.line_no] || l.account, h("span", { class: "sub" }, l.account + (l.memo && !echoes(l.memo, titles[l.line_no]) ? " · " + l.memo : ""))] },
             { label: "Debit", num: true, phone: false, cell: (l) => amount(l.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (l) => amount(l.credit, { blankZero: true }) },
           ],
@@ -3689,7 +3743,7 @@ function salesChannel(id) {
       h("div", { class: "metrics" },
         metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), `${days.length} day${days.length === 1 ? "" : "s"} in ${monthName(state.month)}, after discounts and refunds`, "hero"),
         metric("Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`),
-        metric("Fees and commissions", payouts.reduce((s, p) => s + fees(p), 0), "Taken from the payouts"),
+        metric("Fees", payouts.reduce((s, p) => s + fees(p), 0), "Commissions, taken from the payouts"),
         metric("Tips", total(days, "tips"), "Owed to staff, not sales")),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
