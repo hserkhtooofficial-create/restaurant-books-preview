@@ -1487,9 +1487,7 @@ function activity(a) {
     const kinds = a.kinds || [{ action: a.action, count: a.count }];
     const others = kinds.slice(1).map((k) => many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
     const also = others.length > 2 ? `${others.slice(0, 2).join(", ")} and ${others.length - 2} more` : others.join(" and ");
-    const from = when(a.since, true), to = when(a.at, true);
-    const span = from === to ? "" : `${from} to ${to}`;
-    return [many(kinds[0].action, kinds[0].count), [also ? `Also ${also}` : "", span].filter(Boolean).join(" · ")];
+    return [many(kinds[0].action, kinds[0].count), also ? `Also ${also}` : ""];
   }
   const title = single;
   const s = String(a.subject || ""), m = /^(voucher|clearing|import|document|decision|period) (.+)$/.exec(s);
@@ -2069,7 +2067,7 @@ function settings() {
       ], rows: s.decisions }) : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
     h("section", { class: "card" }, h("header", {}, h("h2", {}, "Recent activity"), h("span", { class: "muted small" }, "Latest 50")),
       s.audit.length ? table({ stack: true, columns: [
-        { label: "When", cell: (a) => when(a.at) },
+        { label: "When", cell: (a) => a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since)} to ${when(a.at, true)}` : when(a.at) },
         { label: "What", wide: true, cell: (a) => { const [t, sub] = activity(a); return [t, sub ? h("span", { class: "sub" }, sub) : null]; } },
         { label: "By", stackLabel: true, cell: (a) => a.actor },
       ], rows: s.audit }) : empty("Nothing yet", "Every posting, close, match and decision is recorded here and can't be edited.")),
