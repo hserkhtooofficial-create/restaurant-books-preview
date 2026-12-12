@@ -509,7 +509,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .export-icon { flex: none; width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: color-mix(in srgb, #1d7a46 11%, transparent); }
 .export-icon svg { stroke: #1d7a46; width: 22px; height: 22px; }
 @media (prefers-color-scheme: dark) { .export-icon { background: color-mix(in srgb, #4cc38a 15%, transparent); } .export-icon svg { stroke: #4cc38a; } }
-.export-lead { margin: var(--s4) 0 var(--s2); }
+.dialog .export-body { gap: var(--s3); }
+.export-lead { margin: var(--s1) 0 0; line-height: 1.5; }
 .export-sheets { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .export-sheets li { display: flex; flex-direction: column; gap: 1px; padding: var(--s2) var(--s3); font-size: var(--f-sm); }
 .export-sheets li + li { border-top: 1px solid var(--line); }
@@ -1697,7 +1698,7 @@ function exportCard() {
 }
 function exportDialog() {
   openDialog((close) => {
-    const body = h("div", { class: "pad" }, loading("the years"));
+    const body = h("div", { class: "choices export-body" }, h("p", { class: "muted" }, "Loading the years…"));
     const form = h("form", { method: "dialog", onsubmit: (e) => e.preventDefault() },
       h("header", {}, h("h2", {}, "Export the year to Excel")), body);
     api("/api/settings", { company: state.company }).then((s) => {
@@ -1706,7 +1707,7 @@ function exportDialog() {
       const end = range().to;
       const current = years.find((y) => y.starts_on <= end && end <= y.ends_on) || years[0];
       const pick = h("select", { name: "year" }, years.map((y) => h("option", { value: y.label, selected: y === current },
-        `${y.label}: ${shortDate(y.starts_on)} to ${shortDate(y.ends_on)}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
+        `${y.label}: ${monthName(y.starts_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")} to ${monthName(y.ends_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
       const sheets = [["Summary", "Key figures, and checks that every sheet ties to the ledger"], ["Profit and loss", "Each month side by side, with the year's total"],
         ["Balance sheet", "At the year's end, or today for a year under way"], ["Trial balance", "Every account, debits and credits"], ["General ledger", "Every posted line, with filters"],
         ["Bank and cards", "Each account against its statements at every month end"], ["Sales tax", "Collected, paid and owed, by month and area"], ["Payroll", "Every paycheck, or each payroll run"]];
@@ -1732,9 +1733,9 @@ function exportDialog() {
       }, "Preparing…");
       body.replaceChildren(
         h("label", { class: "field" }, "Financial year", pick),
+        problem,
         h("p", { class: "muted small export-lead" }, "One sheet for each part of the books. Totals are live formulas, so the file checks itself."),
-        h("ul", { class: "export-sheets" }, sheets.map(([n, d]) => h("li", {}, h("strong", {}, n), h("span", { class: "muted" }, d)))),
-        problem);
+        h("ul", { class: "export-sheets" }, sheets.map(([n, d]) => h("li", {}, h("strong", {}, n), h("span", { class: "muted" }, d)))));
       form.append(h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), download));
     }).catch((e) => body.replaceChildren(failed(e, () => { close(); exportDialog(); })));
     return form;
