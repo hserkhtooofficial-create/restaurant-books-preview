@@ -7,11 +7,12 @@ html,body{margin:0;background:#d9dce1;font:13px system-ui,sans-serif;color:#222}
 .wrap{display:flex;gap:16px;align-items:flex-start;padding:0 10px 10px}
 iframe{display:block;flex:none;height:844px;border:0;background:#fff;box-shadow:0 0 0 1px #999}
 #report{flex:1;min-width:300px;margin:0;white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace;background:#fff;padding:8px;box-shadow:0 0 0 1px #999;max-height:844px;overflow:auto}
-#report:empty{display:none}
+#report:empty,#issues:empty{display:none}
+#issues{margin:8px 0 0;white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,monospace}
 </style></head>
 <body>
 <div class="bar"><span id="size"></span> · <span id="where"></span></div>
-<div class="wrap"><iframe id="f" title="The app at phone width"></iframe><pre id="report"></pre></div>
+<div class="wrap"><iframe id="f" title="The app at phone width"></iframe><pre id="report"></pre></div><pre id="issues"></pre>
 <script>
 // Shows the app inside a frame as wide as a phone, so a desktop browser that can't go narrower than 500px still sees it as a phone does.
 //   ?w=390 (default) or ?w=360, &h=844     the frame's size
@@ -166,7 +167,7 @@ function audit(root, where) {
   return [...new Set(found)].map((s) => `  ${s}`);
 }
 
-function say(s) { out.textContent += s + "\n"; out.scrollTop = out.scrollHeight; }
+function say(s) { out.textContent += s + "\n"; out.scrollTop = out.scrollHeight; if (!/: clean$/.test(s)) document.getElementById("issues").textContent += s + "\n"; }
 const SHEETS = /^(New|Add|Run payroll|Record|Change|Connect|Import|Match|Enter|More actions|More$|Business:|Edit|Show all|Filter)/;
 const NEVER = /Delete|Void|Remove|Approve|Send|Close the month|Close month|Restore|Mark|Sign out|Leave|Disconnect|Reopen/i;
 async function sheets(route) {
