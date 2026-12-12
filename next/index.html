@@ -910,12 +910,12 @@ tfoot td strong, tr.total td strong, tr.subtotal td strong { font-weight: 600; }
 .agelist .num.late { color: var(--bad); }
 .agelist .num.muted { color: var(--faint); }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.a0 { background: var(--chart-3); }
-.a1 { background: #f5c26b; }
-.a2 { background: #ec9a3c; }
-.a3 { background: #dc6a3a; }
-.a4 { background: var(--bad); }
-@media (prefers-color-scheme: dark) { .a1 { background: #b88a3a; } .a2 { background: #c7772e; } .a3 { background: #c95a33; } }
+.age0 { background: var(--chart-3); }
+.age1 { background: #f5c26b; }
+.age2 { background: #ec9a3c; }
+.age3 { background: #dc6a3a; }
+.age4 { background: var(--bad); }
+@media (prefers-color-scheme: dark) { .age1 { background: #b88a3a; } .age2 { background: #c7772e; } .age3 { background: #c95a33; } }
 
 </style>
 </head>
@@ -1502,7 +1502,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
       else if (!c.num && !v.querySelector(".num,button,a.btn,progress,.bar")) words.push(v);
       else meta.push(h("span", { class: "m" }, c.stackLabel ? h("span", { class: "ml" }, c.label + " ") : null, v));
     });
-    const amt = withSign(phoneAmount ? phoneAmount(r) : primaryAt >= 0 ? columns[primaryAt].cell(r) : null);
+    const amt = phoneAmount ? phoneAmount(r) : primaryAt >= 0 ? columns[primaryAt].cell(r) : null;
     const amtLabel = !phoneAmount && primaryAt >= 0 && columns[primaryAt].phoneLabel ? h("span", { class: "pal" }, columns[primaryAt].label) : null;
     const title = h("div", { class: "pt" }, columns[titleAt].cell(r));
     if (words.length) {
@@ -1512,7 +1512,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     }
     const li = h("li", { class: href ? "go" : null },
       title,
-      amt != null || status.length ? h("div", { class: "pa" }, amt, amtLabel, status.length ? h("span", { class: "ps" }, status) : null) : null,
+      amt != null || status.length ? withSign(h("div", { class: "pa" }, amt, amtLabel, status.length ? h("span", { class: "ps" }, status) : null)) : null,
       meta.length ? h("div", { class: "pm" }, meta) : null,
       acts.length ? h("div", { class: "pb" }, acts) : null);
     if (href) li.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = href; });
@@ -1544,9 +1544,11 @@ table.n = 0;
 /** On a phone a list reads like a statement in a banking app: every amount carries its dollar sign. "−1,234.00" becomes "−$1,234.00". */
 function signed(text) { return /^−?\d[\d,]*\.\d\d$/.test(text) ? text.replace(/^(−?)/, "$1$") : text; }
 function withSign(node) {
-  if (!node || !node.querySelectorAll) return node;
-  const spots = node.matches && node.matches(".num") && node.children.length === 0 ? [node] : [...node.querySelectorAll(".num, strong")].filter((n) => n.children.length === 0);
-  spots.forEach((n) => { n.textContent = signed(n.textContent.trim()); });
+  // Every bare figure in the amount cell, but not the words beside it ("of $9,702.00", "Past due").
+  const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const found = [];
+  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest(".sub, .ps, .pal, .badge")) found.push(walk.currentNode);
+  found.forEach((t) => { const v = t.nodeValue.trim(); if (v && signed(v) !== v) t.nodeValue = signed(v); });
   return node;
 }
 /** A long table that shows its first few rows and a button for the rest, so a phone isn't a wall of rows. */
@@ -3303,9 +3305,9 @@ function trade(route) {
           // One bar split by lateness, then a line for each part: where the money is, at a glance.
           h("div", { class: "pad agewrap" },
             h("div", { class: "agebar", role: "img", "aria-label": "How what is owed splits by days past due" },
-              totals.map((v, i) => v > 0 ? h("span", { class: "a" + i, style: `flex:${v}` }) : null)),
+              totals.map((v, i) => v > 0 ? h("span", { class: "age" + i, style: `flex:${v}` }) : null)),
             h("ul", { class: "agelist" }, ["Not yet due", "1 to 30 days", "31 to 60 days", "61 to 90 days", "Over 90 days"].map((k, i) =>
-              h("li", {}, h("span", { class: "dot a" + i, "aria-hidden": "true" }), h("span", { class: "k" }, k),
+              h("li", {}, h("span", { class: "dot age" + i, "aria-hidden": "true" }), h("span", { class: "k" }, k),
                 h("span", { class: "num" + (i > 0 && totals[i] ? " late" : totals[i] ? "" : " muted") }, dollars(totals[i]))))))),
         h("section", { class: "card", "aria-labelledby": "h-people" },
           h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
