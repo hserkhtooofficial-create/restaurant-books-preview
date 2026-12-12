@@ -1950,7 +1950,7 @@ function settings() {
         h("dt", {}, "Name"), h("dd", {}, s.company.name),
         h("dt", {}, "Time zone"), h("dd", {}, s.company.time_zone),
         h("dt", {}, "Financial years"), h("dd", {}, s.years.length ? s.years.map((y) => h("div", {}, `${y.label}: ${longDate(y.starts_on)} to ${longDate(y.ends_on)} `, y.closed ? badge("ok", "Closed") : badge("plain", "Open"))) : "None set up")))),
-    peopleCard(people),
+    accessCard(people),
     connectionsCard(con),
     h("section", { class: "card" }, h("header", {}, h("h2", {}, "Months")),
       s.periods.length ? table({ columns: [
@@ -2043,7 +2043,7 @@ async function loadPeople() {
 function lastSeen(p) { return p.last_signed_in ? `Last signed in ${when(p.last_signed_in)}` : "Hasn't signed in yet"; }
 
 /** Settings: who may open these books, and this person's own sign-in. */
-function peopleCard(people) {
+function accessCard(people) {
   const me = state.me.user;
   if (!state.me.signin_on) {
     return h("section", { class: "card", "aria-labelledby": "h-people" },
@@ -2072,14 +2072,14 @@ function peopleCard(people) {
   }
   const active = people.people.filter((p) => p.active).length;
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People"), h("button", { class: "btn", type: "button", onclick: () => addPersonDialog() }, icon("M12 5v14|M5 12h14"), "Add a person")),
+    h("header", {}, h("h2", { id: "h-people" }, "People"), h("button", { class: "btn", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add a person")),
     table({
       caption: `${active} ${active === 1 ? "person has" : "people have"} access. Each signs in with their own email address and password, and everything they change is recorded under their name.`,
       columns: [
         { label: "Person", wide: true, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, p.id === me.id ? `${p.email} · You` : p.email)) },
         { label: "Access", cell: (p) => p.active ? badge(p.role === "owner" ? "info" : "plain", ROLES[p.role][0]) : badge("plain", "Turned off") },
         { label: "Last signed in", stackLabel: true, cell: (p) => p.last_signed_in ? when(p.last_signed_in) : h("span", { class: "muted" }, "Not yet") },
-        { label: "", cell: (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => personDialog(p) }, "Manage") },
+        { label: "", cell: (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage") },
       ],
       rows: people.people, phoneAmount: () => null,
     }),
@@ -2124,7 +2124,7 @@ function firstOwnerDialog() {
   });
 }
 
-function addPersonDialog() {
+function addMemberDialog() {
   formDialog({
     title: "Add a person",
     intro: "Choose what they may do. Give them the password yourself; they can change it after signing in.",
@@ -2144,7 +2144,7 @@ function addPersonDialog() {
   });
 }
 
-function personDialog(p) {
+function memberDialog(p) {
   openDialog((close) => {
     const problem = h("p", { class: "neg small", role: "alert", hidden: true });
     const run = (work) => async () => {
