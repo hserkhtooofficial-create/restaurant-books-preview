@@ -1502,6 +1502,12 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .mlist .mstate svg { width: 14px; height: 14px; }
 .mlist .myear { min-height: 34px; background: var(--sunken); color: var(--faint); font-size: var(--f-xs); font-weight: 600; letter-spacing: 0.04em; border-top: 1px solid var(--divider); }
 @media (max-width: 860px) { .mlist > li { padding: 0 var(--s4); } }
+/* Long phone lists: the first eight rows, then "Show all". */
+.phone-row { display: none; }
+@media (max-width: 860px) {
+  .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+9) { display: none; }
+  .table-wrap.clip .phone-row { display: flex; }
+}
 
 </style>
 </head>
@@ -4221,6 +4227,17 @@ function sales(route) {
   });
 }
 
+/** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
+function phoneClip(wrap, count, noun, keep = 8) {
+  if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
+  const list = wrap.querySelector("ul.plist:not(.ptotal)");
+  if (!list) return wrap;
+  wrap.classList.add("clip");
+  const more = h("button", { class: "more-row phone-row", type: "button", onclick: () => { wrap.classList.remove("clip"); more.remove(); } },
+    `Show all ${count} ${noun}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
+  list.after(more);
+  return wrap;
+}
 function salesChannel(id) {
   const { from, to } = range();
   frame("Sales and payouts", monthName(state.month));
@@ -4259,7 +4276,7 @@ function salesChannel(id) {
         ["Tips", total(days, "tips"), "Owed to staff, not sales"]]),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
-        c.payouts.length ? table({
+        c.payouts.length ? phoneClip(table({
           columns: [
             { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, longDate(p.date)),
               h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
@@ -4269,10 +4286,10 @@ function salesChannel(id) {
           ],
           rows: c.payouts,
           foot: h("tr", {}, h("td", {}, `Paid out in ${monthName(state.month)}`), h("td", { class: "num" }, money(payouts.reduce((s, p) => s + fees(p), 0))), h("td", {}), h("td", { class: "num" }, money(total(payouts, "net_paid")))),
-        }) : empty("No payouts this month", "Payouts appear here once they are brought in.")),
+        }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
-        c.days.length ? table({
+        c.days.length ? phoneClip(table({
           caption: "Sales are after discounts and refunds. Tax and tips are collected for others and kept out of sales.",
           columns: [
             { label: "Day", wide: true, cell: (d) => {
@@ -4290,7 +4307,7 @@ function salesChannel(id) {
           ],
           rows: c.days,
           foot: h("tr", {}, h("td", {}, `Total for ${monthName(state.month)}`), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))), h("td", { class: "num" }, money(total(days, "tips"))), h("td", {}), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))),
-        }) : empty("No sales this month", "Daily sales appear here once they are brought in.")),
+        }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in.")),
     ];
   });
 }
