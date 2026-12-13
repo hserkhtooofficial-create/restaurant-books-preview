@@ -695,7 +695,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .backup-icon svg { stroke: var(--accent); }
 @media (prefers-color-scheme: dark) { .backup-icon { background: var(--accent-soft); } .backup-icon svg { stroke: var(--accent); } }
 .card.export .export-row .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.backup-last { color: var(--text); font-weight: 500; }
+.backup-last { margin-top: var(--s2); }
+.backup-last .rtl-status { color: var(--text); }
 .backup-actions { display: flex; gap: var(--s2); flex: none; align-items: center; }
 @media (max-width: 860px) {
   .card.export .export-row:has(.backup-actions) { flex-wrap: wrap; align-items: flex-start; }
@@ -3904,13 +3905,17 @@ function chevron() { const i = icon("M9 6l6 6-6 6"); i.classList.add("chev"); re
 /** Settings: a copy of the whole books to keep somewhere safe, and putting one back. Only owners see it. */
 function backupCard(last) {
   if (state.me.signin_on && !isOwner()) return null;
-  const note = last ? [`Last backed up ${when(last.at)} `, h("span", { class: "nw" }, `by ${last.by}.`)] : "Not backed up yet.";
+  // One status line: a green tick while the last copy is under a week old, amber once it is older or there is none.
+  const age = last ? Math.round((Date.parse(today()) - Date.parse(String(last.at).slice(0, 10))) / 86400000) : null;
+  const fresh = last && age <= 7;
+  const note = statusLine(fresh, !last ? "No backup yet. Download one to keep a copy."
+    : fresh ? `Backed up ${when(last.at)} by ${last.by}` : `Last backup was ${age} days ago, ${when(last.at)}. Download a new one.`);
   return h("section", { class: "card export", "aria-labelledby": "h-backups" },
     h("div", { class: "export-row" },
       h("span", { class: "export-icon backup-icon", "aria-hidden": "true" }, icon("M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z|M8.5 12l2.5 2.5 4.5-5")),
       h("div", { class: "grow" }, h("h2", { id: "h-backups" }, "Backups"),
         h("p", { class: "muted small" }, "One file holds every business, entry, receipt and person. Keep a copy somewhere other than this device, such as a USB drive or your cloud storage."),
-        h("p", { class: "small backup-last" }, note)),
+        h("div", { class: "backup-last" }, note)),
       h("div", { class: "backup-actions" },
         h("button", { class: "btn", type: "button", onclick: downloadBackup }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Download a backup"),
         h("button", { class: "btn quiet", type: "button", onclick: restoreDialog }, "Restore…"))));
