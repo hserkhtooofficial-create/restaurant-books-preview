@@ -1885,7 +1885,6 @@ const SECTIONS = [
   { id: "transactions", tone: "slate", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
   { id: "reports", tone: "indigo", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
   { id: "sales", tone: "green", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
-  { id: "payroll", tone: "teal", label: "Payroll", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M2 21c0-3.5 3-6 7-6s7 2.5 7 6|M17 3.5a4 4 0 0 1 0 7.5|M19 15c1.9.8 3 2.6 3 6" },
   { id: "expenses", tone: "amber", label: "Expenses", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
   { id: "year-end", tone: "indigo", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
   { id: "settings", tone: "slate", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
@@ -3418,7 +3417,7 @@ function exportDialog(chosen) {
         `${y.label}: ${monthName(y.starts_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")} to ${monthName(y.ends_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
       const sheets = [["Summary", "Key figures, and checks that every sheet ties to the ledger"], ["Profit and loss", "Each month side by side, with the year's total"],
         ["Balance sheet", "At the year's end, or today for a year under way"], ["Trial balance", "Every account, debits and credits"], ["General ledger", "Every posted line, with filters"],
-        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll", "Every paycheck, or each payroll run"]].filter(Boolean);
+        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll costs", "Wages and payroll taxes, by pay run"]].filter(Boolean);
       const [download, problem] = actionButton("Download", "primary", async () => {
         const url = new URL("/api/workbook", location.origin);
         url.searchParams.set("company", state.company);
@@ -4020,7 +4019,7 @@ function groupsOf(accounts, open) {
 
 const ROLES = {
   owner: ["Owner", "Everything, including who has access"],
-  bookkeeper: ["Bookkeeper", "Records and changes entries, reconciles, runs payroll"],
+  bookkeeper: ["Bookkeeper", "Records and changes entries, reconciles"],
   viewer: ["Viewer", "Sees every screen and report, changes nothing"],
 };
 function viewOnly() { return !!(state.me.user && state.me.user.role === "viewer"); }
@@ -4101,7 +4100,7 @@ function accessCard(people) {
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
     rowList(people.people.map((p) => ({ lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
-      // One line under the name, as on the payroll list: the role, then when they last signed in. The time is on their sheet.
+      // One line under the name: the role, then when they last signed in. The time is on their sheet.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null,
         p.last_signed_in ? `signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
       onclick: p.id === me.id || viewOnly() ? null : () => memberDialog(p) }))));
@@ -4489,7 +4488,7 @@ function dueText(d, when) {
 function sourceOf(ref) {
   const [kind, ...rest] = ref.split(" ");
   const id = rest.join(" ");
-  if (kind === "paycheck") return "a paycheck, under Payroll";
+  if (kind === "paycheck") return "a paycheck from payroll";
   if (kind === "voucher" && /^\d+$/.test(id)) return h("a", { href: withEntry(id) }, `entry ${id}`);
   if (kind === "sales-day") return "the day's sales from the register";
   if ((kind === "invoice" || kind === "bill") && /^\d+$/.test(id)) return h("a", { href: link([`${kind}s`, id]) }, `the ${kind}`);
@@ -4784,16 +4783,8 @@ function voidDialog(t, d) {
 // Sections that aren't built yet say so plainly
 
 // ---------------------------------------------------------------------------------------------------------------
-// Payroll: paychecks written, which have cleared the bank, the people paid, and the payroll taxes owed
+// Money typed in a box
 
-/** Social Security and Medicare on one check, as the server works them out; for the live figures in the form only. */
-function payTaxes(pay, yearToDate, wageBase, familyLeaveRate = 0) {
-  const round = (cents, perTenThousand) => Math.round((cents * perTenThousand) / 10000);
-  const ssPay = Math.max(0, Math.min(pay, wageBase - yearToDate));
-  const extra = Math.max(0, pay - Math.max(0, 20000000 - yearToDate));
-  // Colorado's family leave premium is on the same capped pay; the person's half comes out of the check.
-  return { social: round(ssPay, 620), medicare: round(pay, 145) + round(extra, 90), family: Math.round(round(ssPay, familyLeaveRate) / 2) };
-}
 /** Money typed in a box, as cents; blank is zero and anything unreadable is null. */
 function cents(text) {
   const t = String(text || "").replace(/[,$\s]/g, "");
@@ -4803,474 +4794,6 @@ function cents(text) {
   return Number(d) * 100 + Number((c + "00").slice(0, 2));
 }
 function plainMoney(c) { return money(c || 0).replace(/,/g, ""); }
-function payPeriodFor(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const ym = `${y}-${String(m).padStart(2, "0")}`;
-  return d <= 15 ? { from: `${ym}-01`, to: `${ym}-15` } : { from: `${ym}-16`, to: monthRange(ym).to };
-}
-function checkStatus(k) {
-  if (k.status === "voided") return badge("plain", "Voided");
-  if (k.status === "cleared") return h("span", { class: "deskonly muted small" }, `Cleared ${shortDate(k.cleared_on)}`);
-  return badge("warn", "Not cleared");
-}
-
-function payroll(route) {
-  const { from, to } = range();
-  const people = route.parts[1] === "people";
-  frame("Payroll", people ? `As of ${longDate(asOf(to))}` : `${monthName(state.month)}, as of ${longDate(asOf(to))}`);
-  screen("payroll", () => api("/api/payroll", { company: state.company, from, to }), (p) => {
-    if (!p.set_up) return payrollElsewhere(p, from, to);
-    const tabs = h("nav", { class: "utabs", "aria-label": "Paychecks or people" },
-      h("a", { href: link(["payroll"]), "aria-current": people ? null : "page" }, "Paychecks"),
-      h("a", { href: link(["payroll", "people"]), "aria-current": people ? "page" : null }, "People"));
-    const active = p.people.filter((x) => x.active);
-    const toolbar = h("div", { class: "toolbar" }, tabs);
-    p.addPerson = viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => personDialog() }, icon("M12 5v14|M5 12h14"), "New");
-    p.writeChecks = viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", disabled: active.length === 0, onclick: () => payRunDialog(p) }, "Run payroll");
-    const inPeriod = p.checks.filter((k) => k.pay_date >= from && k.status !== "voided");
-    const paydays = [...new Set(inPeriod.map((k) => k.pay_date))].sort();
-    const lastPaid = p.people.map((x) => x.last_paid).filter(Boolean).sort().pop();
-    const gross = p.period.wages + p.period.tips;
-    const out = p.outstanding;
-    const summary = h("div", { class: "metrics" },
-      // Gross pay on the left, the checks on the right, and under them where the gross went: to staff, or withheld for taxes.
-      metric("Gross pay", gross, paydays.length ? null
-        : p.next_payday && p.next_payday > asOf(to) ? `No payday ${p.next_payday <= to ? "yet " : ""}this month. The next is ${longDate(p.next_payday)}`
-        : (lastPaid ? `No payday this month. Last paid ${longDate(lastPaid)}` : "No checks written yet"), "hero", null, null,
-        { side: paydays.length ? [`${p.period.checks} check${p.period.checks === 1 ? "" : "s"}`, `paid ${paydays.map(shortDate).join(", ")}`] : null,
-          below: partsStrip([{ title: "Net pay to staff", amount: p.period.net_pay }, { title: "Taxes withheld", amount: p.period.withheld },
-            { title: "Other deductions", amount: gross - p.period.net_pay - p.period.withheld }], { keepOrder: true, rows: true, label: "Where gross pay went" }) }),
-      null);
-    const figures = stats([
-      ["Not cleared", out.total, out.count ? `${out.count} check${out.count === 1 ? "" : "s"}` : "All cleared"],
-      ["Taxes owed", p.taxes_owed, p.last_tax_payment ? `Last paid ${shortDate(p.last_tax_payment.date)}` : "Withheld and owed"]]);
-    if (people) return [toolbar, ...peopleCard(p)];
-    const wanted = Number(route.query.get("check"));
-    const asked = wanted && p.checks.find((k) => k.id === wanted);
-    if (wanted) {
-      // Opened from a check's own address: show the check, and leave the address as the plain list so that a refresh
-      // or a change made in the check doesn't open it again.
-      history.replaceState(null, "", link(["payroll"]));
-      render.last = JSON.stringify([["payroll"], [], state.company, state.month]);
-      if (asked) setTimeout(() => checkDialog(p, asked), 0);
-    }
-    return [toolbar, summary, figures, checksCard(p, from, to), runsCard(p, to), taxesCard(p)];
-  });
-}
-/** The address that opens one paycheck. */
-function checkLink(k) { return link(["payroll"], { check: k.id }); }
-
-function checksCard(p, from, to) {
-  const rows = p.checks;
-  const own = rows.filter((k) => k.pay_date >= from);
-  const earlier = rows.filter((k) => k.pay_date < from && k.pay_date !== p.shown_run);
-  const run = p.shown_run ? rows.filter((k) => k.pay_date === p.shown_run) : [];
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  let note = "Written this month";
-  if (p.shown_run) {
-    note = `No payday ${p.next_payday && p.next_payday > asOf(to) && p.next_payday <= to ? "yet " : ""}this month. Showing the last one, ${longDate(p.shown_run)}`;
-    if (p.next_payday && p.next_payday > asOf(to)) note += `. The next is ${longDate(p.next_payday)}`;
-  } else if (earlier.length) {
-    const open = earlier.filter((k) => k.status !== "cleared").length;
-    const parts = [`${plural(own.length, "check")} written this month`];
-    if (earlier.length - open) parts.push(`${earlier.length - open} from earlier that cleared this month`);
-    if (open) parts.push(`${open} from earlier still open`);
-    note = parts.length === 3 ? `${parts[0]}, ${parts[1]}, and ${parts[2]}` : parts.join(", and ");
-  }
-  const footRows = own.length ? own.filter((k) => k.status !== "voided") : run.filter((k) => k.status !== "voided");
-  const total = (f) => footRows.reduce((a, k) => a + f(k), 0);
-  const footLabel = own.length ? `Total, ${plural(footRows.length, "check")} written this month` : p.shown_run ? `Total, ${plural(footRows.length, "check")} on ${shortDate(p.shown_run)}` : "";
-  return h("section", { class: "card" },
-    h("header", {}, h("h2", {}, p.shown_run ? "Last payday" : "Paychecks"), p.writeChecks || null),
-    h("p", { class: "card-note" }, note),
-    rows.length ? table({
-      columns: [
-        { label: "Paid to", wide: true, cell: (k) => h("span", { class: "who" }, avatar(k.name), h("span", {}, h("a", { class: "rowlink", href: checkLink(k), onclick: (e) => { e.preventDefault(); checkDialog(p, k); } }, k.name), h("span", { class: "sub" }, `Check ${k.check_no} · ${shortDate(k.pay_date)}`))) },
-        // Gross and withheld are in the check itself; the list keeps to who, which check, and what they took home.
-        { label: "Gross pay", num: true, phone: false, cell: (k) => amount(k.wages + k.tips) },
-        { label: "Withheld", num: true, phone: false, cell: (k) => amount(k.federal_tax + k.state_tax + k.social_security + k.medicare + (k.family_leave || 0)) },
-        { label: "Net pay", num: true, primary: true, cell: (k) => amount(k.net_pay) },
-        { label: "Status", cell: checkStatus },
-      ],
-      rows,
-      // This month's totals are the page's headline, so the list adds a total only when it shows an earlier payday.
-      foot: footRows.length && !own.length ? h("tr", {}, h("td", {}, footLabel), h("td", { class: "num" }, money(total((k) => k.wages + k.tips))),
-        h("td", { class: "num" }, money(total((k) => k.federal_tax + k.state_tax + k.social_security + k.medicare + (k.family_leave || 0)))), h("td", { class: "num" }, money(total((k) => k.net_pay))), h("td", {})) : null,
-    }) : empty("No paychecks yet", "Checks you write show here, and stay listed until the bank has paid them."));
-}
-
-/** Every pay run this calendar year, with the year's totals. */
-function runsCard(p, to) {
-  const runs = p.runs || [];
-  if (!runs.length) return null;
-  const sum = (k) => runs.reduce((a, r) => a + r[k], 0);
-  const year = to.slice(0, 4);
-  return h("section", { class: "card" },
-    h("header", {}, h("h2", {}, `Pay runs in ${year}`), h("span", { class: "muted small" }, "Net pay on each payday")),
-    shortTable({
-      columns: [
-        { label: "Payday", wide: true, cell: (r) => [longDate(r.pay_date), h("span", { class: "sub" }, `Work from ${shortDate(r.period_from)} to ${shortDate(r.period_to)} · ${r.checks} check${r.checks === 1 ? "" : "s"}`)] },
-        { label: "Gross pay", num: true, phone: false, cell: (r) => amount(r.wages + r.tips) },
-        { label: "Withheld", num: true, phone: false, cell: (r) => amount(r.withheld) },
-        { label: "Business's taxes", num: true, phone: false, cell: (r) => amount(r.employer_taxes) },
-        { label: "Net pay", num: true, primary: true, cell: (r) => amount(r.net_pay) },
-      ],
-      rows: runs,
-      foot: h("tr", {}, h("td", {}, `${year}, ${runs.length} payday${runs.length === 1 ? "" : "s"}`), h("td", { class: "num" }, money(sum("wages") + sum("tips"))),
-        h("td", { class: "num" }, money(sum("withheld"))), h("td", { class: "num" }, money(sum("employer_taxes"))), h("td", { class: "num" }, money(sum("net_pay")))),
-    }, 6, "payday"));
-}
-
-/** Whole dollars for a round threshold: $30,600, not $30,600.00. */
-function wholeDollars(c) { return c % 100 ? dollars(c) : "$" + (c / 100).toLocaleString("en-US"); }
-/** A rate kept per 10,000, as a percent: 305 is 3.05%. */
-function basisPoints(r) { return `${(r / 100).toFixed(2).replace(/\.?0+$/, "")}%`; }
-/** What the business paid on top of one check, in words. */
-function checkEmployerNote(k) {
-  const fica = k.employer_fica != null ? k.employer_fica : k.employer_taxes;
-  if (fica === k.employer_taxes) return `On top of this check the business paid ${dollars(fica)} as its share of Social Security and Medicare.`;
-  return `On top of this check the business paid ${dollars(k.employer_taxes)} in taxes of its own: ${checkEmployerParts(k)}.`;
-}
-function checkEmployerParts(k) {
-  const fica = k.employer_fica != null ? k.employer_fica : k.employer_taxes;
-  const unemployment = (k.futa || 0) + (k.state_unemployment || 0);
-  const parts = [`Social Security and Medicare ${dollars(fica)}`];
-  if (unemployment) parts.push(`unemployment ${dollars(unemployment)}`);
-  if (k.employer_family_leave) parts.push(`family leave ${dollars(k.employer_family_leave)}`);
-  return parts.join(", ");
-}
-function taxesCard(p) {
-  const t = p.period.taxes || {};
-  const r = p.rates;
-  const n = (v) => v || 0;
-  const head = monthName(state.month);
-  // Who gets each tax and how often, in the order the money goes out.
-  const rows = [
-    { title: "Federal income tax, Social Security and Medicare", sub: "To the IRS each month, by the 15th",
-      cents: n(t.federal_tax) + n(t.social_security) + n(t.medicare) + n(t.employer_fica) },
-    { title: "Colorado income tax withheld", sub: "To the state each month, by the 15th", cents: n(t.state_tax) },
-    { title: "Colorado family leave premium", sub: r.employer_pays_family_leave ? `${basisPoints(r.family_leave_rate || 0)} of pay, half from the staff · each quarter`
-        : `${basisPoints((r.family_leave_rate || 0) / 2)} of pay from the staff; no business share under 10 people · each quarter`,
-      cents: n(t.family_leave) + n(t.employer_family_leave) },
-    { title: "Colorado unemployment premium", sub: `${basisPoints(r.state_unemployment_rate || 0)} of each person's first ${wholeDollars(r.state_unemployment_base)} · each quarter`, cents: n(t.state_unemployment) },
-    { title: "Federal unemployment tax", sub: `${basisPoints(r.futa_rate || 0)} of each person's first ${wholeDollars(r.futa_wage_base)} · once over $500`, cents: n(t.futa) },
-  ];
-  const total = rows.reduce((a, x) => a + x.cents, 0);
-  return h("section", { class: "card" },
-    h("header", {}, h("h2", {}, "Payroll taxes"), p.taxes_owed > 0 ? h("button", { class: "btn", type: "button", onclick: () => payrollTaxDialog(p) }, "Record a payment") : null),
-    h("div", { class: "pad" }, h("dl", { class: "kv" },
-      h("dt", {}, "Owed to tax offices"), h("dd", { class: "num" }, h("strong", {}, money(p.taxes_owed))),
-      p.last_tax_payment ? [h("dt", {}, "Last payment"), h("dd", { class: "num" }, `${dollars(p.last_tax_payment.amount)} on ${shortDate(p.last_tax_payment.date)}`)] : null)),
-    h("h3", { class: "subhead" }, `On checks written in ${head}`),
-    h("p", { class: "card-note" }, `${dollars(total)} in all, of which ${dollars(p.period.employer_taxes)} is the business's own share.`),
-    total ? rowList(rows.map((x) => ({ title: x.title, sub: x.sub, amount: h("span", { class: "num" }, dollars(x.cents)) })))
-      : h("p", { class: "pad muted small" }, `No checks written in ${head}.`),
-    h("p", { class: "pad muted small" }, "Social Security is 6.2% and Medicare 1.45% of pay, taken from the check and matched by the business. Social Security and the family leave premium stop once someone's pay for the year passes ", wholeDollars(r.social_security_wage_base), "."),
-    viewOnly() ? null : h("div", { class: "card-actions" }, h("button", { class: "btn", type: "button", onclick: () => stateRulesDialog(p) }, "Change Colorado rates")));
-}
-/** The two Colorado settings that differ from one employer to the next: the unemployment rate the state assigned,
- * and whether the business pays half the family leave premium (required from ten employees). */
-function stateRulesDialog(p) {
-  formDialog({
-    title: "Colorado payroll rates",
-    intro: "Used for checks written from now on. Checks already written keep the rates they were worked out with.",
-    fields: [
-      field("Unemployment premium rate", h("input", { name: "rate", inputmode: "decimal", "data-unit": "percent", required: true, value: ((p.rates.state_unemployment_rate || 0) / 100).toFixed(2) }),
-        "From the rate notice the state sends each year. New employers start at 3.05%."),
-      h("label", { class: "choice" }, h("input", { type: "checkbox", name: "employer_half", checked: !!p.rates.employer_pays_family_leave }),
-        "The business pays half the family leave premium. This is required with 10 or more employees."),
-    ],
-    submitLabel: "Save rates", busyLabel: "Saving…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/state-rules", { state_unemployment_rate: String(data.get("rate") || "").replace(/%/g, "").trim(), employer_pays_family_leave: data.get("employer_half") === "on" });
-      refresh("Colorado rates saved.");
-    },
-  });
-}
-
-function peopleCard(p) {
-  const on = p.people.filter((x) => x.active), left = p.people.filter((x) => !x.active);
-  const year = p.as_of.slice(0, 4);
-  // Each person is one row: who, their role and last payday, and their pay this year; a tap opens their sheet.
-  const row = (x) => ({ onclick: () => personSheet(p, x), lead: avatar(x.name), title: x.name,
-    sub: `${x.role || "Staff"} · ${x.last_paid ? `last paid\u00a0${shortDate(x.last_paid).replace(/ /g, "\u00a0")}` : x.active ? "not yet paid" : "never paid"}`,
-    amount: x.pay_this_year || x.active ? h("span", { class: "num" }, dollars(x.pay_this_year)) : h("span", { class: "rx" }, `None in ${year}`) });
-  const total = [...on, ...left].reduce((a, x) => a + x.pay_this_year, 0);
-  return [
-    h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "On payroll", h("span", { class: "count" }, String(on.length))), p.addPerson || null),
-      h("p", { class: "card-note" }, `${p.accounts.tips_owed ? "Wages and tips" : "Pay"} in ${year}, through ${shortDate(p.as_of)}`),
-      on.length ? [rowList(on.map(row)), h("div", { class: "rowfoot" }, h("span", {}, `Paid in ${year}`), h("span", { class: "num" }, dollars(total)))]
-        : empty("Nobody on payroll yet", "Add the people you pay, then write their checks.")),
-    left.length ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "No longer on payroll", h("span", { class: "count" }, `${left.length}`))),
-      rowList(left.map(row))) : null,
-  ];
-}
-/** One person: their role, their last check and their pay this year, with the step that takes them off or back on payroll. */
-function personSheet(p, x) {
-  const k = x.last_check;
-  openDialog((close) => h("form", { method: "dialog", class: "person" },
-    h("header", { class: "person-head" }, avatar(x.name), h("div", {}, h("h2", {}, x.name), h("p", { class: "muted small" }, `${x.role || "Staff"} · ${x.active ? "On payroll" : "No longer on payroll"}`))),
-    h("div", { class: "pad" }, h("dl", { class: "kv" },
-      h("dt", {}, "Last paid"), h("dd", {}, x.last_paid ? longDate(x.last_paid) : "Not yet paid"),
-      k ? [h("dt", {}, "Last check, wages"), h("dd", { class: "num" }, money(k.wages)),
-        k.tips ? [h("dt", {}, "Last check, card tips"), h("dd", { class: "num" }, money(k.tips))] : null,
-        h("dt", {}, "Last check, income tax withheld"), h("dd", { class: "num" }, money(k.federal + k.state))] : null,
-      h("dt", {}, `Paid in ${p.as_of.slice(0, 4)}`), h("dd", { class: "num" }, h("strong", {}, money(x.pay_this_year))))),
-    h("footer", {},
-      viewOnly() ? null : h("button", { class: x.active ? "btn danger" : "btn", type: "button", onclick: () => { close(); personActive(x, !x.active); } }, x.active ? "Mark as left" : "Put back on payroll"),
-      h("button", { class: "btn primary", type: "button", onclick: close }, "Done"))));
-}
-
-async function personActive(x, active) {
-  try {
-    await send("/api/payroll/person-active", { company: state.company, id: x.id, active });
-    refresh(active ? `${x.name} is back on payroll.` : `${x.name} is marked as having left.`);
-  } catch (err) { say(err.message); }
-}
-
-function personDialog() {
-  formDialog({
-    title: "Add a person to payroll",
-    intro: "Their pay and withholding are entered each time you write their check.",
-    fields: [
-      field("Name", h("input", { name: "name", required: true, autocomplete: "off" })),
-      field("Role", h("input", { name: "role", autocomplete: "off", placeholder: sellsOverCounter() ? "For example, Line cook" : "For example, Designer" }), "Optional."),
-    ],
-    submitLabel: "Add person", busyLabel: "Adding…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/person", { company: state.company, name: data.get("name"), role: data.get("role") });
-      refresh(`${String(data.get("name")).trim()} added to payroll.`);
-    },
-  });
-}
-
-/** One check, with everything that was taken from it and what the business paid on top. */
-function checkDialog(p, k) {
-  openDialog((close) => {
-    const line = (label, cents, strong) => [h("dt", {}, label), h("dd", { class: "num" }, strong ? h("strong", {}, money(cents)) : money(cents))];
-    const actions = [];
-    if (k.status === "outstanding") {
-      actions.push(h("button", { class: "btn danger void", type: "button", onclick: () => { close(); voidCheckDialog(k); } }, "Void check"));
-      actions.push(h("button", { class: "btn primary", type: "button", onclick: () => { close(); clearCheckDialog(k); } }, "Mark cleared"));
-    }
-    return h("form", { method: "dialog", onsubmit: (e) => e.preventDefault() },
-      h("header", {}, h("h2", {}, `Check ${k.check_no}, ${k.name}`), h("p", { class: "muted small" }, `${k.role ? k.role + " · " : ""}Paid ${longDate(k.pay_date)} for ${shortDate(k.period_from)} to ${longDate(k.period_to)}`)),
-      h("div", { class: "choices" },
-        h("div", {}, checkStatus(k)),
-        h("dl", { class: "kv sums" },
-          line("Wages", k.wages), k.tips ? line("Card tips", k.tips) : null,
-          line("Federal income tax", -k.federal_tax), line("State income tax", -k.state_tax),
-          line("Social Security", -k.social_security), line("Medicare", -k.medicare),
-          k.family_leave ? line("Colorado family leave", -k.family_leave) : null,
-          line("Net pay", k.net_pay, true)),
-        h("p", { class: "muted small" }, `${checkEmployerNote(k)} `, h("a", { href: withEntry(k.voucher_no), onclick: close }, "See the entry"))),
-      h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Close"), actions));
-  });
-}
-
-function clearCheckDialog(k) {
-  formDialog({
-    title: `Mark check ${k.check_no} cleared`,
-    intro: `Use the date the bank paid it. Checks on a bank statement are usually marked for you when the statement comes in.`,
-    fields: [field("Cleared on", h("input", { name: "date", type: "date", required: true, value: asOf(today()), min: k.pay_date }))],
-    submitLabel: "Mark cleared", busyLabel: "Saving…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/clear", { company: state.company, id: k.id, date: data.get("date") });
-      refresh(`Check ${k.check_no} marked cleared.`);
-    },
-  });
-}
-
-function voidCheckDialog(k) {
-  formDialog({
-    title: `Void check ${k.check_no}`,
-    intro: `${k.name}'s pay on this check, and the taxes on it, are taken back out of the books. Write a new check if they still need paying.`,
-    fields: [
-      field("Void as of", h("input", { name: "date", type: "date", required: true, value: asOf(today()), min: k.pay_date })),
-      field("Reason", h("input", { name: "reason", required: true, autocomplete: "off", placeholder: "For example, lost in the mail" })),
-    ],
-    submitLabel: "Void check", busyLabel: "Voiding…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/void", { company: state.company, id: k.id, date: data.get("date"), reason: data.get("reason") });
-      refresh(`Check ${k.check_no} voided.`);
-    },
-  });
-}
-
-function payrollTaxDialog(p) {
-  formDialog({
-    title: "Record a payroll tax payment",
-    intro: "Record a deposit made to the tax office: income tax withheld, and Social Security and Medicare for both sides.",
-    fields: [
-      h("div", { class: "row2 pair" },
-        field("Date paid", h("input", { name: "paid_on", type: "date", required: true, value: asOf(today()) })),
-        field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, value: plainMoney(p.taxes_owed) }), `${dollars(p.taxes_owed)} owed`)),
-      field("Paid from", h("select", { name: "from" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, shortAccount(a.title))))),
-      field("Confirmation number", h("input", { name: "reference", autocomplete: "off" }), "Optional. For example, the EFTPS acknowledgement number."),
-    ],
-    submitLabel: "Record payment", busyLabel: "Recording…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/pay-taxes", { company: state.company, paid_on: data.get("paid_on"), amount: data.get("amount"), from: data.get("from"), reference: data.get("reference") });
-      refresh(`Payroll tax payment of ${String(data.get("amount")).trim()} recorded.`);
-    },
-  });
-}
-
-/** Write a check for each person: pay and withholding typed in, Social Security, Medicare and net pay worked out live. */
-function payRunDialog(p) {
-  const active = p.people.filter((x) => x.active);
-  const tipsOwed = p.accounts.tips_owed;
-  const base = p.rates.social_security_wage_base;
-  const payDate = h("input", { name: "pay_date", type: "date", required: true, value: asOf(today()) });
-  const periodFrom = h("input", { name: "period_from", type: "date", required: true });
-  const periodTo = h("input", { name: "period_to", type: "date", required: true });
-  const setPeriod = () => { const r = payPeriodFor(payDate.value || today()); periodFrom.value = r.from; periodTo.value = r.to; };
-  payDate.addEventListener("change", setPeriod);
-  setPeriod();
-  const total = h("span", { class: "num" }, "0.00");
-  const rows = active.map((x) => {
-    // Last time's pay, and its withholding scaled to the wages alone (tips change from one payday to the next).
-    const lc = x.last_check || {};
-    const share = (v) => lc.wages ? Math.round((v * lc.wages) / (lc.wages + (lc.tips || 0))) : 0;
-    const last = { wages: lc.wages, federal: share(lc.federal || 0), state: share(lc.state || 0) };
-    const box = (name, value, label) => h("input", { name: `${name}-${x.id}`, inputmode: "decimal", value: value ? plainMoney(value) : "", placeholder: "0.00", "aria-label": `${label}, ${x.name}`, oninput: update });
-    const r = {
-      x,
-      wages: box("wages", last.wages, "Wages"),
-      tips: box("tips", 0, "Card tips"),
-      federal: box("federal", last.federal, "Federal income tax"),
-      state: box("state", last.state, "State income tax"),
-      net: h("span", { class: "num" }, ""),
-      note: h("span", { class: "muted small" }, ""),
-    };
-    r.el = h("fieldset", { class: "payline" },
-      h("legend", {}, h("span", {}, x.name), h("span", { class: "muted small" }, x.role || "")),
-      h("div", { class: "row2" }, field("Wages", r.wages), tipsOwed ? field("Card tips", r.tips) : null),
-      h("div", { class: "row2" }, field("Federal income tax", r.federal), field("State income tax", r.state)),
-      h("div", { class: "payline-net" }, r.note, h("span", {}, "Net pay ", r.net)));
-    return r;
-  });
-  function figures(r) {
-    const [w, t, f, s] = [r.wages.value, r.tips.value, r.federal.value, r.state.value].map(cents);
-    if ([w, t, f, s].some((v) => v == null)) return null;
-    const pay = w + t;
-    const { social, medicare, family } = payTaxes(pay, r.x.pay_this_year, base, p.rates.family_leave_rate || 0);
-    return { w, t, f, s, pay, social, medicare, family, net: pay - f - s - social - medicare - family };
-  }
-  function update() {
-    let sum = 0;
-    for (const r of rows) {
-      const g = figures(r);
-      if (!g) { r.net.textContent = "—"; r.note.textContent = "Amounts like 1250.00"; continue; }
-      r.net.textContent = g.pay ? money(g.net) : "—";
-      r.net.className = "num" + (g.pay && g.net <= 0 ? " loss" : "");
-      r.note.textContent = g.pay ? `Social Security ${dollars(g.social)}, Medicare ${dollars(g.medicare)}${g.family ? `, family leave ${dollars(g.family)}` : ""}` : "Leave blank to skip";
-      if (g.pay) sum += g.net;
-    }
-    total.textContent = money(sum);
-  }
-  update();
-  formDialog({
-    title: "Run payroll",
-    intro: "Enter each person's pay and the income tax to withhold. Social Security, Medicare and the family leave premium are worked out for you. Anyone left blank gets no check this time.",
-    fields: [
-      h("div", { class: "row2" }, field("Pay date", payDate), field("First check number", h("input", { name: "first_check", inputmode: "numeric", required: true, value: String(p.next_check) }))),
-      h("div", { class: "row2 pair" }, field("Pay period from", periodFrom), field("Pay period to", periodTo)),
-      field("Written on", h("select", { name: "bank_account" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, shortAccount(a.title)))),
-        tipsOwed ? `Card tips owed to staff: ${dollars(tipsOwed.owed)}.` : null),
-      rows.map((r) => r.el),
-      h("div", { class: "totalrow" }, h("span", {}, "Total net pay"), total),
-    ],
-    submitLabel: "Write checks", busyLabel: "Writing…",
-    onSubmit: async (data) => {
-      const lines = [];
-      for (const r of rows) {
-        const g = figures(r);
-        if (!g) throw new Error(`Check the amounts for ${r.x.name}. Use numbers like 1250.00.`);
-        if (g.pay) lines.push({ employee: r.x.id, wages: plainMoney(g.w), tips: plainMoney(g.t), federal: plainMoney(g.f), state: plainMoney(g.s) });
-      }
-      if (!lines.length) throw new Error("Enter pay for at least one person.");
-      const done = await send("/api/payroll/run", {
-        company: state.company, pay_date: data.get("pay_date"), period_from: data.get("period_from"), period_to: data.get("period_to"),
-        bank_account: data.get("bank_account"), first_check: Number(data.get("first_check")), lines,
-      });
-      const n = (done.checks || lines).length;
-      refresh(`${n} paycheck${n === 1 ? "" : "s"} written.`);
-    },
-  });
-}
-
-/** Books whose payroll is run by a payroll service: each run arrives as one entry, shown here as it was booked. */
-function payrollElsewhere(p, from, to) {
-  const e = p.elsewhere;
-  const t = e.totals;
-  const last = e.last_run;
-  const today = asOf(to);
-  const ahead = last && last.next && last.next > today ? last.next : null;
-  const none = ahead ? `No payroll run ${ahead <= to ? "yet " : ""}this month. The next is ${longDate(ahead)}`
-    : last ? `No payroll run this month. The last was ${longDate(last.date)}` : "No payroll runs yet";
-  const runsTable = (rows) => table({
-    columns: [
-      { label: "Run", wide: true, cell: (r) => [h("a", { class: "rowlink", href: withEntry(r.voucher_no) }, longDate(r.date)), h("span", { class: "sub" }, r.narration)] },
-      { label: "Wages", num: true, stackLabel: true, cell: (r) => amount(r.wages) },
-      rows.some((r) => r.tips) ? { label: "Tips", num: true, stackLabel: true, cell: (r) => amount(r.tips) } : null,
-      { label: "Taxes", num: true, stackLabel: true, cell: (r) => amount(r.employer_taxes) },
-      { label: "Paid out", num: true, primary: true, cell: (r) => h("strong", { class: "num" }, money(r.paid)) },
-    ],
-    rows, rowHref: (r) => withEntry(r.voucher_no),
-  });
-  return [
-    h("div", { class: "metrics" },
-      // What payroll cost the business on the left, the runs on the right, and its parts under them.
-      metric("Payroll cost", t.wages + t.tips + t.employer_taxes, t.runs ? null : none, "hero", null, null,
-        { side: t.runs ? [dollars(t.paid), `paid out in ${t.runs} run${t.runs === 1 ? "" : "s"}`] : null,
-          below: partsStrip([{ title: "Wages", amount: t.wages }, { title: "Card tips", amount: t.tips }, { title: "Payroll taxes", amount: t.employer_taxes }], { keepOrder: true, rows: true, label: "Payroll cost" }) })),
-    e.runs.length ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Payroll runs"), h("span", { class: "muted small" }, "Booked from your payroll service")),
-      runsTable(e.runs))
-    : last ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Last payroll run"), h("span", { class: "muted small" }, "None yet this month. This is the last one, booked from your payroll service")),
-      runsTable([last]))
-    : h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Payroll runs"), h("span", { class: "muted small" }, "Booked from your payroll service")),
-      empty("No payroll runs yet", "Each run your payroll service books into these books shows here.")),
-    h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Write paychecks here instead")),
-      h("div", { class: "pad" },
-        h("p", { class: "muted", style: "margin:0 0 12px" }, "Set up payroll to write checks from these books, track which have cleared the bank, and keep the payroll taxes owed."),
-        h("button", { class: "btn", type: "button", onclick: payrollSetupDialog }, "Set up payroll"))),
-  ];
-}
-
-async function payrollSetupDialog() {
-  let list;
-  try { list = await accounts(); } catch (err) { say(err.message); return; }
-  const pick = (name, label, cls, guess, optional, hint) => {
-    const options = list.filter((a) => a.class === cls);
-    const chosen = options.find((a) => guess.test(a.title));
-    return field(label, h("select", { name, required: !optional },
-      optional ? h("option", { value: "" }, "None") : null,
-      options.map((a) => h("option", { value: a.code, selected: chosen && a.code === chosen.code }, `${a.title} · ${a.code}`))), hint);
-  };
-  formDialog({
-    title: "Set up payroll",
-    intro: "Choose the accounts paychecks are booked to. They can't be changed for checks already written.",
-    fields: [
-      pick("wages", "Wages", "expense", /wage|salar/i),
-      pick("employer_taxes", "Payroll taxes, the business's share", "expense", /payroll tax/i),
-      pick("taxes_owed", "Payroll taxes owed", "liability", /payroll tax/i),
-      pick("tips_owed", "Card tips owed to staff", "liability", /tip/i, true, "Only if staff are paid card tips with their wages."),
-      pick("uncleared", "Checks not yet cleared", "liability", /not yet cleared|uncleared/i, true, "Choose one to keep checks off the bank balance until the bank pays them."),
-    ],
-    submitLabel: "Set up payroll", busyLabel: "Saving…",
-    onSubmit: async (data) => {
-      await send("/api/payroll/setup", { company: state.company, wages: data.get("wages"), employer_taxes: data.get("employer_taxes"), taxes_owed: data.get("taxes_owed"), tips_owed: data.get("tips_owed"), uncleared: data.get("uncleared") });
-      refresh("Payroll is set up. Add the people you pay next.");
-    },
-  });
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Year-end: each financial year's result, how it was closed, and what stands between an open year and closing it
@@ -5535,7 +5058,7 @@ function render() {
     const path = JSON.stringify([route.parts, state.company]);
     if (render.path && render.path !== path) window.scrollTo?.(0, 0);
     render.path = path;
-    ({ overview, transactions, reconciliation, reports, settings, sales, payroll, expenses, invoices: trade, bills: trade, "year-end": yearEnd }[route.section] || (COMING[route.section] ? () => coming(route.section) : overview))(route);
+    ({ overview, transactions, reconciliation, reports, settings, sales, expenses, invoices: trade, bills: trade, "year-end": yearEnd }[route.section] || (COMING[route.section] ? () => coming(route.section) : overview))(route);
     if (render.started) document.getElementById("title").focus({ preventScroll: true });
   }
   render.started = true;
