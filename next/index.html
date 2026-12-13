@@ -2265,9 +2265,9 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
       v.querySelectorAll(".deskonly").forEach((n) => n.remove());
       if (blank(v)) return;
       if (c.phoneSub) words.push(v);
+      else if (c.label && v.querySelector(".badge,.st") && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
       else if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
       else if (!c.label) acts.push(v);
-      else if (v.querySelector(".badge,.st") && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
       else if (!c.num && !v.querySelector(".num,button,a.btn,progress,.bar")) words.push(v);
       else meta.push(h("span", { class: "m" }, c.stackLabel ? h("span", { class: "ml" }, c.label + " ") : null, v));
     });
@@ -4677,9 +4677,10 @@ function trade(route) {
               { label: "Email", phone: false, cell: (p) => p.email ? h("span", { class: "muted" }, p.email) : null },
               { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
               { label: "Owed", num: true, primary: true, cell: (p) => money(p.owed) },
+              // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
+              { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
             ],
             rows: people,
-            phoneAmount: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return [money(p.owed), late ? h("span", { class: "ps" }, badge("bad", "Past due")) : null]; },
             rowHref: (p) => link([route.section], { party: p.id }),
           }) : empty(`No ${t.parties} yet`, t.start, h("button", { class: "btn primary", type: "button", onclick: () => partyDialog(t) }, `Add a ${t.party}`)))];
     }
