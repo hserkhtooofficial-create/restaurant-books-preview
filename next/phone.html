@@ -231,7 +231,7 @@ async function crawl() {
     await settle();
     const d = f.contentDocument;
     for (const t of Q.getAll("tap")) {
-      const el = t.startsWith("text:") ? [...d.querySelectorAll("a,button,summary,[role=button],[role=tab],li")].reverse().find((e) => e.offsetParent !== null && e.textContent.trim().startsWith(t.slice(5))) : d.querySelector(t);
+      const el = t.startsWith("text:") ? [...d.querySelectorAll("a,button,summary,[role=button],[role=tab],li")].reverse().find((e) => e.offsetParent !== null && e.textContent.trim().includes(t.slice(5))) : d.querySelector(t);
       if (!el) { say(`TAP not found: ${t}`); break; }
       el.click(); await settle();
     }
