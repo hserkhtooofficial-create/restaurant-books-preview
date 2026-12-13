@@ -4891,7 +4891,8 @@ function checksCard(p, from, to) {
         { label: "Status", cell: checkStatus },
       ],
       rows,
-      foot: footRows.length ? h("tr", {}, h("td", {}, footLabel), h("td", { class: "num" }, money(total((k) => k.wages + k.tips))),
+      // This month's totals are the page's headline, so the list adds a total only when it shows an earlier payday.
+      foot: footRows.length && !own.length ? h("tr", {}, h("td", {}, footLabel), h("td", { class: "num" }, money(total((k) => k.wages + k.tips))),
         h("td", { class: "num" }, money(total((k) => k.federal_tax + k.state_tax + k.social_security + k.medicare + (k.family_leave || 0)))), h("td", { class: "num" }, money(total((k) => k.net_pay))), h("td", {})) : null,
     }) : empty("No paychecks yet", "Checks you write show here, and stay listed until the bank has paid them."));
 }
@@ -5416,7 +5417,7 @@ function expenses() {
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
         viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New")),
       t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
-      e.rows.length ? (rest.length ? shortTable({ columns, rows: rest, foot: h("tr", {}, h("td", {}, `Month's total, all ${plural(t.count, "purchase")}`), h("td", {}), h("td", { class: "num" }, money(t.amount)), h("td", {})) }, 12, "purchase") : null)
+      e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
     return [summary, counts, waitingCard, categories, list];
   });
