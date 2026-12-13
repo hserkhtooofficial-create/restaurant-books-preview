@@ -1150,20 +1150,22 @@ p, dd, dt, .rn, .rs, .k, .card-note, .rowfoot span, h2, h3 { text-wrap: pretty; 
 /* A cost account's name in full, its count of purchases beneath it. */
 .cat-row .grow { min-width: 0; overflow: visible; white-space: normal; }
 .cat-row { align-items: flex-start; }
-.cat-row .cat-t { display: block; text-wrap: balance; }
+.cat-row .cat-t { display: block; text-wrap: pretty; }
 .cat-row .cat-n { display: block; margin-top: 1px; }
 /* A row's figure lines up with the first line of its name, however many lines the name takes. */
 .rows .row .rn:not(:only-child):not(:last-child), .rows .row > .rv:not(:has(> :nth-child(2))) { align-self: first baseline; }
 @media (max-width: 860px) {
   /* A list's second line may take two lines rather than end in "…". */
   .plist .pt .sub { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: pretty; }
-  .plist .pt { text-wrap: balance; }
+  .plist .pt { text-wrap: pretty; }
   /* Settings lists and the More list: a long label wraps instead of being cut. */
-  .menu .grow { white-space: normal; text-overflow: clip; text-wrap: balance; }
+  .menu .grow { white-space: normal; text-overflow: clip; text-wrap: pretty; }
   .menu a, .menu .pick { padding-top: 10px; padding-bottom: 10px; }
 }
 /* Names, titles and labels break evenly: no word or name left alone on a line. */
-h1, h2, h3, .rn, .pt, dt, .kl, .stack-kv dd, .rowfoot span, .choice strong { text-wrap: balance; }
+h1, h2, h3 { text-wrap: balance; }
+/* Labels beside a figure take the whole width the figure leaves; a second line only keeps more than one word. */
+.rn, .pt, dt, .kl, .stack-kv dd, .rowfoot span, .choice strong { text-wrap: pretty; }
 /* "Add a line" starts at the fields' left edge; a single line has nothing to remove. */
 .btn.quiet.addline { align-self: flex-start; margin-left: calc(-1 * var(--s2)); }
 .docline:only-child > .btn.icon { visibility: hidden; }
@@ -1673,8 +1675,26 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .fp-act { font-weight: 600; color: var(--accent); }
 
 /* A two-line account name splits evenly, so no lone word sits on the second line. */
-.table-wrap.sheet td:first-child { text-wrap: balance; }
-.tb .tbt { text-wrap: balance; }
+
+/* Review 13. A name is never cut: when it can't share its line with the amount whole, it takes a second line, which ends
+   with more than one word. Report labels get every pixel the figure leaves, and debit or credit sits right under its amount. */
+@media (max-width: 860px) {
+  .plist .pt .who > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
+  .rows .row:has(> .avatar):has(> .rv > .num) .rn { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
+  .plist .pt .who .linkish.rowlink { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; text-align: left; }
+  .table-wrap.sheet td:first-child { padding-right: 0; text-wrap: pretty; }
+  .tb > .tbr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
+  .tb > .tbr::before { display: none; }
+  .tb > .tbr > .tbn { display: flex; flex-direction: column; gap: 2px; }
+  .tb > .tbr > .num { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .tb > .tbr > .num:empty { display: none; }
+  .tb > .tbr .tbt { text-wrap: pretty; }
+  .tb > .tbr .tbk { display: block; }
+}
+p, .card-note, .caption, .sub { text-wrap: pretty; }
+
+/* Review 13: on a main tab the chip shows the whole name when the title leaves room, else the badge alone. */
+@media (max-width: 600px) { .top .bizchip { max-width: 58%; } }
 
 </style>
 </head>
@@ -2215,9 +2235,11 @@ function fitChip() {
   // Home carries the business's name as its title, so there the chip is only its initial; every other page shows the name,
   // cut short with "…" when the page's own title needs the room.
   const home = (parseHash().section || "overview") === "overview";
-  if (home && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
+  const inner = !document.getElementById("back").hidden;
+  // Home carries the name as its title; an inner page (with a back chevron) needs the room for its own title. Both show the badge alone.
+  if ((home || inner) && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
   // A name squeezed to a few letters reads worse than the initial alone.
-  else if (name.clientWidth < 56 && name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
+  else if (name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact"); // never a cut name: the whole name or the badge
   // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
   const title = document.getElementById("title");
   if (title) { title.classList.remove("two"); if (title.scrollWidth > title.clientWidth + 1) title.classList.add("two"); }
@@ -3437,8 +3459,8 @@ function reconDetail(account, id) {
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
         h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end, r.statement_end.slice(0, 4))}`, h("span", { class: "count" }, String(outItems.length)))),
         // The heading already says by when, so the note only says why they matter.
-        h("p", { class: "card-note" }, card ? "Charges and payments in the books that the card company hadn't posted by then. They explain the gap to the statement."
-          : "Checks and deposits in the books that the bank hadn't shown by then. They explain the gap to the statement."),
+        h("p", { class: "card-note" }, card ? "Charges and payments in the books that the card company hadn't posted by then. They explain the difference."
+          : "Checks and deposits in the books that the bank hadn't shown by then. They explain the difference."),
         // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
         // the statement closed says so beside its amount.
         rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
@@ -3450,8 +3472,8 @@ function reconDetail(account, id) {
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
           // Outstanding items as they sit in the books (a check written is negative, a deposit on its way positive);
           // taking them out of the books' balance gives what the bank should show.
-          outIn ? [h("dt", {}, card ? "Less charges the card company hasn't posted" : "Less deposits not yet at the bank"), h("dd", { class: "num" }, "−" + dollars(outIn))] : null,
-          outOut ? [h("dt", {}, card ? "Add back payments the card company hasn't posted" : "Add back checks not yet cleared"), h("dd", { class: "num" }, "+" + dollars(outOut))] : null,
+          outIn ? [h("dt", {}, card ? "Charges not yet posted" : "Deposits not yet at the bank"), h("dd", { class: "num" }, "−" + dollars(outIn))] : null,
+          outOut ? [h("dt", {}, card ? "Payments not yet posted" : "Checks not yet cleared"), h("dd", { class: "num" }, "+" + dollars(outOut))] : null,
           h("dt", { class: "sum" }, "Books, adjusted"), h("dd", { class: "num sum" }, dollars(r.adjusted_ledger_balance)),
           h("dt", {}, "Statement balance"), h("dd", { class: "num" }, dollars(r.statement_balance)),
           h("dt", { class: "sum" }, "Difference"), h("dd", { class: "num sum" + (r.difference ? " loss" : "") }, dollars(r.difference))))),
