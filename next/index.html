@@ -1561,7 +1561,7 @@ a.ovchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .ov-end.below { transform: translate(-50%, 9px); }
 .ov-end.r.below { transform: translate(-100%, 9px); }
 .ov-end.l.below { transform: translate(0, 9px); }
-.ov-plot { height: 104px; margin-top: 20px; margin-bottom: 14px; }
+.ov-plot { height: 104px; margin-top: 20px; margin-bottom: 4px; }
 .ovchart { margin-top: var(--s4); }
 /* A hero's strip: one bar split in proportion, with its key under it (aging of what is owed). */
 .hstrip { margin-top: var(--s4); }
@@ -1572,10 +1572,10 @@ a.ovchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hstrip .t-bad { background: #d92d20; }
 .hstrip .t-worst { background: #912018; }
 .hs-key { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--s4); }
-.hs-key li { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.75rem; color: var(--hero-muted); }
-.hs-key .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.hs-key .hk { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hs-key .hv { margin-left: auto; color: var(--hero-text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hs-key li { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 7px; row-gap: 1px; align-items: center; min-width: 0; font-size: 0.75rem; color: var(--hero-muted); }
+.hs-key .dot { width: 8px; height: 8px; border-radius: 50%; }
+.hs-key .hk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-key .hv { grid-column: 2; color: var(--hero-text); font-size: var(--f-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 </style>
 </head>
