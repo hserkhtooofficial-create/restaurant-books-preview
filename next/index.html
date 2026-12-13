@@ -1652,6 +1652,14 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .setkv dd { padding-right: var(--s5); padding-left: var(--s4); text-align: right; color: var(--ink); font-weight: 500; }
 .setkv dt:last-of-type, .setkv dd:last-of-type { border-bottom: 0; }
 
+/* The journal's balance line lives in the footer, above the buttons on a phone, left of them on a wide screen. */
+.dialog footer > .jgap { order: -1; margin: 0 auto 0 0; align-self: center; font-weight: 500; }
+@media (max-width: 860px) {
+  .dialog footer.three:has(> .jgap) > .jgap { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--s2); text-align: center; }
+  .dialog footer.three:has(> .jgap) > .btn.primary { grid-row: 2; }
+  .dialog footer.three:has(> .jgap) > :first-child, .dialog footer.three:has(> .jgap) > :nth-child(2) { grid-row: 3; }
+}
+
 </style>
 </head>
 <body>
@@ -2886,8 +2894,9 @@ async function journalDialog() {
         h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); recount(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
         h("div", { class: "jtotal" }, h("span", { class: "jt" }, "Totals"),
           h("span", { class: "jd" }, h("span", { class: "muted small" }, "Debits"), debits), h("span", { class: "jc" }, h("span", { class: "muted small" }, "Credits"), credits)),
-        gap, problem),
-      sheetFooter(close, draftBtn, postBtn));
+        problem),
+      // Whether it balances sits by the Post button, so it shows without scrolling to the totals.
+      (() => { const f = sheetFooter(close, draftBtn, postBtn); f.append(gap); return f; })());
     return form;
   });
 }
