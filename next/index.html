@@ -4712,8 +4712,9 @@ function salesChannel(id) {
           // paid to you and the part kept as fees) in one strip, and a line saying whether every payout is in the books.
           { noteFirst: true, side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null,
             below: payouts.length ? ((sold, fee) => partsStrip([
+              // Fees are charged as each payout is made, so in a month still under way they are the fees charged so far.
               { title: "Yours after fees", amount: sold - fee, tone: "t-m0" },
-              { title: "Fees", amount: fee, tone: "t-out" }],
+              { title: asOf(to) < to ? "Fees charged so far" : "Fees", amount: fee, tone: "t-out" }],
             { keepOrder: true, label: "Sales, after fees" }))(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), payouts.reduce((s, p) => s + fees(p), 0)) : null,
             foot: payouts.length ? h("div", { class: "rtl" }, ((open) => statusLine(!open,
               open ? `${open} payout${open === 1 ? " isn't" : "s aren't"} in the books yet` : `${payouts.length === 1 ? "The payout is" : `All ${payouts.length} payouts are`} in the books`))(payouts.filter((p) => !p.voucher_no).length)) : null })),
