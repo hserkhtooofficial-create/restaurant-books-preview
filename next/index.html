@@ -5381,8 +5381,11 @@ function coming(id) {
 // ---------------------------------------------------------------------------------------------------------------
 // Router
 
+const PAGES = { overview, transactions, reconciliation, reports, settings, sales, expenses, invoices: trade, bills: trade, "year-end": yearEnd };
 function render() {
-  const route = parseHash();
+  let route = parseHash();
+  // An address for a page that doesn't exist opens Home, and says so in the address too, so the tab bar marks Home.
+  if (!PAGES[route.section] && !COMING[route.section]) { history.replaceState(null, "", link(["overview"])); route = parseHash(); }
   drawNav(route.section);
   if (!company()) {
     frame("Restaurant Books", "", false);
@@ -5404,7 +5407,7 @@ function render() {
     const path = JSON.stringify([route.parts, state.company]);
     if (render.path && render.path !== path) window.scrollTo?.(0, 0);
     render.path = path;
-    ({ overview, transactions, reconciliation, reports, settings, sales, expenses, invoices: trade, bills: trade, "year-end": yearEnd }[route.section] || (COMING[route.section] ? () => coming(route.section) : overview))(route);
+    (PAGES[route.section] || (() => coming(route.section)))(route);
     if (render.started) document.getElementById("title").focus({ preventScroll: true });
   }
   render.started = true;
