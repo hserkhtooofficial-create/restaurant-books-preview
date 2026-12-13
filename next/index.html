@@ -2739,7 +2739,7 @@ async function expenseDialog() {
         field("Date", h("input", { name: "date", type: "date", required: true, value: today() }))),
       h("div", { class: "row2 pair" },
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, placeholder: "0.00", autocomplete: "off" })),
-        field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, a.title))))),
+        field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, shortAccount(a.title)))))),
       h("label", { class: "field" }, "Category", h("select", { name: "category", required: true },
         h("option", { value: "", selected: true, disabled: true }, "Choose a cost account"), costs.map((a) => h("option", { value: a.code }, a.title)))),
       field("What it was for", h("input", { name: "what", maxlength: 120, autocomplete: "off", placeholder: "For example: Weekly linen service" }), "Optional."),
@@ -3569,7 +3569,7 @@ async function taxPaymentDialog(owed) {
       h("div", { class: "row2 pair" },
         field("Date paid", h("input", { name: "paid_on", type: "date", required: true, value: today() })),
         field("Amount", amountBox)),
-      field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, a.title)))),
+      field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, shortAccount(a.title))))),
       field("Confirmation number", h("input", { name: "reference", autocomplete: "off" }), "Optional. The number the tax office gave you."),
     ],
     submitLabel: "Record payment", busyLabel: "Recording…",
@@ -4234,6 +4234,12 @@ function sales(route) {
 }
 
 /** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
+// "Checking (First Mountain Bank ••4821)" fits a half-width picker as "Checking ••4821"; other names stay as they are.
+function shortAccount(title) {
+  const m = /^(.+?) \((?:[^()]*?)(\u2022\u2022\d{2,4})\)$/.exec(title || "");
+  return m ? `${m[1]} ${m[2]}` : title;
+}
+
 function phoneClip(wrap, count, noun, keep = 8) {
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
   const list = wrap.querySelector("ul.plist:not(.ptotal)");
@@ -4689,7 +4695,7 @@ async function payDialog(t, d) {
       h("div", { class: "row2 pair" },
         field("Date", h("input", { name: "paid_on", type: "date", required: true, value: today() < d.issued_on ? d.issued_on : today() })),
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, value: money(d.owed).replace(/,/g, "") }))),
-      field(t.kind === "invoice" ? "Deposited into" : "Paid from", h("select", { name: "account" }, from.map((a) => h("option", { value: a.code }, `${a.title}`)))),
+      field(t.kind === "invoice" ? "Deposited into" : "Paid from", h("select", { name: "account" }, from.map((a) => h("option", { value: a.code }, shortAccount(a.title))))),
     ],
     submitLabel: t.payVerb, busyLabel: "Recording…",
     onSubmit: async (data) => {
@@ -5035,7 +5041,7 @@ function payrollTaxDialog(p) {
       h("div", { class: "row2 pair" },
         field("Date paid", h("input", { name: "paid_on", type: "date", required: true, value: asOf(today()) })),
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, value: plainMoney(p.taxes_owed) }), `${dollars(p.taxes_owed)} owed`)),
-      field("Paid from", h("select", { name: "from" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, a.title)))),
+      field("Paid from", h("select", { name: "from" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, shortAccount(a.title))))),
       field("Confirmation number", h("input", { name: "reference", autocomplete: "off" }), "Optional. For example, the EFTPS acknowledgement number."),
     ],
     submitLabel: "Record payment", busyLabel: "Recording…",
@@ -5106,7 +5112,7 @@ function payRunDialog(p) {
     fields: [
       h("div", { class: "row2" }, field("Pay date", payDate), field("First check number", h("input", { name: "first_check", inputmode: "numeric", required: true, value: String(p.next_check) }))),
       h("div", { class: "row2 pair" }, field("Pay period from", periodFrom), field("Pay period to", periodTo)),
-      field("Written on", h("select", { name: "bank_account" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, a.title))),
+      field("Written on", h("select", { name: "bank_account" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, shortAccount(a.title)))),
         tipsOwed ? `Card tips owed to staff: ${dollars(tipsOwed.owed)}.` : null),
       rows.map((r) => r.el),
       h("div", { class: "totalrow" }, h("span", {}, "Total net pay"), total),
