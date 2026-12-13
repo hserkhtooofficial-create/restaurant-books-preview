@@ -1428,6 +1428,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .me-card .sub > span { display: block; }
 .card.setmenu.me .me-card { padding-top: var(--s2); }
 .rows .rx.live { color: var(--accent); font-weight: 500; }
+.live { color: var(--accent); font-weight: 500; }
+@media (max-width: 860px) {
+  /* Chart of accounts on a phone: the account's name has the whole first line; its number and balance share the second. */
+  .acct-group .plist > li::before { content: none; }
+  .acct-group .plist > li > .pt { flex: 1 1 100%; }
+  .acct-group .plist > li > .pa { order: 6; }
+}
 
 </style>
 </head>
@@ -3585,7 +3592,7 @@ function monthsCard(periods) {
   const head = h("header", {}, h("h2", { id: "h-months" }, "Months"), h("span", { class: "muted small" }, `${open.length} open, ${closed.length} closed`));
   const list = (rows) => table({ columns: [
     { label: "Month", cell: (p) => monthName(p.starts_on.slice(0, 7)) },
-    { label: "Status", num: true, primary: true, cell: (p) => p.status === "closed" ? h("span", { class: "muted" }, "Closed") : "Open" },
+    { label: "Status", num: true, primary: true, cell: (p) => p.status === "closed" ? h("span", { class: "muted" }, "Closed") : h("span", { class: "live" }, "Open") },
   ], rows });
   if (!periods.length) { section.append(head, empty("No months yet", "Months are created with each financial year.")); return section; }
   const shown = open.length ? open.slice().reverse() : closed.slice(0, 1);
@@ -3595,7 +3602,8 @@ function monthsCard(periods) {
     body.replaceChildren(list([...shown, ...rest]));
     more.remove();
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
-  section.append(head, body, more || "");
+  const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the Overview.");
+  section.append(head, note, body, more || "");
   return section;
 }
 
