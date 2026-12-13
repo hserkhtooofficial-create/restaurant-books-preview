@@ -1490,6 +1490,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Words that only the phone layout needs, where a desktop column already shows them. */
 .phone-only { display: none; }
 @media (max-width: 860px) { .phone-only { display: inline; } }
+@media (max-width: 860px) { .desk-only { display: none !important; } span.sub.phone-only { display: block; } }
 
 </style>
 </head>
@@ -4246,9 +4247,16 @@ function salesChannel(id) {
         c.days.length ? table({
           caption: "Sales are after discounts and refunds. Tax and tips are collected for others and kept out of sales.",
           columns: [
-            { label: "Day", wide: true, cell: (d) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, longDate(d.date)), d.cash_taken ? h("span", { class: "sub" }, `${dollars(d.cash_taken)} taken in cash`) : null] },
-            { label: "Tax", num: true, stackLabel: true, cell: (d) => amount(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
-            { label: "Tips", num: true, stackLabel: true, cell: (d) => amount(d.tips, { blankZero: true }) },
+            { label: "Day", wide: true, cell: (d) => {
+              // On a phone the day keeps to two lines: its date, then cash, tax and tips in one quiet line.
+              const tax = d.tax_to_remit + d.tax_by_platform;
+              const phone = [d.cash_taken ? `${dollars(d.cash_taken)} cash` : null, tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
+              return [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, longDate(d.date)),
+                d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
+                phone ? h("span", { class: "sub phone-only" }, phone) : null];
+            } },
+            { label: "Tax", num: true, phone: false, cell: (d) => amount(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
+            { label: "Tips", num: true, phone: false, cell: (d) => amount(d.tips, { blankZero: true }) },
             { label: "Status", cell: (d) => d.voided ? badge("plain", "Voided") : null },
             { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
           ],
