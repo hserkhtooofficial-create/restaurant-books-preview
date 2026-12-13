@@ -1621,6 +1621,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .card.export > .export-row > .btn svg { display: inline-block; width: 18px; height: 18px; }
   .card.export > .export-row > .btn:not(.quiet), .card.export .backup-actions > .btn:not(.quiet) { background: var(--accent-soft); color: var(--accent); border-color: transparent; box-shadow: none; }
 }
+/* Banking's accounts: a state alone ("Up to date", "Behind") sits in the middle of the row beside the chevron, the way the
+   chevron does, not on the name's line where it crowded a long name. */
+.rows .row.acct > .rv:not(:has(> :nth-child(2))) { grid-row: 1 / span 2; align-self: center; }
+.rows .row.acct:has(> .rv > *):not(:has(> .rv > :nth-child(2))) .rs { grid-column: 2; }
 
 </style>
 </head>
