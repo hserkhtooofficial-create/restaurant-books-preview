@@ -1481,6 +1481,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .dialog footer.three > :nth-child(2) { grid-row: 2; grid-column: 2; }
 }
 
+/* Round 22: short pairs (two dates, a date and an amount, an amount and an account) stay side by side on a phone, as in
+   Apple's and Stripe's forms, so a sheet isn't a tall stack of half-empty boxes. Longer pairs still stack. */
+@media (max-width: 420px) {
+  .row2.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .row2.pair input[type="date"] { padding-right: 8px; }
+}
+
 </style>
 </head>
 <body>
@@ -2705,7 +2712,7 @@ async function expenseDialog() {
       h("div", { class: "row2" },
         field("Paid to", h("input", { name: "payee", required: true, maxlength: 80, autocomplete: "off", placeholder: "For example: Alpine Linen" })),
         field("Date", h("input", { name: "date", type: "date", required: true, value: today() }))),
-      h("div", { class: "row2" },
+      h("div", { class: "row2 pair" },
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, placeholder: "0.00", autocomplete: "off" })),
         field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, a.title))))),
       h("label", { class: "field" }, "Category", h("select", { name: "category", required: true },
@@ -3529,7 +3536,7 @@ async function taxPaymentDialog(owed) {
     intro: "Record what you paid the tax office. The tax owed goes down by the amount, and so does the account it was paid from.",
     fields: [
       field("Tax paid on", accountBox),
-      h("div", { class: "row2" },
+      h("div", { class: "row2 pair" },
         field("Date paid", h("input", { name: "paid_on", type: "date", required: true, value: today() })),
         field("Amount", amountBox)),
       field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, a.title)))),
@@ -4591,9 +4598,9 @@ async function docDialog(t, people, docs = []) {
         h("div", { class: "row2" },
           field(t.Party, h("select", { name: "party", required: true }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
           field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }), t.refHint)),
-        h("div", { class: "row2" },
+        h("div", { class: "row2 pair" },
           field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
-          field("Due", h("input", { name: "due_on", type: "date" }), `Leave empty to use the ${t.party}'s terms.`)),
+          field("Due", h("input", { name: "due_on", type: "date" }), `Blank uses the ${t.party}'s terms.`)),
         lines,
         h("button", { class: "btn quiet addline", type: "button", onclick: addLine }, icon("M12 5v14|M5 12h14"), "Add a line"),
         t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales: it is owed to the tax office.") : null,
@@ -4612,7 +4619,7 @@ async function payDialog(t, d) {
     title: `${t.payVerb}: ${d.reference}`,
     intro: t.kind === "invoice" ? `${d.party} still owes ${dollars(d.owed)}. Recording it posts an entry to the books.` : `You still owe ${d.party} ${dollars(d.owed)}. Recording it posts an entry to the books.`,
     fields: [
-      h("div", { class: "row2" },
+      h("div", { class: "row2 pair" },
         field("Date", h("input", { name: "paid_on", type: "date", required: true, value: today() < d.issued_on ? d.issued_on : today() })),
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, value: money(d.owed).replace(/,/g, "") }))),
       field(t.kind === "invoice" ? "Deposited into" : "Paid from", h("select", { name: "account" }, from.map((a) => h("option", { value: a.code }, `${a.title}`)))),
@@ -4958,7 +4965,7 @@ function payrollTaxDialog(p) {
     title: "Record a payroll tax payment",
     intro: "Record a deposit made to the tax office: income tax withheld, and Social Security and Medicare for both sides.",
     fields: [
-      h("div", { class: "row2" },
+      h("div", { class: "row2 pair" },
         field("Date paid", h("input", { name: "paid_on", type: "date", required: true, value: asOf(today()) })),
         field("Amount", h("input", { name: "amount", inputmode: "decimal", required: true, value: plainMoney(p.taxes_owed) }), `${dollars(p.taxes_owed)} owed`)),
       field("Paid from", h("select", { name: "from" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, a.title)))),
@@ -5031,7 +5038,7 @@ function payRunDialog(p) {
     intro: "Enter each person's pay and the income tax to withhold. Social Security, Medicare and the family leave premium are worked out for you. Anyone left blank gets no check this time.",
     fields: [
       h("div", { class: "row2" }, field("Pay date", payDate), field("First check number", h("input", { name: "first_check", inputmode: "numeric", required: true, value: String(p.next_check) }))),
-      h("div", { class: "row2" }, field("Pay period from", periodFrom), field("Pay period to", periodTo)),
+      h("div", { class: "row2 pair" }, field("Pay period from", periodFrom), field("Pay period to", periodTo)),
       field("Written on", h("select", { name: "bank_account" }, p.banks.map((a) => h("option", { value: a.code, selected: a.code === p.bank_account }, a.title))),
         tipsOwed ? `Card tips owed to staff: ${dollars(tipsOwed.owed)}.` : null),
       rows.map((r) => r.el),
