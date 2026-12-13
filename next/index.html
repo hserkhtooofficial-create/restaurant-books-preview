@@ -4724,6 +4724,8 @@ function agingStrip(docs, day) {
   }
   const total = parts.reduce((n, p) => n + p[1], 0), shown = parts.filter((p) => p[1] > 0);
   if (!total) return null;
+  // One part alone would be a full bar and the headline figure again: a status line says the same in words.
+  if (shown.length === 1) return h("div", { class: "rtl" }, statusLine(shown[0][2] === "ok", shown[0][2] === "ok" ? "None of it is late" : `All of it is ${shown[0][0].toLowerCase()}`));
   return h("div", { class: "hstrip" },
     h("div", { class: "hs-bar", role: "img", "aria-label": shown.map((p) => `${p[0]} ${dollars(p[1])}`).join(", ") },
       shown.map((p) => h("span", { class: "t-" + p[2], style: `flex-grow:${p[1]}` }))),
