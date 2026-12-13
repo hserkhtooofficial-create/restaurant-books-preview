@@ -3846,8 +3846,8 @@ function reports(route) {
     screen("the report", () => api("/api/report/trial", params), (r) => [tabs,
       h("div", { class: "metrics" }, metric("Total debits", r.debits, null, "hero", null, null, {
         side: [String(r.rows.length), r.rows.length === 1 ? "account" : "accounts"],
-        below: partsStrip(Object.values(r.rows.reduce((m, x) => { const k = ({ 1: "Assets", 3: "Owner's draws", 4: "Discounts and refunds" })[String(x.code)[0]] || (String(x.code)[0] >= "5" ? "Costs" : "Other");
-          (m[k] = m[k] || { title: k, amount: 0 }).amount += x.debit || 0; return m; }, {})), { label: "Debits by kind of account" }),
+        below: partsStrip(Object.values(r.rows.reduce((m, x) => { const k = ({ 1: "What it owns", 3: "Owner's draws", 4: "Discounts and refunds" })[String(x.code)[0]] || (String(x.code)[0] >= "5" ? "Costs" : "Other");
+          (m[k] = m[k] || { title: k, amount: 0 }).amount += x.debit || 0; return m; }, {})), { max: 4, label: "Debits by kind of account" }),
         foot: h("div", { class: "rtl" }, r.debits === r.credits ? statusLine(true, "Debits equal credits, to the cent") : statusLine(false, `Credits are ${dollars(Math.abs(r.debits - r.credits))} ${r.credits > r.debits ? "more" : "less"} than debits`)) })),
       h("section", { class: "card" },
       r.rows.length ? h("div", { class: "tb", role: "table", "aria-label": "Trial balance" },
