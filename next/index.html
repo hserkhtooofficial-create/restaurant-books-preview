@@ -1427,6 +1427,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 860px) { .year-actions { padding-left: var(--s4); padding-right: var(--s4); } }
 .me-card .sub > span { display: block; }
 .card.setmenu.me .me-card { padding-top: var(--s2); }
+.rows .rx.live { color: var(--accent); font-weight: 500; }
 
 </style>
 </head>
@@ -2702,8 +2703,12 @@ function when(instant, timeOnly) {
   const d = new Date(instant);
   if (isNaN(d)) return instant;
   const zone = (company() || {}).time_zone;
-  const style = timeOnly ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" };
-  try { return d.toLocaleString(undefined, zone ? { ...style, timeZone: zone } : style); } catch (e) { return d.toLocaleString(undefined, style); }
+  const fmt = (o) => { try { return d.toLocaleString(undefined, zone ? { ...o, timeZone: zone } : o); } catch (e) { return d.toLocaleString(undefined, o); } };
+  const time = fmt({ timeStyle: "short" });
+  if (timeOnly) return time;
+  // "Dec 9 at 9:50 AM"; the year only when it isn't this one.
+  const year = fmt({ year: "numeric" }), sameYear = year === String(today()).slice(0, 4);
+  return `${fmt(sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })} at ${time}`;
 }
 document.addEventListener("keydown", (e) => {
   const panel = document.getElementById("panel");
@@ -3438,7 +3443,7 @@ function settings(route) {
           h("dt", {}, "Time zone"), h("dd", {}, zoneName(s.company.time_zone)),
           h("dt", {}, "Financial year"), h("dd", {}, years.length ? `${MONTHS[Number(years[0].starts_on.slice(5, 7)) - 1]} to ${MONTHS[Number(years[0].ends_on.slice(5, 7)) - 1]}` : "None set up"))),
         years.length ? [h("h3", { class: "subhead" }, "Financial years"), rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
-          sub: spanOf(y.starts_on, y.ends_on), flag: y.closed ? h("span", { class: "rx" }, "Closed") : badge("info", "Open") })))] : null),
+          sub: spanOf(y.starts_on, y.ends_on), flag: h("span", { class: "rx" + (y.closed ? "" : " live") }, y.closed ? "Closed" : "Open") })))] : null),
       people: () => accessCard(people),
       connections: () => connectionsCard(con),
       backup: () => backupCard(s.backup),
