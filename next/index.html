@@ -4544,7 +4544,7 @@ function salesChannel(id) {
     return [
       backTo(link(["sales"]), "All channels"),
       h("div", { class: "metrics" },
-        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, with ${dollars(tax)} tax collected on top` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
+        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, plus ${dollars(tax)} tax` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
           { side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null })),
       // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
       stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`],
@@ -4554,7 +4554,7 @@ function salesChannel(id) {
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
         c.payouts.length ? phoneClip(table({
           columns: [
-            { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, longDate(p.date)),
+            { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, shortDate(p.date, state.month.slice(0, 4))),
               h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
             { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
             { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
@@ -4566,13 +4566,13 @@ function salesChannel(id) {
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
         c.days.length ? phoneClip(table({
-          caption: "Sales are after discounts and refunds. Tax and tips are collected for others and kept out of sales.",
+          caption: "Tax and tips are collected for others, so they are kept out of sales.",
           columns: [
             { label: "Day", wide: true, cell: (d) => {
               // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
               const tax = d.tax_to_remit + d.tax_by_platform;
               const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
-              return [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, longDate(d.date)),
+              return [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, shortDate(d.date, state.month.slice(0, 4))),
                 d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
                 phone ? h("span", { class: "sub phone-only" }, phone) : null];
             } },
