@@ -1838,10 +1838,11 @@ function longDate(iso) {
   return `${MONTHS[m - 1].slice(0, 3)} ${d}, ${y}`;
 }
 /** "Dec 10", for a date in a sentence that already says the year. */
-function shortDate(iso) {
+function shortDate(iso, viewYear) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  return `${MONTHS[m - 1].slice(0, 3)} ${d}` + (String(y) === today().slice(0, 4) ? "" : `, ${y}`);
+  // The year is left off only when it is this year and, where a page shows another year's month, that year too.
+  return `${MONTHS[m - 1].slice(0, 3)} ${d}` + (String(y) === today().slice(0, 4) && (!viewYear || String(y) === String(viewYear)) ? "" : `, ${y}`);
 }
 function monthName(ym) {
   const [y, m] = ym.split("-").map(Number);
@@ -2482,9 +2483,10 @@ function overview() {
   screen("the overview", () => api("/api/overview", { company: state.company, from, to }), (d) => {
     const reconciledAll = d.accounts.length > 0 && d.accounts.every((a) => (a.reconciled_through || "") >= to);
     const asOfDay = d.as_of || to;
+    const vy = state.month.slice(0, 4);
     const item = (a) => h("li", {}, h("a", { href: a.go },
       badge(a.kind === "warning" ? "warn" : "info", a.kind === "warning" ? "Needs action" : "To review"),
-      h("span", {}, h("span", { class: "t" }, plain(a.title)), h("span", { class: "d" }, " ", shortAccount(plain(a.detail)))), h("span", { class: "arrow", "aria-hidden": "true" }, icon(CHEVRON))));
+      h("span", {}, h("span", { class: "t" }, a.date ? `${shortDate(a.date, vy)} statement to reconcile` : plain(a.title)), h("span", { class: "d" }, " ", shortAccount(plain(a.detail)))), h("span", { class: "arrow", "aria-hidden": "true" }, icon(CHEVRON))));
     const SHOWN = 3;
     let queue;
     if (!d.attention.length) queue = empty("Nothing needs attention", "Unmatched bank activity, open statements and drafts waiting for approval will be listed here.");
@@ -2522,7 +2524,7 @@ function overview() {
             columns: [
               { label: "Account", cell: (a) => [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
                 h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? `Bank ${dollars(a.bank_balance)}` : "No statements yet",
-                  a.reconciled_through ? `reconciled to ${shortDate(a.reconciled_through)}` : "not reconciled yet"].join(" · "))], wide: true },
+                  a.reconciled_through ? `reconciled to ${shortDate(a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].join(" · "))], wide: true },
               { label: "In the books", num: true, primary: true, cell: (a) => amount(a.ledger_balance) },
             ],
             rows: d.accounts,
