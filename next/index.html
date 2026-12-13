@@ -3720,7 +3720,7 @@ function salesTax(r, tabs, keep) {
       side: r.last_paid ? [shortDate(r.last_paid.date), "last paid"] : null,
       below: partsStrip([
         { title: `Carried in from before ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
-        { title: "Collected on sales and invoices", amount: r.collected, tone: "t-m0" },
+        { title: `Collected since ${shortDate(r.from)}`, amount: r.collected, tone: "t-m0" },
         { title: "Paid", amount: -r.paid },
       ], { keepOrder: true, rows: true, less: "Paid to the tax office", label: "Sales tax owed" }),
       foot: r.owed_at_end > 0 ? null : h("div", { class: "rtl" }, statusLine(true, "Nothing left to pay")) })),
