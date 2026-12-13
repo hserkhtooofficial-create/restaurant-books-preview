@@ -1641,6 +1641,17 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .dialog footer .totalrow.foot { order: 9; margin: 0 0 var(--s2); align-self: stretch; }
 }
 
+/* Business details: the business's own header, then its facts as label and value on one line. */
+.bizhead { display: flex; align-items: center; gap: var(--s4); padding: var(--s5) var(--s5) var(--s4); }
+.bizhead .avatar { width: 56px; height: 56px; border-radius: 16px; font: 600 1.25rem/1 var(--font-display); letter-spacing: -0.01em; }
+.bizhead h2 { margin: 0; font: 600 1.25rem/1.25 var(--font-display); letter-spacing: -0.015em; color: var(--ink); }
+.bizhead p { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
+.setkv { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; border-top: 1px solid var(--divider); }
+.setkv dt, .setkv dd { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--divider); }
+.setkv dt { padding-left: var(--s5); color: var(--muted); }
+.setkv dd { padding-right: var(--s5); padding-left: var(--s4); text-align: right; color: var(--ink); font-weight: 500; }
+.setkv dt:last-of-type, .setkv dd:last-of-type { border-bottom: 0; }
+
 </style>
 </head>
 <body>
@@ -3917,15 +3928,26 @@ function settings(route) {
     }
     const back = backTo(link(["settings"]), "Settings");
     const body = {
-      business: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, s.company.name)),
-        h("div", { class: "pad" }, h("dl", { class: "stack-kv" },
-          company() && company().business_type ? [h("dt", {}, "Kind of business"), h("dd", {}, KIND_LABEL[company().business_type] || "Any other business")] : null,
-          h("dt", {}, "Sales tax"), h("dd", {}, chargesSalesTax() ? "Collected on sales and invoices" : "Not charged"),
-          h("dt", {}, "Currency"), h("dd", {}, "US dollars"),
-          h("dt", {}, "Time zone"), h("dd", {}, zoneName(s.company.time_zone)),
-          h("dt", {}, "Financial year"), h("dd", {}, years.length ? `${MONTHS[Number(years[0].starts_on.slice(5, 7)) - 1]} to ${MONTHS[Number(years[0].ends_on.slice(5, 7)) - 1]}` : "None set up"))),
-        years.length ? [h("h3", { class: "subhead" }, "Financial years"), rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
-          sub: spanOf(y.starts_on, y.ends_on), flag: h("span", { class: "rx" + (y.closed ? "" : " live") }, y.closed ? "Closed" : "Open") })))] : null),
+      business: () => {
+        const kind = company() && company().business_type ? (KIND_LABEL[company().business_type] || "Any other business") : "";
+        const current = years.find((y) => y.starts_on <= today() && today() <= y.ends_on);
+        const fact = (k, v) => [h("dt", {}, k), h("dd", {}, v)];
+        return [
+          // Who the books belong to first, then the few facts that shape every figure in them.
+          h("section", { class: "card bizid", "aria-label": s.company.name },
+            h("div", { class: "bizhead" }, avatar(s.company.name),
+              h("div", {}, h("h2", {}, s.company.name), kind ? h("p", {}, kind) : null)),
+            h("dl", { class: "setkv" },
+              fact("Sales tax", chargesSalesTax() ? "Collected" : "Not charged"),
+              fact("Currency", "US dollars"),
+              fact("Time zone", zoneName(s.company.time_zone)),
+              fact("Financial year", years.length ? `${MONTHS[Number(years[0].starts_on.slice(5, 7)) - 1]} to ${MONTHS[Number(years[0].ends_on.slice(5, 7)) - 1]}` : "None set up"),
+              current ? fact("This year", `${current.label}, ends ${shortDate(current.ends_on, "")}`) : null)),
+          years.length ? h("section", { class: "card" }, h("header", {}, h("h2", {}, "Financial years", h("span", { class: "count" }, String(years.length)))),
+            rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
+              sub: spanOf(y.starts_on, y.ends_on), flag: h("span", { class: "rx" + (y.closed ? "" : " live") }, y.closed ? "Closed" : y === current ? "Current" : "Open") })))) : null,
+        ];
+      },
       people: () => accessCard(people),
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => backupCard(s.backup),
