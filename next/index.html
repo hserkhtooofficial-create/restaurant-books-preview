@@ -1367,6 +1367,24 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 calc(100% - 40px - var(--s3)); }
   .card.export .export-row .btn .on-phone { display: inline; }
 }
+/* A name beside an amount fills its line before it wraps; balanced lines left a gap before the amount that read as a
+   narrow column. */
+.plist > li > .pt, .rows .rn, .tb .tbt { text-wrap: pretty; }
+/* Forms in a sheet. A line with nothing to remove gives the remove button's room to its fields; a hint never ends on one word. */
+.docline:only-child { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) 124px; }
+.docline:only-child > .btn.icon { display: none; }
+@media (max-width: 860px) { .docline:only-child { grid-template-columns: minmax(0, 1fr) 116px; } }
+.field .hint { text-wrap: pretty; }
+/* Dates and pickers drawn in the app's own style rather than the system's: the same chevron as everywhere else, a quiet
+   calendar mark, and the value on the left, where every other field keeps it. */
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 18px 18px; }
+.field input[type="date"], .field input[type="month"] { -webkit-appearance: none; appearance: none; text-align: left; display: flex; align-items: center; }
+.field input[type="date"]::-webkit-date-and-time-value, .field input[type="month"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.field input[type="date"]::-webkit-calendar-picker-indicator, .field input[type="month"]::-webkit-calendar-picker-indicator { opacity: 0.45; cursor: pointer; }
+.field input[type="date"]:invalid, .field input[type="date"]:placeholder-shown { color: var(--faint); }
+/* A sheet's fields pass under its title with a hairline once it scrolls, rather than being sliced by it. */
+.dialog > form > header, .dialog > header { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.dialog.scrolled > form > header, .dialog.scrolled > header { box-shadow: 0 1px 0 var(--divider); }
 
 </style>
 </head>
@@ -1752,6 +1770,9 @@ function openDialog(build) {
   // One sheet may open the next (a payout's sheet opens its void form): the new one takes the place of the old.
   if (dialog.open) dialog.close();
   dialog.replaceChildren(build(() => dialog.close()));
+  dialog.classList.remove("scrolled");
+  // Once the sheet's body scrolls under its title, the title gets a hairline under it.
+  if (!dialog.dataset.watch) { dialog.dataset.watch = "1"; dialog.addEventListener("scroll", (e) => dialog.classList.toggle("scrolled", e.target.scrollTop > 2), true); }
   signAll(dialog);
   dialog.showModal();
   // Start at the title, not the first control: no stray focus ring and no keyboard popping up on a phone.
