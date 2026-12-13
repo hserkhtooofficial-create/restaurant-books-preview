@@ -4547,9 +4547,9 @@ function salesChannel(id) {
         metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, plus ${dollars(tax)} tax` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
           { side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null })),
       // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
-      stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`],
+      stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax${total(days, "tips") ? " and tips" : ""}`],
         ["Fees", payouts.reduce((s, p) => s + fees(p), 0), "Taken from the payouts"],
-        ["Tips", total(days, "tips"), "Owed to staff, not sales"]]),
+        total(days, "tips") ? ["Tips", total(days, "tips"), "Owed to staff, not sales"] : null].filter(Boolean)),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
         c.payouts.length ? phoneClip(table({
@@ -4566,7 +4566,7 @@ function salesChannel(id) {
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
         c.days.length ? phoneClip(table({
-          caption: "Tax and tips are collected for others, so they are kept out of sales.",
+          caption: total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.",
           columns: [
             { label: "Day", wide: true, cell: (d) => {
               // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
