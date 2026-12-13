@@ -1672,6 +1672,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .fp-sub { font-size: 0.8125rem; color: var(--muted); }
 .fp-act { font-weight: 600; color: var(--accent); }
 
+/* A two-line account name splits evenly, so no lone word sits on the second line. */
+.table-wrap.sheet td:first-child { text-wrap: balance; }
+
 </style>
 </head>
 <body>
@@ -3411,8 +3414,9 @@ function reconDetail(account, id) {
       // More than one thing in the way: each is listed, as the status line can only name one.
       !done && blocked && !(r.unmatched_bank.length && r.blocked_by.length === 1)
         ? h("div", { class: "notice warn", role: "status" }, h("div", {}, h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b)))))) : null,
-      h("div", { class: "actions pageactions" },
-        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")
+      // A finished statement is for reading: its one action, reopening, waits at the foot of the page.
+      done ? null : h("div", { class: "actions pageactions" },
+        done ? null
           : [r.unmatched_bank.length ? actionButton("Match exact pairs", "primary", async () => {
                const out = await send("/api/bank/auto-match", { account });
                refresh(out.matched ? `${out.matched} bank transaction${out.matched === 1 ? " was" : "s were"} matched to the entry that records ${out.matched === 1 ? "it" : "them"}.` : "No certain pairs were found. What is left needs your decision.");
@@ -3424,7 +3428,7 @@ function reconDetail(account, id) {
           amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; })),
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
-        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} yet`, h("span", { class: "count" }, String(outItems.length)))),
+        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end)}`, h("span", { class: "count" }, String(outItems.length)))),
         h("p", { class: "card-note" }, card ? "Charges and payments the card company hadn't posted by the statement date. They explain the gap between the books and the statement."
           : "Checks and deposits the bank hadn't shown by the statement date. They explain the gap between the books and the statement."),
         // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
@@ -3443,6 +3447,7 @@ function reconDetail(account, id) {
           h("dt", { class: "sum" }, "Books, adjusted"), h("dd", { class: "num sum" }, dollars(r.adjusted_ledger_balance)),
           h("dt", {}, "Statement balance"), h("dd", { class: "num" }, dollars(r.statement_balance)),
           h("dt", { class: "sum" }, "Difference"), h("dd", { class: "num sum" + (r.difference ? " loss" : "") }, dollars(r.difference))))),
+      done && !viewOnly() ? h("div", { class: "actions pageactions" }, h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")) : null,
     ];
   });
 }
