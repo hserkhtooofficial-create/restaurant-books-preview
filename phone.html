@@ -30,7 +30,13 @@ const pass = new URLSearchParams(); if (Q.get("v")) pass.set("v", Q.get("v"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function load(hash) {
-  return new Promise((res) => { f.onload = () => { wide(); res(); }; f.src = "index.html" + (pass.toString() ? "?" + pass : "") + (hash || "#/overview"); });
+  return new Promise((res) => { f.onload = () => { phone(); wide(); res(); }; f.src = "index.html" + (pass.toString() ? "?" + pass : "") + (hash || "#/overview"); });
+}
+/** A phone's scrollbar floats over the page and takes no width; a desktop one takes about 15px, so it is hidden here. */
+function phone() {
+  const d = f.contentDocument, s = d.createElement("style");
+  s.textContent = "html{scrollbar-width:none!important;scrollbar-gutter:auto!important}html::-webkit-scrollbar{display:none}";
+  d.head.append(s);
 }
 function wide() {
   if (Q.get("font") !== "wide") return;
