@@ -897,22 +897,7 @@ tfoot td strong, tr.total td strong, tr.subtotal td strong { font-weight: 600; }
   .dialog .choices .field, .dialog .choices > * { max-width: 100%; }
 }
 /* How late: one bar split by lateness. Blue is not yet due; later money runs from light to deep red. */
-.agebar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--fill); }
-.agebar > span { min-width: 4px; }
-.agelist { list-style: none; margin: var(--s3) 0 0; padding: 0; }
-.agelist li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; min-height: 40px; }
-.agelist li + li { border-top: 1px solid var(--divider); }
-.agelist .k { color: var(--text); font-size: var(--f-table); }
-.agelist .num { font-weight: 500; color: var(--ink); }
-.agelist .num.late { color: var(--bad); }
-.agelist .num.muted { color: var(--faint); }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.age0 { background: var(--accent); }
-.age1 { background: #f2b8b2; }
-.age2 { background: #e58a80; }
-.age3 { background: #cf5a4e; }
-.age4 { background: #a8261b; }
-@media (prefers-color-scheme: dark) { .age1 { background: #6b3430; } .age2 { background: #9a4339; } .age3 { background: #c85447; } .age4 { background: #f0705f; } }
 
 /* Round 10: the date range beside the period pill may take a second line rather than be cut off. */
 @media (max-width: 860px) {
