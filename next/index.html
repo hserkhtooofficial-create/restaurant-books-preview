@@ -1636,7 +1636,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 
 /* A form's running total, kept in its footer beside the button. */
 .dialog footer .totalrow.foot { order: -1; margin-right: auto; align-self: center; gap: var(--s3); padding: 0; border: 0; }
-.dialog footer .totalrow.foot > span { font: 500 0.8125rem/1.2 var(--font); color: var(--muted); }
+.dialog footer .totalrow.foot > span:not(.num) { font: 500 0.8125rem/1.2 var(--font); color: var(--muted); }
 @media (max-width: 860px) {
   .dialog footer .totalrow.foot { order: 9; margin: 0 0 var(--s2); align-self: stretch; }
 }
