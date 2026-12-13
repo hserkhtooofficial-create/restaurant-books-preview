@@ -3326,7 +3326,8 @@ function reconDetail(account, id) {
   frame("Statement", "", false);
   screen("the reconciliation", () => api("/api/recon", { company: state.company, id }), (r) => {
     const done = r.status === "complete";
-    frame(`Statement, ${shortDate(r.statement_end)}`, `${shortAccount(r.account_title || r.account)} · ${done ? "reconciled" : "not reconciled yet"}`, false);
+    // A short title ("December statement") leaves the business chip room; the date and year are in the headline below.
+    frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)} · ${done ? "reconciled" : "not reconciled yet"}`, false);
     // A card's statement comes from the card company, not a bank, and its unpaid lines are charges and payments.
     const card = r.account_kind === "credit-card";
     const bankWord = card ? "the card company" : "the bank";
@@ -3348,14 +3349,14 @@ function reconDetail(account, id) {
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
             side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"]
-              : done || r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
+              : r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
             foot: h("div", { class: "rtl", id: "why-blocked" }, statusLine(msg[0], msg[1])) }));
       })(),
       // More than one thing in the way: each is listed, as the status line can only name one.
       !done && blocked && !(r.unmatched_bank.length && r.blocked_by.length === 1)
         ? h("div", { class: "notice warn", role: "status" }, h("div", {}, h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b)))))) : null,
       h("div", { class: "actions pageactions" },
-        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen…")
+        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")
           : [r.unmatched_bank.length ? actionButton("Match exact pairs", "primary", async () => {
                const out = await send("/api/bank/auto-match", { account });
                refresh(out.matched ? `${out.matched} bank transaction${out.matched === 1 ? " was" : "s were"} matched to the entry that records ${out.matched === 1 ? "it" : "them"}.` : "No certain pairs were found. What is left needs your decision.");
@@ -3369,8 +3370,12 @@ function reconDetail(account, id) {
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
         h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} yet`, h("span", { class: "count" }, String(outItems.length)))),
         h("p", { class: "card-note" }, "Checks that haven't cleared and deposits on their way. They explain the gap between the books and the statement."),
-        rowList(outItems.map((o) => ({ href: withEntry(o.voucher_no), lead: avatar(o.narration), title: o.narration,
-          sub: `${shortDate(o.date)} · ${o.later ? `reached ${bankWord} after the statement` : `not at ${bankWord} yet`}`, amount: flow(o.amount) })))) : null,
+        // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
+        // the statement closed says so beside its amount.
+        rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
+          return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
+            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4))].filter(Boolean).join(" · "), amount: flow(o.amount),
+            flag: o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : null }; }))) : null,
       h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
