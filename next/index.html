@@ -1844,8 +1844,8 @@ function longDate(iso) {
 function shortDate(iso, viewYear) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  // The year is left off only when it is this year and, where a page shows another year's month, that year too.
-  return `${MONTHS[m - 1].slice(0, 3)} ${d}` + (String(y) === today().slice(0, 4) && (!viewYear || String(y) === String(viewYear)) ? "" : `, ${y}`);
+  // The year is left off when it is the year in view: the year of the month a page shows, or else this year.
+  return `${MONTHS[m - 1].slice(0, 3)} ${d}` + (String(y) === String(viewYear || today().slice(0, 4)) ? "" : `, ${y}`);
 }
 function monthName(ym) {
   const [y, m] = ym.split("-").map(Number);
@@ -4697,7 +4697,7 @@ const DOC_STATUS = { open: ["info", "Open"], "part-paid": ["warn", "Part paid"],
 function docBadge(status) { if (status === "open") return null; if (status === "paid") return null; const [k, t] = DOC_STATUS[status] || ["plain", status]; return badge(k, t); }
 function daysBetween(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); }
 function dueText(d, when) {
-  if (d.status === "paid") return d.last_paid_on ? `Paid ${shortDate(d.last_paid_on)}` : "Paid";
+  if (d.status === "paid") return d.last_paid_on ? `Paid ${shortDate(d.last_paid_on, state.month.slice(0, 4))}` : "Paid";
   if (d.status === "void") return "";
   const n = daysBetween(asOf(when), d.due_on);
   return n < 0 ? `Due ${shortDate(d.due_on)}` : n === 0 ? "Due today" : `Due in ${n} day${n === 1 ? "" : "s"}`;
@@ -4811,7 +4811,7 @@ function trade(route) {
         null,
         shown.length ? byMonth(shown, (d) => d.issued_on, (rows) => table({ stack: true,
           columns: [
-            { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => who ? [d.reference, h("span", { class: "sub" }, `Issued ${shortDate(d.issued_on)}`)] : nameTag(d.party, h("span", { class: "sub" }, `${d.reference} · ${shortDate(d.issued_on)}`)), wide: true },
+            { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => who ? [d.reference, h("span", { class: "sub" }, `Issued ${shortDate(d.issued_on, state.month.slice(0, 4))}`)] : nameTag(d.party, h("span", { class: "sub" }, `${d.reference} · ${shortDate(d.issued_on, state.month.slice(0, 4))}`)), wide: true },
             { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))) },
             { label: "Total", num: true, phone: false, cell: (d) => money(d.total) },
             { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" ? "—" : money(d.owed) },
