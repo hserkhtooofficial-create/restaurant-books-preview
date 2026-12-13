@@ -1417,6 +1417,12 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .cat-row { align-items: baseline; }
 .cat-row .share { font-size: var(--f-sm); }
 .cat-track > span { background: var(--chart-1); }
+/* Year-end: the chart carries a small key (the totals are already above it); the checklist heading shares the card's edge. */
+.year .chart-sum { display: flex; gap: var(--s4); }
+.year .chart-sum > div { flex-direction: row; }
+.year .chart-sum .v { display: none; }
+.year-figs .v .c { font-size: 0.68em; letter-spacing: 0; color: var(--muted); }
+@media (max-width: 860px) { .year-sub { padding-left: var(--s4); padding-right: var(--s4); } }
 
 </style>
 </head>
@@ -4859,11 +4865,20 @@ function yearSpan(y) {
   return y.starts_on.slice(0, 4) === y.ends_on.slice(0, 4) ? `${a} to ${b}` : `${longDate(y.starts_on)} to ${b}`;
 }
 function yearFigures(y, soFar) {
-  const fig = (k, v, cls) => h("div", { class: "yf" }, h("span", { class: "k" }, k), h("span", { class: "v" + (cls ? " " + cls : "") }, money(v)));
+  const fig = (k, v, cls) => h("div", { class: "yf" }, h("span", { class: "k" }, k), h("span", { class: "v" + (cls ? " " + cls : "") }, v < 0 ? "−$" : "$", figure(v)));
   return h("div", { class: "year-figs" },
     fig(`${sellsOverCounter() ? "Sales" : "Income"}${soFar ? " so far" : ""}`, y.revenue),
     fig(soFar ? "Costs so far" : "Costs", y.expenses),
     fig(y.net_income < 0 ? (soFar ? "Loss so far" : "Loss") : (soFar ? "Profit so far" : "Profit"), y.net_income, y.net_income < 0 ? "neg" : "pos"));
+}
+/** How many months a year's chart shows: all twelve once it has ended; while it is under way, the months so far and two still to
+ *  come (six at least), so the chart is about the year so far rather than mostly empty columns. */
+function yearSlots(y) {
+  if (y.status !== "current") return 12;
+  const last = y.months.filter((m) => m.revenue || m.expenses).map((m) => m.month).sort().pop();
+  if (!last) return 12;
+  const done = (Number(last.slice(0, 4)) - Number(y.starts_on.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(y.starts_on.slice(5, 7)) + 1;
+  return Math.min(12, Math.max(6, done + 2));
 }
 function yearEnd() {
   frame("Year-end", "Results, closing and workbooks", false);
@@ -4877,7 +4892,7 @@ function yearEnd() {
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
         y.status === "ended" ? badge("warn", "Not closed yet") : h("span", { class: "hstate" }, y.status === "closed" ? "Closed" : "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
-      const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: 12 }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
+      const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: yearSlots(y) }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
         return m ? { month: ym, a: m.revenue, b: m.net_income } : { month: ym, a: null, b: null }; }), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" }) : null;
       if (y.status === "closed") {
         const c = y.closed;
