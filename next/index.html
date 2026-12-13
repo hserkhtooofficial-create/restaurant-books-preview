@@ -1413,6 +1413,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .plist > li:has(> .pa > .btn.icon.more) { padding-right: calc(var(--s4) + 32px); }
   .plist > li > .pa:has(> .btn.icon.more) { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
 }
+/* Where the money went: the figure and its share sit on the name's baseline, and the bars use the chart's main blue. */
+.cat-row { align-items: baseline; }
+.cat-row .share { font-size: var(--f-sm); }
+.cat-track > span { background: var(--chart-1); }
 
 </style>
 </head>
