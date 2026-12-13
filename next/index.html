@@ -2779,7 +2779,7 @@ function reconciliation(route) {
         h("section", { class: "card", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
             const acc = bank.accounts.find((x) => x.code === i.account) || { title: i.account };
-            return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)} · ${i.rows_read} rows read`,
+            return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)}${i.rows_read > i.rows_new ? ` · ${i.rows_read - i.rows_new} already in` : ""}`,
               amount: h("span", { class: "num" }, `${i.rows_new} new`) };
           })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new.")),
       ];
@@ -2810,7 +2810,7 @@ function reconciliation(route) {
       backTo(link(["reconciliation"]), "All accounts"),
       h("div", { class: "metrics" },
         metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance, `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, [card ? CARD_ICON : BANK_ICON, card ? "indigo" : "blue"]),
-        metric("At the bank", a.bank_balance, a.bank_through ? `Statement through ${shortDate(a.bank_through)}` : "No statements yet"),
+        metric("At the bank", a.bank_balance, a.bank_through ? `Bank lines up to ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "No statements yet"),
         metric("Difference", diff, diffNote, a.unmatched ? "warn" : null)),
       viewOnly() ? null : h("div", { class: "actions pageactions" },
         h("button", { class: "btn primary", type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"),
@@ -2909,6 +2909,7 @@ function statements(list, accounts, one) {
       columns: [
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => title(r.account) },
+        one ? { label: "Reconciled", phone: true, phoneSub: true, cell: (r) => h("span", { class: "phoneonly" }, r.status === "complete" ? "Reconciled" : "Started, not finished") } : null,
         { label: "Status", cell: (r) => r.status === "complete" ? null : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
