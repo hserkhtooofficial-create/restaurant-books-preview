@@ -1337,6 +1337,12 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .card.export .export-row:not(:has(.backup-actions)) > .btn { margin-left: calc(40px + var(--s3)); }
 }
 .plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
+@media (max-width: 860px) {
+  /* A headline and three tiles: the first tile takes the row and the other two share the next, as on pages with no headline,
+     so no tile is left alone at the bottom. */
+  .metrics > .hero ~ .metric:last-child:nth-child(even) { grid-column: auto; }
+  .metrics > .hero:first-child + .metric:nth-last-child(odd) { grid-column: 1 / -1; }
+}
 
 </style>
 </head>
@@ -1859,7 +1865,8 @@ function fitChip() {
   const chip = document.getElementById("business-chip"), name = document.getElementById("business-chip-name");
   if (!chip || !name) return;
   chip.classList.remove("compact");
-  if (name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
+  // On a phone the chip is the business's initial on every page, the same everywhere; Home carries the name as its title.
+  if (matchMedia("(max-width: 600px)").matches || name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
   // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
   const title = document.getElementById("title");
   if (title) { title.classList.remove("two"); if (title.scrollWidth > title.clientWidth + 1) title.classList.add("two"); }
@@ -2111,6 +2118,8 @@ function overviewHero(d, asOfDay, reconciled) {
 function overview() {
   const { from, to } = range();
   frame("Overview", monthName(state.month));
+  // Home is titled with the business itself, so its name is in view where a phone's chip shows only the initial.
+  if (company() && company().name) { document.getElementById("title").textContent = company().name; fitChip(); }
   screen("the overview", () => api("/api/overview", { company: state.company, from, to }), (d) => {
     const reconciledAll = d.accounts.length > 0 && d.accounts.every((a) => (a.reconciled_through || "") >= to);
     const asOfDay = d.as_of || to;
@@ -2702,8 +2711,11 @@ function reconciliation(route) {
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
-        txns.length ? [rowList(byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])),
-          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} posted in ${monthName(state.month)}`), flow(sum))]
+        // A busy account is grouped under day headings; a quiet one (a card used a few times a month) would get a heading for
+        // every row, so there each row carries its own date instead.
+        txns.length ? [rowList(txns.length >= byDay.length * 2 ? byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])
+            : byDay.flatMap((d) => d.rows.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date), l.sub].filter(Boolean).join(" · ") }; }))),
+          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} posted`), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
   });
@@ -2799,7 +2811,8 @@ function reconDetail(account, id) {
       h("div", { class: "metrics" },
         metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance,
           done ? "Matched to the books and agrees to the cent" : r.difference ? `${dollars(Math.abs(r.difference))} still to explain` : "Agrees with the books", "hero", null,
-          [done ? "M5 12l5 5L20 7" : "M12 8v4|M12 16h.01|M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0", done ? "green" : "amber"]),
+          // Green once complete, blue while it agrees and only needs completing, amber only when something is left to explain.
+          [done || !r.difference ? "M5 12l5 5L20 7" : "M12 8v4|M12 16h.01|M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0", done ? "green" : r.difference ? "amber" : "blue"]),
         metric("Not matched yet", String(r.unmatched_bank.length), r.unmatched_bank.length ? `${card ? "Card" : "Bank"} lines to match` : "Every line is matched", r.unmatched_bank.length ? "warn" : null),
         metric(`Not at ${card ? "the card" : "the bank"} yet`, String(outItems.length), outItems.length ? "Entries in the books" : "Everything has cleared")),
       done ? null : blocked ? h("div", { class: "notice warn", role: "status", id: "why-blocked" }, h("div", {}, h("strong", {}, "This statement can't be completed yet."), h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b))))))
