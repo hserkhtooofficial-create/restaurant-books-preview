@@ -23,6 +23,8 @@ iframe{display:block;flex:none;height:844px;border:0;background:#fff;box-shadow:
 const Q = new URLSearchParams(location.search);
 const W = Number(Q.get("w")) || 390, H = Number(Q.get("h")) || 844;
 const f = document.getElementById("f"), where = document.getElementById("where"), out = document.getElementById("report");
+// quiet=1 keeps the app out of the accessibility tree, so a tool can screenshot it without reading every row.
+if (Q.get("quiet")) f.setAttribute("aria-hidden", "true");
 f.style.width = W + "px"; f.style.height = H + "px";
 document.getElementById("size").textContent = `${W} x ${H}` + (Q.get("font") === "wide" ? " · wide font" : "");
 if (Q.get("company")) try { localStorage.setItem("rb.company", Q.get("company")); } catch (e) {}
