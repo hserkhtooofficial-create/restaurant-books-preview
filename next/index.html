@@ -1399,6 +1399,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric > .n { grid-area: n; }
   .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric .v { font-size: 1.125rem; }
 }
+/* A row's "more" button is a quiet round icon, not a boxed button. */
+.btn.icon.more { border: 0; background: transparent; box-shadow: none; color: var(--muted); width: 36px; height: 36px; min-height: 36px; border-radius: 999px; }
+.btn.icon.more:hover { background: var(--fill); color: var(--text); }
+.btn.icon.more svg { width: 20px; height: 20px; }
+.plist > li > .pa:has(> .btn.icon.more) { margin-right: -8px; align-self: center; }
+.card > .rows:has(> li > .row.go) + .rowfoot { padding-right: calc(var(--s5) + 16px + var(--s3)); }
+@media (max-width: 860px) { .card > .rows:has(> li > .row.go) + .rowfoot { padding-right: calc(var(--s4) + 16px + 12px); } }
 
 </style>
 </head>
@@ -1952,7 +1959,7 @@ if (typeof MutationObserver === "function") new MutationObserver(queueFit).obser
 window.addEventListener("resize", queueFit);
 /** A "⋯" button for the actions a page keeps out of the way, such as void: they open in a short list. */
 function moreButton(items, title) {
-  return h("button", { class: "btn icon", type: "button", "aria-label": "More actions", "aria-haspopup": "dialog", onclick: () => openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
+  return h("button", { class: "btn icon more", type: "button", "aria-label": "More actions", "aria-haspopup": "dialog", onclick: () => openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
     h("header", {}, h("h2", {}, title || "More actions")),
     h("ul", { class: "menu" }, items.map(([label, run, kind]) => h("li", {}, h("button", { type: "button", class: "pick" + (kind ? " " + kind : ""), onclick: () => { close(); run(); } }, h("span", { class: "grow" }, label))))),
     h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel")))) },
@@ -3878,7 +3885,7 @@ function sales(route) {
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: its sales this month on the right, and under them what it still holds.
           rowList(chs.map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
-            sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"} · ${c.days} day${c.days === 1 ? "" : "s"} of sales${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`,
+            sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
             amount: h("span", { class: "num" }, dollars(c.net_sales)),
             flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") }))),
           h("div", { class: "rowfoot" }, h("span", {}, "Sales this month"), h("span", { class: "num" }, dollars(chs.reduce((a, c) => a + c.net_sales, 0))))]
@@ -3965,7 +3972,7 @@ function connectionsCard(con) {
     k.state === "on" ? ["Bring in now", () => syncDialog(k)] : null,
     [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
   ].filter(Boolean), k.name);
-  const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `brought in through ${longDate(k.synced_through)}` : "nothing brought in yet";
+  const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `through ${shortDate(k.synced_through)}` : "nothing brought in yet";
   return h("section", { class: "card", "aria-labelledby": "h-conn" },
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
