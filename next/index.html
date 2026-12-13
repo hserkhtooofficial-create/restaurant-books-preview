@@ -3453,7 +3453,11 @@ function reports(route) {
       (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]))
         .map(([k, name]) => h("a", { href: link(["reports", kind], k === "month" ? {} : { period: k }), "aria-current": k === which ? "page" : null }, name))));
   const scope = h("p", { class: "muted small" }, "Posted entries only; drafts are never counted. Open any line to see the entries behind it.");
-  const acct = (f) => h("a", { class: "rowlink", href: link(["reports", "account", f.code], keep) }, f.title);
+  // "Checking (First Mountain Bank ••4821)" reads as the account, then its bank in a quiet line, so a name never runs to three lines.
+  const acct = (f) => {
+    const m = /^(.+?) \(([^()]+)\)$/.exec(f.title || "");
+    return [h("a", { class: "rowlink", href: link(["reports", "account", f.code], keep) }, m ? m[1] : f.title), m ? h("span", { class: "sub" }, m[2].replace(/^./, (c) => c.toUpperCase())) : null];
+  };
   const lines = (title, list, total, totalLabel) => [
     h("tr", { class: "section" }, h("td", { colspan: "2" }, title)),
     list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)))) : h("tr", {}, h("td", { colspan: "2", class: "muted" }, "Nothing in this period")),
