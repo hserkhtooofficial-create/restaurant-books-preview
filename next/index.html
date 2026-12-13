@@ -1316,15 +1316,12 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .rows .row:has(> .rv > :nth-child(2)) .rs > .rs-line { order: 6; flex: 0 0 100%; min-width: 0; font-size: var(--f-sm); color: var(--muted); line-height: 1.4; }
   .rows .row:has(> .rv > :nth-child(2)) .rs > .rs-line:first-child { order: 4; flex: 1 1 0; }
 }
-/* One look for every list (round 18): the same hairline between rows, starting at the content's edge, and a chevron on every
-   row that opens something, so amounts in neighbouring cards line up and a tappable row always says so. */
+/* One look for every list (round 18): the same hairline between rows, starting at the content's edge. Menus that lead to
+   another page keep a chevron; lists of records (invoices, entries, people) don't, as in a banking app, so a name has the
+   width the chevron took (round 20). */
 .rows > li + li:not(.rday) > .row { box-shadow: none; background-image: linear-gradient(var(--divider), var(--divider)); background-repeat: no-repeat; background-position: right top; background-size: calc(100% - var(--s4)) 1px; }
 @media (max-width: 860px) {
   .plist > li { background-image: linear-gradient(var(--divider), var(--divider)); }
-  .plist:has(> li.go) > li { padding-right: calc(var(--s4) + 28px); }
-  .plist > li.go::after { content: ""; position: absolute; right: var(--s4); top: 50%; width: 16px; height: 16px; margin-top: -8px; background: var(--disabled);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat; }
 }
 /* Round 19: words that change with the screen. A phone gets the short form so a strip fits in one row. */
 .on-phone { display: none; }
@@ -3654,7 +3651,7 @@ function addAccountDialog(accounts) {
     intro: "Entries can use it as soon as it's added. Its number and kind stay as they are; the name can change later.",
     fields: [
       field("Kind", kind),
-      field("Name", h("input", { name: "title", required: true, autocomplete: "off", maxlength: "120", placeholder: "Linen and uniforms" })),
+      field("Name", h("input", { name: "title", required: true, autocomplete: "off", maxlength: "120", placeholder: "For example: Linen and uniforms" })),
       field("Number", number, "3 to 6 digits. The next free number for this kind is filled in."),
     ],
     submitLabel: "Add account", busyLabel: "Adding…",
@@ -3700,6 +3697,7 @@ function accountSettings(r) {
     rowList([
       { title: "Name", sub: r.title, onclick: () => renameAccountDialog(r) },
       r.fixed ? { title: "In use", sub: "The books use this account on their own, so it stays in use." }
+        : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use until the balance is moved." }
         : { title: r.active ? "Set aside" : "Use again", sub: r.active ? "Hide it from the lists you pick accounts from" : "It's set aside now", onclick: () => setAsideDialog(r) },
     ]));
 }
