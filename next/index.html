@@ -1631,6 +1631,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .field input[type="file"]::file-selector-button { margin-right: var(--s3); min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm); border: 1px solid var(--accent-line, var(--line-strong)); background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .field input[type="file"]:hover { border-color: var(--accent); }
 
+/* A row with no grey line keeps its amount level with its name, not up at the top. */
+.rows .row:not(:has(.rs)) > .rv { grid-row: 1 / span 2; align-self: center; }
+
 </style>
 </head>
 <body>
@@ -1839,6 +1842,9 @@ function spanOf(from, to) {
   const [, fm, fd] = from.split("-").map(Number), [ty, tm, td] = to.split("-").map(Number);
   return fm === tm ? `${MONTHS[fm - 1].slice(0, 3)} ${fd} to ${td}, ${ty}` : `${MONTHS[fm - 1].slice(0, 3)} ${fd} to ${MONTHS[tm - 1].slice(0, 3)} ${td}, ${ty}`;
 }
+/** The ISO day next to another: dayAfter("2025-11-30") is "2025-12-01". */
+function dayAfter(iso, by = 1) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); }
+function dayBefore(iso) { return dayAfter(iso, -1); }
 function longDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -3162,7 +3168,10 @@ function reconciliation(route) {
         // One headline: the books on the left, the bank on the right, this month's money in and out under them, and what
         // keeps the two apart said in a line.
         metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance, null, "hero", null, null,
-          { side: [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"],
+          // When books and bank agree the bank's figure would only repeat the headline, so the right side shows where the
+          // month began instead: start + this month's lines = the headline.
+          { side: diff || !a.bank_through ? [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"]
+              : [dollars(a.bank_balance + (card ? sum : -sum)), `${card ? "owed on" : "on"} ${shortDate(dayBefore(from), state.month.slice(0, 4))}`],
             below: partsStrip([
               { title: card ? "Payments" : "Deposits at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
               { title: card ? "Charges" : "Withdrawals at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
@@ -3180,8 +3189,8 @@ function reconciliation(route) {
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on every account, bank or card, so the two read the same way.
-        txns.length ? [rowList(byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])),
-          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} ${card ? "card" : "bank"} line${posted.length === 1 ? "" : "s"}`), flow(sum))]
+        txns.length ? [rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)])),
+          h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
   });
@@ -3303,6 +3312,10 @@ function statements(list, accounts, one) {
       columns: [
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => title(r.account) },
+        // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
+        one ? { label: "Period", cell: (r) => { const prev = list.find((x) => x.statement_end < r.statement_end);
+          const start = prev ? dayAfter(prev.statement_end) : r.statement_end.slice(0, 8) + "01";
+          return spanOf(start, r.statement_end); } } : null,
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
