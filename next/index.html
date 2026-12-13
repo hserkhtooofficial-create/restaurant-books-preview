@@ -1432,6 +1432,11 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .acct-group .plist > li > .pt { flex: 1 1 100%; }
   .acct-group .plist > li > .pa { order: 6; }
 }
+/* Round 20: in a list of people and businesses the name keeps to one line, as in a banking app's list; the full name is on
+   the record itself. Rows stay one height, so the amounts and dates form clean columns. */
+@media (max-width: 860px) {
+  .plist > li:has(> .pt .who) > .pt, .plist > li > .pt > .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 
 </style>
 </head>
