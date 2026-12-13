@@ -3055,13 +3055,23 @@ const ACTIVITY_MANY = {
   "draft.discarded": "drafts discarded", "receipt.added": "receipts kept", "receipt.confirmed": "receipts confirmed", "money-account.added": "bank or card accounts added", "sales-channel.added": "sales channels added",
   "decision.recorded": "owner's decisions recorded", "period.reopen": "months reopened", "period.reopened": "months reopened",
 };
+/** "payouts recorded" for one: "payout recorded". Only the first plural word changes ("bank matches made" is "bank match made"). */
+function oneOf(phrase) {
+  let done = false;
+  return phrase.split(" ").map((w) => {
+    if (done || w === "sales" || w.includes("'") || !/s$/.test(w)) return w;
+    done = true;
+    return /ies$/.test(w) ? w.slice(0, -3) + "y" : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+  }).join(" ");
+}
 function activity(a) {
   const label = (action) => ACTIVITY[action] || action.replace(/[.-]/g, " ").replace(/^./, (c) => c.toUpperCase());
   const many = (action, n) => n === 1 ? label(action) : ACTIVITY_MANY[action] ? `${n} ${ACTIVITY_MANY[action]}` : `${label(action)}, ${n} times`;
   const single = label(a.action);
   if (a.count > 1) {
     const kinds = a.kinds || [{ action: a.action, count: a.count }];
-    const others = kinds.slice(1).map((k) => many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
+    // Each of the others with its count, so the line reads "Also 1 payout recorded and 2 more", never "Also payout recorded".
+    const others = kinds.slice(1).map((k) => k.count === 1 && ACTIVITY_MANY[k.action] ? `1 ${oneOf(ACTIVITY_MANY[k.action])}` : many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
     // One named change and a count keeps the line to a single line on a phone.
     const also = others.length > 2 ? `${others[0]} and ${others.length - 1} more` : others.join(" and ");
     return [many(kinds[0].action, kinds[0].count), also ? `Also ${also}` : ""];
@@ -4162,7 +4172,7 @@ function monthsCard(periods) {
     list.append(...yearRows(rest));
     more.remove();
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
-  const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the Overview.");
+  const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the home screen.");
   section.append(head, note, list, more || "");
   return [monthsHero(periods), section];
 }
