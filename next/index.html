@@ -1609,6 +1609,11 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .card.year .year-hero { border-bottom: 1px solid var(--line); }
 @media (max-width: 860px) { .card.year .year-hero .metric { padding: var(--s4); } }
 .hstrip .t-profit { background: var(--chart-3); } /* the same green-teal as Profit in the chart below it */
+/* The filled "more" button keeps the same inset from the card's right edge as the avatar has from the left. */
+@media (max-width: 860px) {
+  .plist > li:has(> .pa > .btn.icon.more) { padding-right: calc(var(--s4) + 40px + var(--s3)); }
+  .plist > li > .pa:has(> .btn.icon.more) { right: var(--s4); }
+}
 
 </style>
 </head>
@@ -2671,7 +2676,9 @@ function avatar(name) {
   const SMALL = new Set(["the", "of", "and", "for", "at", "a", "an", "inc", "llc", "co", "ltd", "corp"]);
   const all = String(name || "?").split(/[,(]/)[0].replace(/['\u2019]/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
   const big = all.filter((w) => !SMALL.has(w.toLowerCase()));
-  const words = big.length > 1 || all.length < 2 ? big : all;
+  // A number after a name ("Checking ••4821") is not an initial when the name has a word of its own.
+  const lettered = (ws) => (ws.some((w) => /\p{L}/u.test(w)) ? ws.filter((w) => /\p{L}/u.test(w)) : ws);
+  const words = lettered(big.length > 1 || all.length < 2 ? big : all);
   const first = words[0] || "?";
   const initials = (words.length > 1 ? first[0] + words[1][0] : first[0]).toUpperCase();
   let hash = 0;
@@ -4556,7 +4563,7 @@ function connectionsCard(con) {
     [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
   ].filter(Boolean), k.name);
   const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `through ${shortDate(k.synced_through)}` : "nothing brought in yet";
-  return h("section", { class: "card", "aria-labelledby": "h-conn" },
+  return [connectionsHero(con.connections), h("section", { class: "card", "aria-labelledby": "h-conn" },
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
@@ -4569,7 +4576,21 @@ function connectionsCard(con) {
       rows: con.connections, phoneAmount: (k) => actions(k),
     }) : empty("Nothing connected yet", con.sample_business
       ? "Connect a bank, card, point of sale or delivery platform. In a sample business each connection brings in made-up activity, so you can see how it works."
-      : "Connect a bank, card, point of sale or delivery platform. Each needs its own keys before it brings anything in."));
+      : "Connect a bank, card, point of sale or delivery platform. Each needs its own keys before it brings anything in."))];
+}
+/** The connections page's headline: how many are bringing activity in, the latest day brought in, and one plain status. */
+function connectionsHero(list) {
+  if (!list.length) return null;
+  const on = list.filter((k) => k.state === "on");
+  const latest = on.map((k) => k.synced_through).filter(Boolean).sort().pop();
+  const behind = on.filter((k) => k.synced_through && daysBetween(k.synced_through, today()) > 3);
+  const off = list.length - on.length;
+  const msg = off ? [false, `${off} ${off === 1 ? "is" : "are"} not bringing anything in`]
+    : behind.length ? [false, `${behind.length === 1 ? shortAccount(behind[0].target || behind[0].name) + " has" : behind.length + " have"} nothing new for a few days`]
+      : [true, list.length === 1 ? "On and up to date" : `All ${list.length} are on and up to date`];
+  return h("div", { class: "metrics" }, metric("Bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
+    side: latest ? [shortDate(latest), "latest activity"] : null,
+    foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
 
 function connectDialog(con) {
