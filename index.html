@@ -2666,8 +2666,10 @@ function metric(label, cents, note, kind, href, mark, extra = {}) {
     h("div", { class: "vrow" }, h("div", { class: "vcol" }, h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), extra.chip || null),
       // A second figure on the right of the headline row ([figure, what it is, tone]), so a headline tile is never half empty.
       extra.side ? h("div", { class: "ov-cmp" }, h("span", { class: "ov-delta" + (extra.side[2] ? " " + extra.side[2] : "") }, extra.side[0]), h("span", { class: "ov-vs" }, extra.side[1])) : null),
+    // A note that explains the headline sits right under it (noteFirst), above a strip that is about something else.
+    extra.noteFirst && note ? h("div", { class: "n" }, note) : null,
     extra.below || null,
-    note != null && note !== "" ? h("div", { class: "n" }, note) : null,
+    !extra.noteFirst && note != null && note !== "" ? h("div", { class: "n" }, note) : null,
     extra.foot || null);
 }
 /** The one tile for figures that sit together under a page's headline: the same card as every other tile, two to a row on a phone. */
@@ -4571,11 +4573,15 @@ function salesChannel(id) {
       backTo(link(["sales"]), "All channels"),
       h("div", { class: "metrics" },
         metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, plus ${dollars(tax)} tax` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
-          { side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null })),
-      // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
-      stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax${total(days, "tips") ? " and tips" : ""}`],
-        ["Fees", payouts.reduce((s, p) => s + fees(p), 0), "Taken from the payouts"],
-        total(days, "tips") ? ["Tips", total(days, "tips"), "Owed to staff, not sales"] : null].filter(Boolean)),
+          // The headline pattern of the other tabs: sales and a day's average on top, then what the payouts held (the part
+          // paid to you and the part kept as fees) in one strip, and a line saying whether every payout is in the books.
+          { noteFirst: true, side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null,
+            below: payouts.length ? partsStrip([
+              { title: "Paid to you", amount: total(payouts, "net_paid"), tone: "t-m0" },
+              { title: "Fees", amount: payouts.reduce((s, p) => s + fees(p), 0), tone: "t-out" }],
+            { keepOrder: true, label: `Payouts, with tax${total(days, "tips") ? " and tips" : ""}` }) : null,
+            foot: payouts.length ? h("div", { class: "rtl" }, ((open) => statusLine(!open,
+              open ? `${open} payout${open === 1 ? " isn't" : "s aren't"} in the books yet` : `${payouts.length === 1 ? "The payout is" : `All ${payouts.length} payouts are`} in the books`))(payouts.filter((p) => !p.voucher_no).length)) : null })),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
         c.payouts.length ? phoneClip(table({
