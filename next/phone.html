@@ -159,7 +159,7 @@ function audit(root, where) {
     for (let y = 0; ; y += Math.max(200, navTop - top - 120)) { win.scrollTo(0, Math.min(y, max)); check(); if (y >= max) break; }
     win.scrollTo(0, 0);
   } else {
-    const sc = [root, ...root.querySelectorAll("*")].find((e) => /auto|scroll/.test(win.getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
+    const sc = [root, ...root.querySelectorAll("*")].find((e) => /auto|scroll/.test(win.f.contentWindow.getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2);
     if (sc) { for (let y = 0; ; y += 250) { sc.scrollTop = y; check(); if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1) break; } sc.scrollTop = 0; } else check();
   }
   // Titles that wrap (a note, not always wrong).
@@ -223,7 +223,21 @@ async function crawl() {
 (async () => {
   const mode = Q.get("audit");
   if (mode === "crawl") return crawl();
+  // delay=ms waits before loading the app, so a tool's first look at this page is small.
+  if (Q.get("delay")) await sleep(Number(Q.get("delay")));
   await load(location.hash || "#/overview"); where.textContent = location.hash || "#/overview";
+  // tap=selector (or tap=text:Words) presses things in order, as a person would; top=N then scrolls the page or the open sheet.
+  if (Q.getAll("tap").length || Q.get("top")) {
+    await settle();
+    const d = f.contentDocument;
+    for (const t of Q.getAll("tap")) {
+      const el = t.startsWith("text:") ? [...d.querySelectorAll("a,button,summary,[role=button],[role=tab],li")].reverse().find((e) => e.offsetParent !== null && e.textContent.trim().startsWith(t.slice(5))) : d.querySelector(t);
+      if (!el) { say(`TAP not found: ${t}`); break; }
+      el.click(); await settle();
+    }
+    const top = Number(Q.get("top")) || 0;
+    if (top) { const dlg = d.querySelector("dialog[open]"); const sc = dlg && [dlg, ...dlg.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(f.contentWindow.getComputedStyle(e).overflowY)); (sc || f.contentWindow).scrollTo(0, top); }
+  }
   addEventListener("hashchange", async () => { f.contentWindow.location.hash = location.hash.slice(1); where.textContent = location.hash; if (mode === "page") { await settle(); out.textContent = ""; const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); } });
   if (Q.get("debug")) { await settle(); for (const el of f.contentDocument.querySelectorAll(Q.get("debug"))) { const cs = f.contentWindow.getComputedStyle(el); say(`DEBUG ${label(el)} display=${cs.display} clamp=${cs.webkitLineClamp}/${cs.getPropertyValue("-webkit-line-clamp")}/${cs.getPropertyValue("line-clamp")} overflow=${cs.overflow} h=${el.clientHeight}/${el.scrollHeight}`); } }
   if (mode === "page") { await settle(); const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); out.dataset.done = "1"; }
