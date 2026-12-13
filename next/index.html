@@ -2094,7 +2094,7 @@ function openBusinessSwitcher() {
       h("header", {}, h("h2", {}, "Businesses"), h("p", { class: "muted small" }, "Each business keeps its own books.")),
       h("ul", { class: "menu", role: "list" }, state.companies.map((c) => h("li", {},
         h("button", { type: "button", class: "pick", "aria-current": c.id === state.company ? "true" : null, onclick: () => pick(c.id) },
-          h("span", { class: "initial", "aria-hidden": "true" }, (c.name.trim()[0] || "?").toUpperCase()), h("span", { class: "grow" }, c.name),
+          h("span", { class: "initial", "aria-hidden": "true" }, initials(c.name)), h("span", { class: "grow" }, c.name),
           c.id === state.company ? icon("M5 12l5 5 9-10") : null))),
         h("li", {}, h("button", { type: "button", class: "pick add", onclick: () => { close(); addBusinessDialog(); } }, icon("M12 5v14|M5 12h14"), h("span", { class: "grow" }, "Add a business")))));
   });
@@ -2189,8 +2189,8 @@ function frame(title, context, showPeriod) {
   document.getElementById("context").textContent = said.join(" · ");
   document.getElementById("business-name").textContent = c ? c.name : "None";
   document.getElementById("business-chip-name").textContent = c ? c.name : "None";
-  document.getElementById("business").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
-  document.getElementById("business-chip").dataset.initial = c ? (c.name.trim()[0] || "").toUpperCase() : "";
+  document.getElementById("business").dataset.initial = c ? initials(c.name) : "";
+  document.getElementById("business-chip").dataset.initial = c ? initials(c.name) : "";
   document.getElementById("business-chip").setAttribute("aria-label", `Business: ${c ? c.name : "None"}`);
   fitChip();
   requestAnimationFrame(fitChip);
@@ -2736,6 +2736,12 @@ function figure(cents) {
 }
 /** Initials on a cool tint, the same tint every time for the same name. */
 function avatar(name) {
+  let hash = 0;
+  for (const ch of String(name || "")) hash = (hash * 31 + ch.codePointAt(0)) % 9973;
+  return h("span", { class: `avatar a${hash % 6}`, "aria-hidden": "true" }, initials(name));
+}
+/** Two letters for a name, the same ones everywhere it is shown. */
+function initials(name) {
   // The name before any comma or bracket, without small words: "Mercy Hill Hospital, Night Shift" is MH.
   const SMALL = new Set(["the", "of", "and", "for", "at", "a", "an", "inc", "llc", "co", "ltd", "corp"]);
   const all = String(name || "?").split(/[,(]/)[0].replace(/['\u2019]/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
@@ -2744,10 +2750,7 @@ function avatar(name) {
   const lettered = (ws) => (ws.some((w) => /\p{L}/u.test(w)) ? ws.filter((w) => /\p{L}/u.test(w)) : ws);
   const words = lettered(big.length > 1 || all.length < 2 ? big : all);
   const first = words[0] || "?";
-  const initials = (words.length > 1 ? first[0] + words[1][0] : first[0]).toUpperCase();
-  let hash = 0;
-  for (const ch of String(name || "")) hash = (hash * 31 + ch.codePointAt(0)) % 9973;
-  return h("span", { class: `avatar a${hash % 6}`, "aria-hidden": "true" }, initials);
+  return (words.length > 1 ? first[0] + words[1][0] : first[0]).toUpperCase();
 }
 function nameTag(name, sub) { return h("span", { class: "who" }, avatar(name), h("span", {}, name, sub || null)); }
 
