@@ -1423,6 +1423,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .year .chart-sum .v { display: none; }
 .year-figs .v .c { font-size: 0.68em; letter-spacing: 0; color: var(--muted); }
 @media (max-width: 860px) { .year-sub { padding-left: var(--s4); padding-right: var(--s4); } }
+.plot .cols.few > .col .ml { visibility: visible; }
 
 </style>
 </head>
@@ -2305,7 +2306,7 @@ function plot(axis, months, column) {
     h("div", { class: "yaxis", "aria-hidden": "true" }, axis.ticks.map((t) => h("span", { style: `top:${axis.at(t)}%` }, axisLabel(t)))),
     h("div", { class: "area" },
       axis.ticks.map((t) => h("span", { class: "gl" + (t === 0 ? " zero" : ""), style: `top:${axis.at(t)}%` })),
-      h("div", { class: "cols" }, months.map((ym, i) => {
+      h("div", { class: "cols" + (months.length <= 7 ? " few" : ""), style: months.length === 12 ? null : `grid-template-columns: repeat(${months.length}, minmax(0, 1fr))` }, months.map((ym, i) => {
         const m = Number(ym.slice(5, 7));
         const { label, body, later } = column(ym, i);
         return h("button", { type: "button", class: "col" + (ym === state.month ? " now" : "") + (later ? " later" : ""), disabled: later || !(ym >= first && ym <= last), "aria-label": label, title: label, onclick: () => setMonth(ym) },
