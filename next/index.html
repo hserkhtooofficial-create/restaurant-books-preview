@@ -1331,7 +1331,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 600px) {
   .on-phone { display: inline; }
   .on-wide { display: none; }
-  .report-bar .utabs { gap: var(--s4); }
+  .report-bar .utabs { gap: var(--s3); justify-content: space-between; }
+  .report-bar .utabs::after { content: none; }
   .card.export .export-row { flex-wrap: wrap; align-items: flex-start; row-gap: var(--s3); }
   .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 0; }
   .card.export .export-row:not(:has(.backup-actions)) > .btn { margin-left: calc(40px + var(--s3)); }
@@ -1342,6 +1343,29 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
      so no tile is left alone at the bottom. */
   .metrics > .hero ~ .metric:last-child:nth-child(even) { grid-column: auto; }
   .metrics > .hero:first-child + .metric:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+/* A report's lines: a name that takes two lines keeps its amount on its first line, as in every other list. */
+.table-wrap.sheet td { vertical-align: baseline; }
+@media (max-width: 860px) {
+  /* Trial balance on a phone: the account's name and its balance on the first line, its number and "Debit" or "Credit" on
+     the second, like every other list, so a long name has the whole row up to the amount. */
+  .tb > .tbr { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 12px; row-gap: 2px; padding-top: 12px; padding-bottom: 12px; }
+  .tb > .tbr > .tbn, .tb > .tbr > .num { display: contents; }
+  .tb > .tbr::before { content: ""; order: 3; flex: 0 0 100%; height: 0; }
+  .tb > .tbr .tbt { order: 1; flex: 1 1 0; min-width: 0; }
+  .tb > .tbr .tbv { order: 2; flex: none; margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); font-size: var(--f-base); }
+  .tb > .tbr .tbc { order: 4; flex: 1 1 0; }
+  .tb > .tbr .tbk { order: 5; flex: none; display: inline; font-size: var(--f-xs); }
+  /* The totals: one line each, "Total debits" and "Total credits", their figures on the amounts' edge. */
+  .tb > .tbf { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; padding-bottom: 14px; }
+  .tb > .tbf > :first-child { display: none; }
+  .tb > .tbf > .num { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .tb > .tbf .tbk { display: inline; font-size: var(--f-base); font-weight: 600; color: var(--ink); }
+  .tb > .tbf .tbv { font-size: var(--f-base); }
+}
+@media (max-width: 600px) {
+  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 calc(100% - 40px - var(--s3)); }
+  .card.export .export-row .btn .on-phone { display: inline; }
 }
 
 </style>
@@ -3034,7 +3058,7 @@ function exportCard() {
     h("div", { class: "export-row" },
       h("span", { class: "export-icon", "aria-hidden": "true" }, icon("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z|M14 3v5h5|M9 13l2.5 3.5L14 13|M9 17.5l5-4.5")),
       h("div", { class: "grow" }, h("h2", {}, "The year in Excel"), h("p", { class: "muted small" }, "Every report, every ledger line and the bank checks in one workbook, ready for your accountant.")),
-      h("button", { class: "btn", type: "button", onclick: () => exportDialog() }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Export", h("span", { class: "on-phone" }, " to Excel"))));
+      h("button", { class: "btn", type: "button", onclick: () => exportDialog() }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), h("span", { class: "on-wide" }, "Export"), h("span", { class: "on-phone" }, "Export to Excel"))));
 }
 function exportDialog(chosen) {
   openDialog((close) => {
@@ -3171,8 +3195,8 @@ function reports(route) {
         h("div", { class: "tbh", role: "row" }, h("span", { role: "columnheader" }, "Account"), h("span", { role: "columnheader", class: "num" }, "Debit"), h("span", { role: "columnheader", class: "num" }, "Credit")),
         r.rows.map((x) => h("a", { class: "tbr", role: "row", href: link(["reports", "account", x.code], keep) },
           h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, x.title), h("span", { class: "tbc" }, x.code)),
-          h("span", { role: "cell", class: "num" }, x.debit ? [dollars(x.debit), h("span", { class: "tbk", "aria-hidden": "true" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [dollars(x.credit), h("span", { class: "tbk", "aria-hidden": "true" }, "Credit")] : ""))),
-        h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, dollars(r.debits), h("span", { class: "tbk", "aria-hidden": "true" }, "Debits")), h("span", { role: "cell", class: "num" }, dollars(r.credits), h("span", { class: "tbk", "aria-hidden": "true" }, "Credits"))))
+          h("span", { role: "cell", class: "num" }, x.debit ? [h("span", { class: "tbv" }, dollars(x.debit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [h("span", { class: "tbv" }, dollars(x.credit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Credit")] : ""))),
+        h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.debits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total debits")), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.credits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total credits"))))
       : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), exportCard()]);
   }
 }
