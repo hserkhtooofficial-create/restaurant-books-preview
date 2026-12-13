@@ -1543,9 +1543,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hs-key.rows li { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; min-height: 30px; }
 .hs-key.rows li + li { border-top: 1px solid var(--divider); }
 .hs-key.rows .hv { grid-column: auto; min-width: 5.5em; text-align: right; }
-.hs-key.rows .hp { color: var(--hero-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.hs-key.rows .hp { color: var(--hero-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; }
 .metric.hero.ov .hstrip.mix + .ov-stats { margin-top: var(--s3); }
 .hs-key.rows li { font-size: 0.8125rem; color: var(--hero-text); }
+.hstrip .t-out { background: #98a2b3; }
+@media (prefers-color-scheme: dark) { .hstrip .t-out { background: #667085; } }
+/* A note under a hero's strip keeps the same gap the strip keeps from the figures. */
+.metric.hero .hstrip + .n{margin-top:var(--s3)}
 
 </style>
 </head>
@@ -2348,29 +2352,39 @@ function overviewHero(d, asOfDay, reconciled) {
         h("div", { class: "ov-label" }, `${word}, ${span}`),
         h("div", { class: "ov-fig" }, d.revenue < 0 ? "−$" : "$", figure(d.revenue))),
       cmp),
-    mixStrip(d.sales_by || [], d.revenue, word),
+    d.revenue > 0 ? partsStrip(d.sales_by || [], { rows: true, label: `${word} by kind` }) : null,
     h("div", { class: "ov-stats" },
       stat("Costs", d.expenses, pCosts != null && has ? `${pspan}: ${was(pCosts)}` : null),
       stat(netLabel, net, pNet != null && has ? `${pspan}: ${was(pNet)}` : null, !asOfDay && net < 0 ? "neg" : null)),
     reconciled ? h("span", { class: "ov-tag" }, "Reconciled") : null);
 }
-/** What the headline's sales are made of: one slim bar split by sales account, biggest first, with a line for each part.
- *  Three parts at most; anything past the second biggest folds into "Other" when there are more than three. */
-function mixStrip(lines, total, word) {
-  const parts = lines.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount);
-  if (parts.length < 2 || !(total > 0)) return null;
+/** What a headline figure is made of: one slim bar split into parts, with a key under it. Parts come biggest first unless
+ *  `o.keepOrder`; past three, everything after the second biggest folds into "Other". `o.rows` gives each part a line with
+ *  its share and amount (for long names); otherwise the key is two short columns, name over amount, like the aging strip.
+ *  `o.amounts === false` leaves amounts out of the key, for parts whose amounts already show elsewhere on the page. */
+function partsStrip(items, o = {}) {
+  let parts = items.filter((l) => l.amount > 0);
+  if (!o.keepOrder) parts = parts.slice().sort((a, b) => b.amount - a.amount);
+  if (parts.length < 2) return null;
   const shown = parts.length > 3 ? [...parts.slice(0, 2), { title: "Other", amount: parts.slice(2).reduce((n, l) => n + l.amount, 0) }] : parts;
   const sum = shown.reduce((n, l) => n + l.amount, 0);
   // Whole percents that add up to 100: round down, then give the leftover points to the largest remainders.
   const raw = shown.map((l) => (l.amount * 100) / sum), whole = raw.map(Math.floor);
   raw.map((r, i) => [r - whole[i], i]).sort((x, y) => y[0] - x[0]).slice(0, 100 - whole.reduce((n, w) => n + w, 0)).forEach(([, i]) => { whole[i] += 1; });
-  const pct = (i) => (whole[i] ? `${whole[i]}%` : "<1%");
+  // A part too small for a whole percent reads "<1%", so the one beside it can't read 100%.
+  const pct = (i) => (!whole[i] ? "<1%" : whole[i] === 100 && shown.length > 1 ? ">99%" : `${whole[i]}%`);
+  const tone = (l, i) => l.tone || "t-m" + i;
+  const withAmounts = o.amounts !== false;
   return h("div", { class: "hstrip mix" },
-    h("div", { class: "hs-bar", role: "img", "aria-label": `${word} by kind: ` + shown.map((l) => `${l.title} ${dollars(l.amount)}`).join(", ") },
-      shown.map((l, i) => h("span", { class: "t-m" + i, style: `flex-grow:${l.amount}` }))),
-    h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
-      h("span", { class: "dot t-m" + i, "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-      h("span", { class: "hp" }, pct(i)), h("span", { class: "hv" }, dollars(l.amount))))));
+    h("div", { class: "hs-bar", role: "img", "aria-label": `${o.label || "Split"}: ` + shown.map((l, i) => `${l.title} ${withAmounts ? dollars(l.amount) : pct(i)}`).join(", ") },
+      shown.map((l, i) => h("span", { class: tone(l, i), style: `flex-grow:${l.amount}` }))),
+    o.rows
+      ? h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
+        h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
+        h("span", { class: "hp" }, pct(i)), withAmounts ? h("span", { class: "hv" }, dollars(l.amount)) : null)))
+      : h("ul", { class: "hs-key" }, shown.map((l, i) => h("li", {},
+        h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
+        h("span", { class: "hv" }, withAmounts ? dollars(l.amount) : pct(i))))));
 }
 function overview() {
   const { from, to } = range();
@@ -3035,9 +3049,15 @@ function reconciliation(route) {
     return [
       backTo(link(["reconciliation"]), "All accounts"),
       h("div", { class: "metrics" },
-        metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance, `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, [card ? CARD_ICON : BANK_ICON, card ? "indigo" : "blue"]),
-        metric("At the bank", a.bank_balance, a.bank_through ? `Bank lines up to ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "No statements yet"),
-        metric("Difference", diff, diffNote, a.unmatched ? "warn" : null)),
+        // One headline: the books on the left, the bank on the right, this month's money in and out under them, and what
+        // keeps the two apart said in a line.
+        metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance,
+          diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote, "hero", null, null,
+          { side: [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"],
+            below: partsStrip([
+              { title: card ? "Payments" : "Money in", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
+              { title: card ? "Charges" : "Money out", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
+            { keepOrder: true, label: `${monthName(state.month)} at the bank` }) })),
       viewOnly() ? null : h("div", { class: "actions pageactions" },
         h("button", { class: "btn primary", type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"),
         h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
@@ -4253,7 +4273,11 @@ function sales(route) {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
     return [
       chs.length ? h("div", { class: "metrics" },
-        metric("Sales through channels", sum("net_sales"), `${chs.length} channel${chs.length === 1 ? "" : "s"}, after discounts and refunds`, "hero")) : null,
+        // Sales on the left, the share kept in fees on the right, and each channel's share under them. The channels' own
+        // amounts are in their list below, so the key gives shares only.
+        metric("Sales through channels", sum("net_sales"), chs.length < 2 ? "After discounts and refunds" : null, "hero", null, null,
+          { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
+            below: partsStrip(chs.map((c, k) => ({ title: c.title, amount: c.net_sales, tone: `s${k % 4}` })), { amounts: false, label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
@@ -4266,8 +4290,7 @@ function sales(route) {
           rowList(chs.map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
             amount: h("span", { class: "num" }, dollars(c.net_sales)),
-            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") }))),
-          h("div", { class: "rowfoot" }, h("span", {}, "Sales this month"), h("span", { class: "num" }, dollars(chs.reduce((a, c) => a + c.net_sales, 0))))]
+            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       connectionsCard(con),
     ];
@@ -4316,7 +4339,8 @@ function salesChannel(id) {
     return [
       backTo(link(["sales"]), "All channels"),
       h("div", { class: "metrics" },
-        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), `${days.length} day${days.length === 1 ? "" : "s"} in ${monthName(state.month)}, after discounts and refunds`, "hero")),
+        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, with ${dollars(tax)} tax collected on top` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
+          { side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null })),
       // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
       stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`],
         ["Fees", payouts.reduce((s, p) => s + fees(p), 0), "Taken from the payouts"],
@@ -4332,7 +4356,7 @@ function salesChannel(id) {
             { label: "Paid to you", num: true, primary: true, cell: (p) => amount(p.net_paid) },
           ],
           rows: c.payouts,
-          foot: h("tr", {}, h("td", {}, `Paid out in ${monthName(state.month)}`), h("td", { class: "num" }, money(payouts.reduce((s, p) => s + fees(p), 0))), h("td", {}), h("td", { class: "num" }, money(total(payouts, "net_paid")))),
+          // No total row: the tiles above already give the month's payouts and fees.
         }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
@@ -4353,7 +4377,6 @@ function salesChannel(id) {
             { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
           ],
           rows: c.days,
-          foot: h("tr", {}, h("td", {}, `Total for ${monthName(state.month)}`), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))), h("td", { class: "num" }, money(total(days, "tips"))), h("td", {}), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))),
         }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in.")),
     ];
   });
@@ -4810,12 +4833,15 @@ function payroll(route) {
     const gross = p.period.wages + p.period.tips;
     const out = p.outstanding;
     const summary = h("div", { class: "metrics" },
-      metric("Net pay", p.period.net_pay, paydays.length ? `${p.period.checks} check${p.period.checks === 1 ? "" : "s"}, paid ${paydays.map(shortDate).join(" and ")}`
+      // Gross pay on the left, the checks on the right, and under them where the gross went: to staff, or withheld for taxes.
+      metric("Gross pay", gross, paydays.length ? null
         : p.next_payday && p.next_payday > asOf(to) ? `No payday ${p.next_payday <= to ? "yet " : ""}this month. The next is ${longDate(p.next_payday)}`
-        : (lastPaid ? `No payday this month. Last paid ${longDate(lastPaid)}` : "No checks written yet"), "hero"),
+        : (lastPaid ? `No payday this month. Last paid ${longDate(lastPaid)}` : "No checks written yet"), "hero", null, null,
+        { side: paydays.length ? [`${p.period.checks} check${p.period.checks === 1 ? "" : "s"}`, `paid ${paydays.map(shortDate).join(", ")}`] : null,
+          below: partsStrip([{ title: "Net pay to staff", amount: p.period.net_pay }, { title: "Taxes withheld", amount: p.period.withheld },
+            { title: "Other deductions", amount: gross - p.period.net_pay - p.period.withheld }], { keepOrder: true, rows: true, label: "Where gross pay went" }) }),
       null);
     const figures = stats([
-      ["Gross pay", gross, p.period.tips ? `${dollars(p.period.wages)} wages, ${dollars(p.period.tips)} tips` : "Before withholding"],
       ["Not cleared", out.total, out.count ? `${out.count} check${out.count === 1 ? "" : "s"}` : "All cleared"],
       ["Taxes owed", p.taxes_owed, p.last_tax_payment ? `Last paid ${shortDate(p.last_tax_payment.date)}` : "Withheld and owed"]]);
     if (people) return [toolbar, ...peopleCard(p)];
@@ -4867,7 +4893,8 @@ function checksCard(p, from, to) {
         { label: "Status", cell: checkStatus },
       ],
       rows,
-      foot: footRows.length ? h("tr", {}, h("td", {}, footLabel), h("td", { class: "num" }, money(total((k) => k.wages + k.tips))),
+      // This month's totals are the page's headline, so the list adds a total only when it shows an earlier payday.
+      foot: footRows.length && !own.length ? h("tr", {}, h("td", {}, footLabel), h("td", { class: "num" }, money(total((k) => k.wages + k.tips))),
         h("td", { class: "num" }, money(total((k) => k.federal_tax + k.state_tax + k.social_security + k.medicare + (k.family_leave || 0)))), h("td", { class: "num" }, money(total((k) => k.net_pay))), h("td", {})) : null,
     }) : empty("No paychecks yet", "Checks you write show here, and stay listed until the bank has paid them."));
 }
@@ -4935,7 +4962,7 @@ function taxesCard(p) {
       h("dt", {}, "Owed to tax offices"), h("dd", { class: "num" }, h("strong", {}, money(p.taxes_owed))),
       p.last_tax_payment ? [h("dt", {}, "Last payment"), h("dd", { class: "num" }, `${dollars(p.last_tax_payment.amount)} on ${shortDate(p.last_tax_payment.date)}`)] : null)),
     h("h3", { class: "subhead" }, `On checks written in ${head}`),
-    h("p", { class: "card-note" }, `${dollars(p.period.withheld)} withheld from pay and ${dollars(p.period.employer_taxes)} the business's own share, ${dollars(total)} in all.`),
+    h("p", { class: "card-note" }, `${dollars(total)} in all, of which ${dollars(p.period.employer_taxes)} is the business's own share.`),
     total ? rowList(rows.map((x) => ({ title: x.title, sub: x.sub, amount: h("span", { class: "num" }, dollars(x.cents)) })))
       : h("p", { class: "pad muted small" }, `No checks written in ${head}.`),
     h("p", { class: "pad muted small" }, "Social Security is 6.2% and Medicare 1.45% of pay, taken from the check and matched by the business. Social Security and the family leave premium stop once someone's pay for the year passes ", wholeDollars(r.social_security_wage_base), "."),
@@ -5196,10 +5223,10 @@ function payrollElsewhere(p, from, to) {
   });
   return [
     h("div", { class: "metrics" },
-      metric("Paid out", t.paid, t.runs ? `${t.runs} payroll run${t.runs === 1 ? "" : "s"} this month` : none, "hero"),
-      metric("Wages", t.wages, "As booked from each run"),
-      t.tips ? metric("Card tips paid out", t.tips, "Passed on to staff with their pay") : null,
-      metric("Payroll taxes", t.employer_taxes, "The business's share")),
+      // What payroll cost the business on the left, the runs on the right, and its parts under them.
+      metric("Payroll cost", t.wages + t.tips + t.employer_taxes, t.runs ? null : none, "hero", null, null,
+        { side: t.runs ? [dollars(t.paid), `paid out in ${t.runs} run${t.runs === 1 ? "" : "s"}`] : null,
+          below: partsStrip([{ title: "Wages", amount: t.wages }, { title: "Card tips", amount: t.tips }, { title: "Payroll taxes", amount: t.employer_taxes }], { keepOrder: true, rows: true, label: "Payroll cost" }) })),
     e.runs.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Payroll runs"), h("span", { class: "muted small" }, "Booked from your payroll service")),
       runsTable(e.runs))
@@ -5359,7 +5386,10 @@ function expenses() {
     const t = e.totals, w = e.waiting;
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const summary = h("div", { class: "metrics" },
-      metric("Paid without a bill", t.amount, t.count ? `${plural(t.count, "purchase")} paid straight from your accounts` : "Nothing paid straight from your accounts this month", "hero"),
+      // The total on the left, how many purchases on the right, and which account each was paid from under them.
+      metric("Paid without a bill", t.amount, t.count ? null : "Nothing paid straight from your accounts this month", "hero", null, null,
+        { side: t.count ? [String(t.count), `purchase${t.count === 1 ? "" : "s"}`] : null,
+          below: partsStrip(Object.values(e.rows.reduce((m, r) => { const k = paidFrom(r.paid_from) || "Other"; (m[k] = m[k] || { title: k, amount: 0 }).amount += r.amount; return m; }, {})), { rows: true, label: "Paid from" }) }),
       null);
     const counts = stats([
       ["Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Read from photos" : "All checked"],
@@ -5374,7 +5404,7 @@ function expenses() {
     ];
     const waitingCard = waiting.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
-      h("p", { class: "card-note" }, [w.to_confirm ? `${plural(w.to_confirm, "receipt")} to confirm` : "", w.missing ? `${plural(w.missing, "receipt")} to find` : ""].filter(Boolean).join(" and ") + " from the last 12 months"),
+      h("p", { class: "card-note" }, "From the last 12 months, newest first"),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, `${monthName(state.month)}, by cost account`)),
@@ -5389,7 +5419,7 @@ function expenses() {
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
         viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New")),
       t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
-      e.rows.length ? (rest.length ? shortTable({ columns, rows: rest, foot: h("tr", {}, h("td", {}, `Month's total, all ${plural(t.count, "purchase")}`), h("td", {}), h("td", { class: "num" }, money(t.amount)), h("td", {})) }, 12, "purchase") : null)
+      e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
     return [summary, counts, waitingCard, categories, list];
   });
