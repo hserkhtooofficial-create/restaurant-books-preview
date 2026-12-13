@@ -1437,6 +1437,16 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 860px) {
   .plist > li:has(> .pt .who) > .pt, .plist > li > .pt > .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* Round 20: the same rule for the other kind of list. On a phone a row that shows a figure is a record and is tapped as a
+   whole, so it drops the chevron and its figure lines up with the records in the next card and with the total under it.
+   Rows without a figure (settings, "This account") are menus and keep theirs. */
+@media (max-width: 860px) {
+  .rows .row.go:has(> .rv > *) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rows .row.nolead.go:has(> .rv > *) { grid-template-columns: minmax(0, 1fr) auto; }
+  .rows .row:has(> .rv > *) > .rc { display: none; }
+  .rows .row.go:has(> .rv > :nth-child(2)) { padding-right: var(--s4); }
+  .rows:has(.row.go) + .rowfoot, .card > .rows:has(> li > .row.go) + .rowfoot { padding-right: var(--s4); }
+}
 
 </style>
 </head>
@@ -3702,7 +3712,7 @@ function accountSettings(r) {
     rowList([
       { title: "Name", sub: r.title, onclick: () => renameAccountDialog(r) },
       r.fixed ? { title: "In use", sub: "The books use this account on their own, so it stays in use." }
-        : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use until the balance is moved." }
+        : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use." }
         : { title: r.active ? "Set aside" : "Use again", sub: r.active ? "Hide it from the lists you pick accounts from" : "It's set aside now", onclick: () => setAsideDialog(r) },
     ]));
 }
