@@ -4963,7 +4963,7 @@ function taxesCard(p) {
       h("dt", {}, "Owed to tax offices"), h("dd", { class: "num" }, h("strong", {}, money(p.taxes_owed))),
       p.last_tax_payment ? [h("dt", {}, "Last payment"), h("dd", { class: "num" }, `${dollars(p.last_tax_payment.amount)} on ${shortDate(p.last_tax_payment.date)}`)] : null)),
     h("h3", { class: "subhead" }, `On checks written in ${head}`),
-    h("p", { class: "card-note" }, `${dollars(p.period.withheld)} withheld from pay and ${dollars(p.period.employer_taxes)} the business's own share, ${dollars(total)} in all.`),
+    h("p", { class: "card-note" }, `${dollars(total)} in all, of which ${dollars(p.period.employer_taxes)} is the business's own share.`),
     total ? rowList(rows.map((x) => ({ title: x.title, sub: x.sub, amount: h("span", { class: "num" }, dollars(x.cents)) })))
       : h("p", { class: "pad muted small" }, `No checks written in ${head}.`),
     h("p", { class: "pad muted small" }, "Social Security is 6.2% and Medicare 1.45% of pay, taken from the check and matched by the business. Social Security and the family leave premium stop once someone's pay for the year passes ", wholeDollars(r.social_security_wage_base), "."),
