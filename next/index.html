@@ -1357,7 +1357,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .tb > .tbr .tbc { order: 4; flex: 1 1 0; }
   .tb > .tbr .tbk { order: 5; flex: none; display: inline; font-size: var(--f-xs); }
   /* The totals: one line each, "Total debits" and "Total credits", their figures on the amounts' edge. */
-  .tb > .tbf { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; padding-bottom: 14px; }
+  .tb > .tbf { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding-top: 14px; padding-bottom: 14px; }
   .tb > .tbf > :first-child { display: none; }
   .tb > .tbf > .num { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: baseline; gap: 12px; }
   .tb > .tbf .tbk { display: inline; font-size: var(--f-base); font-weight: 600; color: var(--ink); }
@@ -2769,8 +2769,18 @@ function bankPayee(t) {
     if (parts.length > 1) { what = parts.slice(0, -1).join(", "); name = parts[parts.length - 1]; } else name = parts[0] || "";
   }
   if (!name) name = isCheck ? `Check ${t.check_no}` : payee(t.description);
+  name = merchant(name);
   if (isCheck && name !== `Check ${t.check_no}`) what = what ? `${what}, check ${t.check_no}` : `Check ${t.check_no}`;
   return { name, what, isCheck };
+}
+/** A card's spelling of a shop loses its store number and town, as the expenses list does: "Front Range Grocers #112 Aurora Co"
+ *  reads "Front Range Grocers", "Peakline Wireless Denver Co" reads "Peakline Wireless". */
+const TOWNS = ["Denver", "Aurora", "Lakewood", "Englewood", "Littleton", "Arvada", "Boulder", "Golden", "Westminster", "Thornton", "Centennial", "Wheat Ridge", "Commerce City"];
+function merchant(name) {
+  let n = String(name || "").trim();
+  const town = / Co$/i.test(n) && TOWNS.find((t) => n.slice(0, -3).toLowerCase().endsWith(" " + t.toLowerCase()));
+  if (town) n = n.slice(0, -3 - town.length - 1);
+  return n.replace(/ #\d+$/, "") || String(name || "");
 }
 function payee(desc) {
   const KNOWN = { DOORDASH: "DoorDash", "UBER EATS": "Uber Eats", GRUBHUB: "Grubhub", IRS: "IRS", "CO DEPT REVENUE": "Colorado Dept. of Revenue" };
