@@ -1389,6 +1389,16 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   /* Tiles that follow a headline sit as close to it as to each other. */
   main > :is(.metric.hero, .metrics:has(> .hero:only-child)) + :is(.stats, .metrics) { margin-top: calc(10px - var(--s4)); }
 }
+@media (max-width: 600px) {
+  /* Three figures under a headline read as one summary card on a phone, not a wide tile and two small ones. */
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) { display: flex; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k v" "n v"; align-items: center; column-gap: var(--s3); row-gap: 2px; border: 0; border-radius: 0; box-shadow: none; min-height: 0; padding: 14px var(--s4); background: transparent; }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric + .metric { box-shadow: inset 0 1px 0 var(--divider); }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric > .k { grid-area: k; font-size: var(--f-base); color: var(--ink); font-weight: 500; }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric > .vrow { grid-area: v; justify-self: end; }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric > .n { grid-area: n; }
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric .v { font-size: 1.125rem; }
+}
 
 </style>
 </head>
