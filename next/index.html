@@ -2518,7 +2518,7 @@ function partsStrip(items, o = {}) {
     o.rows
       ? h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
         h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-        h("span", { class: "hp" }, pct(i)), withAmounts ? h("span", { class: "hv" }, dollars(l.amount)) : null)),
+        h("span", { class: "hp" }, o.pct === false ? null : pct(i)), withAmounts ? h("span", { class: "hv" }, dollars(l.amount)) : null)),
         // What comes off the parts (discounts, refunds) as its own line, so the lines add up to the headline above them.
         less && withAmounts ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
           h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null)
@@ -3826,7 +3826,7 @@ function salesTax(r, tabs, keep) {
         { title: `Owed on ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
         { title: `Collected since ${shortDate(r.from)}`, amount: r.collected, tone: "t-m0" },
         { title: "Paid", amount: -r.paid },
-      ], { keepOrder: true, rows: true, less: "Paid to the tax office", label: "Sales tax owed" }),
+      ], { keepOrder: true, rows: true, pct: false, less: "Paid to the tax office", label: "Sales tax owed" }),
       foot: r.owed_at_end > 0 ? null : h("div", { class: "rtl" }, statusLine(true, "Nothing left to pay")) })),
     h("section", { class: "card" },
       h("header", {}, h("h2", {}, "By account"), payButton),
@@ -3847,7 +3847,8 @@ function salesTax(r, tabs, keep) {
       h("header", {}, h("h2", {}, "Sales by tax area"), h("span", { class: "muted small" }, "For the lines of the return")),
       table({
         columns: [
-          { label: "Tax area", cell: (a) => [a.title, h("span", { class: "sub" }, a.last_day ? `Sales through ${shortDate(a.last_day)}` : "No sales in this period")] },
+          // The period is in the page's title; a date shows only when an area's sales stopped before its end.
+          { label: "Tax area", cell: (a) => [a.title, !a.last_day ? h("span", { class: "sub" }, "No sales in this period") : a.last_day < asOf(r.to) ? h("span", { class: "sub" }, `Last sale on ${shortDate(a.last_day)}`) : null] },
           { label: "Rate", num: true, stackLabel: true, cell: (a) => ratePercent(a.rate_ppm) },
           { label: "Taxable sales", num: true, stackLabel: true, cell: (a) => amount(a.taxable_sales) },
           { label: "Tax", num: true, phone: false, cell: (a) => h("strong", {}, money(a.tax)) },
