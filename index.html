@@ -1631,6 +1631,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .field input[type="file"]::file-selector-button { margin-right: var(--s3); min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm); border: 1px solid var(--accent-line, var(--line-strong)); background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .field input[type="file"]:hover { border-color: var(--accent); }
 
+/* A row with no grey line keeps its amount level with its name, not up at the top. */
+.rows .row:not(:has(.rs)) > .rv { grid-row: 1 / span 2; align-self: center; }
+
 </style>
 </head>
 <body>
@@ -1839,6 +1842,9 @@ function spanOf(from, to) {
   const [, fm, fd] = from.split("-").map(Number), [ty, tm, td] = to.split("-").map(Number);
   return fm === tm ? `${MONTHS[fm - 1].slice(0, 3)} ${fd} to ${td}, ${ty}` : `${MONTHS[fm - 1].slice(0, 3)} ${fd} to ${MONTHS[tm - 1].slice(0, 3)} ${td}, ${ty}`;
 }
+/** The ISO day next to another: dayAfter("2025-11-30") is "2025-12-01". */
+function dayAfter(iso, by = 1) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); }
+function dayBefore(iso) { return dayAfter(iso, -1); }
 function longDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -2749,7 +2755,7 @@ function transactions(route) {
       const days = [];
       for (const v of rows) { const last = days[days.length - 1]; if (last && last.date === v.date) last.rows.push(v); else days.push({ date: v.date, rows: [v] }); }
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
-        rowList(days.flatMap((g) => [{ day: longDate(g.date) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
+        rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
           title: v.narration || "(no description)", sub: touched(v.accounts).replace(/ ••/g, "\u00a0••"),
           amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))]))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
         q || st ? h("a", { class: "btn", href: link(["transactions"]) }, "Clear filters") : null)]));
@@ -2983,7 +2989,7 @@ const ACTIVITY = {
   "sales-day.voided": "Day's sales voided", "payout.recorded": "Payout recorded", "payout.voided": "Payout voided",
   "period.close": "Month closed", "period.closed": "Month closed", "period.reopen": "Month reopened", "period.reopened": "Month reopened",
   "account.renamed": "Account renamed", "connection.resumed": "Connection resumed",
-  "payroll.set-up": "Payroll set up", "payroll.run": "Pay run recorded", "employee.added": "Employee added",
+  "payroll.set-up": "Payroll set up", "payroll.run": "Wages recorded", "employee.added": "Employee added",
   "employee.activated": "Employee back on payroll", "employee.deactivated": "Employee taken off payroll",
   "paycheck.cleared": "Paycheck cleared the bank", "paycheck.voided": "Paycheck voided",
   "signin.turned-on": "Sign-in turned on", "person.added": "Person given access", "person.access-changed": "Access changed",
@@ -3000,7 +3006,7 @@ const ACTIVITY_MANY = {
   "payout.recorded": "payouts recorded", "period.close": "months closed", "period.closed": "months closed", "employee.added": "employees added",
   "paycheck.cleared": "paychecks cleared the bank", "person.signed-in": "sign-ins", "bank-txn.dropped": "bank lines removed",
   "account.renamed": "accounts renamed", "tax-area.added": "sales tax areas added", "fiscal-year.added": "years set up",
-  "connection.added": "accounts connected", "document.voided": "invoices or bills voided", "payroll.run": "pay runs recorded",
+  "connection.added": "accounts connected", "document.voided": "invoices or bills voided", "payroll.run": "wage entries recorded",
   "paycheck.voided": "paychecks voided", "sales-day.voided": "days of sales voided", "payout.voided": "payouts voided",
   "draft.discarded": "drafts discarded", "receipt.added": "receipts kept", "receipt.confirmed": "receipts confirmed", "money-account.added": "bank or card accounts added", "sales-channel.added": "sales channels added",
   "decision.recorded": "owner's decisions recorded", "period.reopen": "months reopened", "period.reopened": "months reopened",
@@ -3051,7 +3057,7 @@ function activityList(items) {
   let last = "";
   for (const a of items) {
     const d = dayOf(a.at);
-    if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? longDate(d) : d }); last = d; }
+    if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? shortDate(d) : d }); last = d; }
     const [title, sub] = activity(a);
     const span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
     // What else happened on one line, when and who on the next, so the time and the person are never cut off.
@@ -3162,7 +3168,10 @@ function reconciliation(route) {
         // One headline: the books on the left, the bank on the right, this month's money in and out under them, and what
         // keeps the two apart said in a line.
         metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance, null, "hero", null, null,
-          { side: [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"],
+          // When books and bank agree the bank's figure would only repeat the headline, so the right side shows where the
+          // month began instead: start + this month's lines = the headline.
+          { side: diff || !a.bank_through ? [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"]
+              : [dollars(a.bank_balance + (card ? sum : -sum)), `${card ? "owed on" : "on"} ${shortDate(dayBefore(from), state.month.slice(0, 4))}`],
             below: partsStrip([
               { title: card ? "Payments" : "Deposits at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
               { title: card ? "Charges" : "Withdrawals at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
@@ -3180,8 +3189,8 @@ function reconciliation(route) {
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on every account, bank or card, so the two read the same way.
-        txns.length ? [rowList(byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])),
-          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} ${card ? "card" : "bank"} line${posted.length === 1 ? "" : "s"}`), flow(sum))]
+        txns.length ? [rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)])),
+          h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
   });
@@ -3218,6 +3227,8 @@ function bankPayee(t) {
   const ref = !isCheck && name.match(/^(.*\S)\s+([A-Z][A-Z0-9]*-\d[\dA-Z-]*)$/);
   if (ref) { name = ref[1]; what = what ? `${what}, ${ref[2]}` : ref[2]; }
   if (isCheck && name !== `Check ${t.check_no}`) what = what ? `${what}, check ${t.check_no}` : `Check ${t.check_no}`;
+  // "Payment of bill RMS-61679" is said shorter on a bank line, where every outgoing line is a payment.
+  what = what.replace(/^Payment of bill\b/, "Bill");
   return { name, what, isCheck };
 }
 /** A card's spelling of a shop loses its store number and town, as the expenses list does: "Front Range Grocers #112 Aurora Co"
@@ -3303,6 +3314,10 @@ function statements(list, accounts, one) {
       columns: [
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => title(r.account) },
+        // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
+        one ? { label: "Period", cell: (r) => { const prev = list.find((x) => x.statement_end < r.statement_end);
+          const start = prev ? dayAfter(prev.statement_end) : r.statement_end.slice(0, 8) + "01";
+          return spanOf(start, r.statement_end); } } : null,
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
@@ -3313,7 +3328,8 @@ function reconDetail(account, id) {
   frame("Statement", "", false);
   screen("the reconciliation", () => api("/api/recon", { company: state.company, id }), (r) => {
     const done = r.status === "complete";
-    frame(`Statement, ${shortDate(r.statement_end)}`, `${shortAccount(r.account_title || r.account)} · ${done ? "reconciled" : "not reconciled yet"}`, false);
+    // A short title ("December statement") leaves the business chip room; the date and year are in the headline below.
+    frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)} · ${done ? "reconciled" : "not reconciled yet"}`, false);
     // A card's statement comes from the card company, not a bank, and its unpaid lines are charges and payments.
     const card = r.account_kind === "credit-card";
     const bankWord = card ? "the card company" : "the bank";
@@ -3335,14 +3351,14 @@ function reconDetail(account, id) {
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
             side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"]
-              : done || r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
+              : r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
             foot: h("div", { class: "rtl", id: "why-blocked" }, statusLine(msg[0], msg[1])) }));
       })(),
       // More than one thing in the way: each is listed, as the status line can only name one.
       !done && blocked && !(r.unmatched_bank.length && r.blocked_by.length === 1)
         ? h("div", { class: "notice warn", role: "status" }, h("div", {}, h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b)))))) : null,
       h("div", { class: "actions pageactions" },
-        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen…")
+        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")
           : [r.unmatched_bank.length ? actionButton("Match exact pairs", "primary", async () => {
                const out = await send("/api/bank/auto-match", { account });
                refresh(out.matched ? `${out.matched} bank transaction${out.matched === 1 ? " was" : "s were"} matched to the entry that records ${out.matched === 1 ? "it" : "them"}.` : "No certain pairs were found. What is left needs your decision.");
@@ -3355,9 +3371,14 @@ function reconDetail(account, id) {
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
         h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} yet`, h("span", { class: "count" }, String(outItems.length)))),
-        h("p", { class: "card-note" }, "Checks that haven't cleared and deposits on their way. They explain the gap between the books and the statement."),
-        rowList(outItems.map((o) => ({ href: withEntry(o.voucher_no), lead: avatar(o.narration), title: o.narration,
-          sub: `${shortDate(o.date)} · ${o.later ? `reached ${bankWord} after the statement` : `not at ${bankWord} yet`}`, amount: flow(o.amount) })))) : null,
+        h("p", { class: "card-note" }, card ? "Charges and payments the card company hadn't posted by the statement date. They explain the gap between the books and the statement."
+          : "Checks and deposits the bank hadn't shown by the statement date. They explain the gap between the books and the statement."),
+        // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
+        // the statement closed says so beside its amount.
+        rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
+          return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
+            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
+            amount: flow(o.amount) }; }))) : null,
       h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
@@ -3574,7 +3595,7 @@ function exportDialog(chosen) {
         `${y.label}: ${monthName(y.starts_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")} to ${monthName(y.ends_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
       const sheets = [["Summary", "Key figures, and checks that every sheet ties to the ledger"], ["Profit and loss", "Each month side by side, with the year's total"],
         ["Balance sheet", "At the year's end, or today for a year under way"], ["Trial balance", "Every account, debits and credits"], ["General ledger", "Every posted line, with filters"],
-        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll costs", "Wages and payroll taxes, by pay run"]].filter(Boolean);
+        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll costs", "Wages and payroll taxes, by pay date"]].filter(Boolean);
       const [download, problem] = actionButton("Download", "primary", async () => {
         const url = new URL("/api/workbook", location.origin);
         url.searchParams.set("company", state.company);
@@ -3902,6 +3923,7 @@ function settings(route) {
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
+        s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
           sub: [h("span", { class: "rs-line ans" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
