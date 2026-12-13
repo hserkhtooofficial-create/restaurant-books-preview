@@ -3861,7 +3861,7 @@ function settings(route) {
         years.length ? [h("h3", { class: "subhead" }, "Financial years"), rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
           sub: spanOf(y.starts_on, y.ends_on), flag: h("span", { class: "rx" + (y.closed ? "" : " live") }, y.closed ? "Closed" : "Open") })))] : null),
       people: () => accessCard(people),
-      connections: () => connectionsCard(con),
+      connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => backupCard(s.backup),
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
@@ -4563,7 +4563,7 @@ function connectionsCard(con) {
     [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
   ].filter(Boolean), k.name);
   const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `through ${shortDate(k.synced_through)}` : "nothing brought in yet";
-  return [connectionsHero(con.connections), h("section", { class: "card", "aria-labelledby": "h-conn" },
+  return h("section", { class: "card", "aria-labelledby": "h-conn" },
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
@@ -4576,7 +4576,7 @@ function connectionsCard(con) {
       rows: con.connections, phoneAmount: (k) => actions(k),
     }) : empty("Nothing connected yet", con.sample_business
       ? "Connect a bank, card, point of sale or delivery platform. In a sample business each connection brings in made-up activity, so you can see how it works."
-      : "Connect a bank, card, point of sale or delivery platform. Each needs its own keys before it brings anything in."))];
+      : "Connect a bank, card, point of sale or delivery platform. Each needs its own keys before it brings anything in."));
 }
 /** The connections page's headline: how many are bringing activity in, the latest day brought in, and one plain status. */
 function connectionsHero(list) {
