@@ -1251,9 +1251,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .rows .rs, .rows .rs > .rs-line { -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
   .rows .rs:not(:has(> .rs-line)), .rows .rs > .rs-line { display: block; }
   .plist .pt .sub { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; white-space: normal; }
-  .card.export .export-row { flex-wrap: wrap; }
-  .card.export .export-row > .grow { flex: 1 1 11rem; }
-  .card.export .export-row > .btn { margin-left: auto; }
 }
 @media (max-width: 860px) {
   /* An entry's title is its own description and can run long ("Payment received for invoice INV-1185, Bright Labs"):
@@ -1317,9 +1314,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .on-wide { display: none; }
   .report-bar .utabs { gap: var(--s3); justify-content: space-between; }
   .report-bar .utabs::after { content: none; }
-  .card.export .export-row { flex-wrap: wrap; align-items: flex-start; row-gap: var(--s3); }
-  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 0; }
-  .card.export .export-row:not(:has(.backup-actions)) > .btn { margin-left: calc(40px + var(--s3)); }
 }
 .plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
 @media (max-width: 860px) {
@@ -1348,7 +1342,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .tb > .tbf .tbv { font-size: var(--f-base); }
 }
 @media (max-width: 600px) {
-  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 calc(100% - 40px - var(--s3)); }
   .card.export .export-row .btn .on-phone { display: inline; }
 }
 /* A name beside an amount fills its line before it wraps; balanced lines left a gap before the amount that read as a
@@ -1615,6 +1608,23 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .plist > li > .pa:has(> .btn.icon.more) { right: var(--s4); }
 }
 .rs-line.ans { color: var(--text); }
+/* Export and backup cards on a phone: the icon and title on one row, the description the card's full width under them,
+   and the action as a full-width button at the foot, so the card reads as one finished block with no empty column. */
+@media (max-width: 860px) {
+  .card.export > .export-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--s3); row-gap: var(--s3); align-items: center; padding: var(--s4); }
+  .card.export > .export-row > .grow { display: contents; }
+  .card.export > .export-row > .grow > h2 { grid-column: 2; font-size: 1.0625rem; font-weight: 600; }
+  .card.export > .export-row > .grow > p, .card.export > .export-row > .grow > .backup-last { grid-column: 1 / -1; margin: 0; font-size: var(--f-sm); line-height: 1.5; }
+  .card.export > .export-row > .grow > p + .backup-last { margin-top: calc(-1 * var(--s1)); }
+  .card.export > .export-row > .btn, .card.export > .export-row > .backup-actions { grid-column: 1 / -1; margin: 0; width: 100%; }
+  .card.export > .export-row > .btn { min-height: 44px; padding: 0 var(--s4); font-size: var(--f-base); justify-content: center; }
+  .card.export > .export-row > .btn svg { display: inline-block; width: 18px; height: 18px; }
+  .card.export > .export-row > .btn:not(.quiet), .card.export .backup-actions > .btn:not(.quiet) { background: var(--accent-soft); color: var(--accent); border-color: transparent; box-shadow: none; }
+}
+/* Banking's accounts: an account that is up to date says so on its reconciled line, in green with a tick, so the name and
+   its lines keep the row's full width and only a state that needs action takes the right-hand side. */
+.rows .rs > .rs-line.okline { color: var(--ok); font-weight: 500; }
+.rs-line.okline svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: -1px; margin-right: 4px; }
 
 </style>
 </head>
@@ -3098,13 +3108,14 @@ function reconciliation(route) {
             { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null, foot: reconTimeline(bank, st, toMatch) })),
         h("section", { class: "card", "aria-labelledby": "h-ra" }, h("header", {}, h("h2", { id: "h-ra" }, "Accounts", h("span", { class: "count" }, String(bank.accounts.length)))),
           rowList(bank.accounts.map((x) => {
-            const thru = st.thru(x), late = !thru || thru < st.expected;
+            const thru = st.thru(x), late = !thru || thru < st.expected, ok = !x.unmatched && !late;
             return {
               href: link(["reconciliation", x.code]), lead: accountTile(x), title: shortAccount(x.title).replace(/\s*••\d+$/, ""), cls: "acct",
               sub: [h("span", { class: "rs-line" }, `${x.institution}${x.mask ? " ••" + x.mask : ""}`),
-                h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
+                ok ? h("span", { class: "rs-line okline" }, icon(TICK_PATH), "Reconciled through " + shortDate(thru))
+                  : h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
               amount: repeats(x) ? null : h("span", { class: "num" }, dollars(x.ledger_balance)),
-              flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : h("span", { class: "state-ok" }, icon(TICK_PATH), "Up to date"),
+              flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
             };
           }))),
         statements(bank.reconciliations, bank.accounts),
