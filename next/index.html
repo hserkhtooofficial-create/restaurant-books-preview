@@ -1557,6 +1557,30 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .row.off .rn, .row.off .rs { color: var(--muted); }
 .row.off .avatar { opacity: 0.5; }
 
+/* Banking: where the statements stand, under the headline. A status line (green check when every account matches, amber dot
+   when lines wait), then the last six statements as a row of months. Calm colours, nothing that moves. */
+.rtl { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--divider); display: grid; gap: 14px; }
+.rtl-status { display: flex; align-items: center; gap: 10px; min-height: 24px; font-size: var(--f-sm); font-weight: 600; color: var(--hero-text); text-decoration: none; }
+.rtl-ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; }
+.rtl-ic svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rtl-status.ok .rtl-ic { background: var(--ok-soft); color: var(--ok); }
+.rtl-status.warn .rtl-ic { background: var(--warn-soft); }
+.rtl-status.warn .rtl-ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.rtl-go { margin-left: auto; display: inline-flex; color: var(--disabled); }
+.rtl-go svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+.rtl-months { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.rtl-months li { display: grid; gap: 6px; justify-items: center; }
+.rtl-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--fill); }
+.rtl-months .done .rtl-bar { background: var(--ok); }
+.rtl-months .started .rtl-bar { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
+.rtl-m { font-size: 0.6875rem; line-height: 1; color: var(--hero-muted); font-variant-numeric: tabular-nums; }
+.rtl-months li:last-child .rtl-m { color: var(--hero-text); font-weight: 600; }
+/* A row's state in words, green with a tick when nothing waits on it. */
+.state-ok { display: inline-flex; align-items: center; gap: 4px; font-size: var(--f-sm); font-weight: 500; color: var(--ok); white-space: nowrap; }
+.state-ok svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* Account rows open the account, so they keep their chevron on a phone too. */
+.rows .row.acct > .rc { display: inline-flex; }
+
 </style>
 </head>
 <body>
@@ -1789,6 +1813,7 @@ function monthRange(ym) {
 function plain(text) { return String(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => longDate(d)); }
 function badge(kind, text) { return h("span", { class: "badge " + kind }, text); }
 const CHEVRON = "M9 6l6 6-6 6";
+const TICK_PATH = "M5 12l5 5L20 7";
 /** An outlined icon on a soft tint of its own colour, for menus and figure tiles. */
 function tile(path, tone) { return h("span", { class: `tile t-${tone || "slate"}`, "aria-hidden": "true" }, icon(path)); }
 /** A change against an earlier figure, as a small chip: an arrow, the sign and the percent, green where it is good news. */
@@ -2521,8 +2546,12 @@ function plot(axis, months, column) {
       }))));
 }
 /** Each channel's sales, month by month, stacked in one column a month; each column opens its month. */
+/** Channels in one fixed order (points of sale first, then delivery platforms, each by name), so a channel keeps its colour
+    on every card and chart: the colour comes from its place in this order. */
+const channelOrder = (list) => list.slice().sort((a, b) => (a.kind === b.kind ? a.title.localeCompare(b.title) : a.kind === "delivery-platform" ? 1 : -1));
+const channelTone = (list) => { const o = channelOrder(list); return (c) => `s${o.findIndex((x) => x.id === c.id) % 4}`; };
 function channelChart(list) {
-  const chs = list.slice().sort((a, b) => (a.kind === b.kind ? a.title.localeCompare(b.title) : a.kind === "delivery-platform" ? 1 : -1));
+  const chs = channelOrder(list);
   const months = chs[0].trend.map((m) => m.month);
   const totals = months.map((_, i) => chs.reduce((s, c) => s + Math.max(0, c.trend[i].sales), 0));
   const axis = niceAxis(0, Math.max(...totals));
@@ -2580,7 +2609,8 @@ function metric(label, cents, note, kind, href, mark, extra = {}) {
       // A second figure on the right of the headline row ([figure, what it is, tone]), so a headline tile is never half empty.
       extra.side ? h("div", { class: "ov-cmp" }, h("span", { class: "ov-delta" + (extra.side[2] ? " " + extra.side[2] : "") }, extra.side[0]), h("span", { class: "ov-vs" }, extra.side[1])) : null),
     extra.below || null,
-    note != null && note !== "" ? h("div", { class: "n" }, note) : null);
+    note != null && note !== "" ? h("div", { class: "n" }, note) : null,
+    extra.foot || null);
 }
 /** The one tile for figures that sit together under a page's headline: the same card as every other tile, two to a row on a phone. */
 function stats(items) {
@@ -3021,20 +3051,25 @@ function reconciliation(route) {
     if (!account) {
       const cash = bank.accounts.filter((x) => x.kind !== "credit-card"), cards = bank.accounts.filter((x) => x.kind === "credit-card");
       const owed = cards.reduce((n, x) => n + x.ledger_balance, 0), toMatch = bank.accounts.reduce((n, x) => n + (x.unmatched || 0), 0);
+      const st = bankStanding(bank, to);
+      // Each account's balance is the headline already when it is the only one of its kind, so its row shows where it stands instead.
+      const repeats = (x) => (x.kind === "credit-card" ? cards : cash).length === 1;
       return [
         h("div", { class: "metrics" },
           metric("Cash in your accounts", cash.reduce((n, x) => n + x.ledger_balance, 0),
             `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, null,
-            { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null }),
-          metric("To match", String(toMatch), toMatch ? "Bank lines not in the books yet" : "Every bank line is in the books", toMatch ? "warn" : null),
-          metric("Reconciled to", bank.accounts.some((x) => x.reconciled_through) ? shortDate(bank.accounts.map((x) => x.reconciled_through).filter(Boolean).sort()[0]) : "Not yet",
-            bank.accounts.length > 1 ? "The account furthest behind" : "Through this date")),
-        h("section", { class: "card", "aria-labelledby": "h-ra" }, h("header", {}, h("h2", { id: "h-ra" }, "Accounts")),
-          rowList(bank.accounts.map((x) => ({
-            href: link(["reconciliation", x.code]), lead: accountTile(x), title: shortAccount(x.title).replace(/\s*••\d+$/, ""),
-            sub: [h("span", { class: "rs-line" }, `${x.institution}${x.mask ? " ••" + x.mask : ""}`), h("span", { class: "rs-line" }, x.reconciled_through ? "Reconciled to " + shortDate(x.reconciled_through) : "Not reconciled yet")],
-            amount: h("span", { class: "num" }, dollars(x.ledger_balance)), flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : x.kind === "credit-card" ? h("span", { class: "rx" }, "Owed") : null,
-          })))),
+            { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null, foot: reconTimeline(bank, st, toMatch) })),
+        h("section", { class: "card", "aria-labelledby": "h-ra" }, h("header", {}, h("h2", { id: "h-ra" }, "Accounts", h("span", { class: "count" }, String(bank.accounts.length)))),
+          rowList(bank.accounts.map((x) => {
+            const thru = st.thru(x), late = !thru || thru < st.expected;
+            return {
+              href: link(["reconciliation", x.code]), lead: accountTile(x), title: shortAccount(x.title).replace(/\s*••\d+$/, ""), cls: "acct",
+              sub: [h("span", { class: "rs-line" }, `${x.institution}${x.mask ? " ••" + x.mask : ""}`),
+                h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
+              amount: repeats(x) ? null : h("span", { class: "num" }, dollars(x.ledger_balance)),
+              flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : h("span", { class: "state-ok" }, icon(TICK_PATH), "Up to date"),
+            };
+          }))),
         statements(bank.reconciliations, bank.accounts),
         h("section", { class: "card", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
@@ -3168,6 +3203,35 @@ function bankLine(t) {
 }
 /** An account's name without the bank in brackets: "Checking ••3390" for "Checking (Larimer Community Bank ••3390)". */
 function shortAccount(title) { return String(title || "").replace(/\s*\(([^()]*?)\s*(••\d+)\)\s*$/, " $2").replace(/\s*\(([^()]*)\)\s*$/, ""); }
+/** Where the bank accounts stand at the end of the chosen period: how far each is reconciled (never past the period's end,
+    so a past month reads as it stood then), and the statement date every account should be reconciled to by then: the
+    period's own end once it is over, or the month before while it is still running. */
+function bankStanding(bank, to) {
+  const running = asOf(to) < to;
+  const expected = running ? monthRange(addMonths(to.slice(0, 7), -1)).to : to;
+  const thru = (x) => (x.reconciled_through && x.reconciled_through > to ? to : x.reconciled_through) || null;
+  return { expected, thru, running };
+}
+/** The headline's status: one line on what needs doing, then the last six statements as a row of months, filled green once
+    every account is reconciled through that month's end, amber while one is under way. */
+function reconTimeline(bank, st, toMatch) {
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(st.expected.slice(0, 7), i - 5));
+  const end = (ym) => monthRange(ym).to;
+  const state = (ym) => bank.accounts.every((x) => (st.thru(x) || "") >= end(ym)) ? "done"
+    : bank.reconciliations.some((r) => r.statement_end === end(ym)) ? "started" : "open";
+  const states = months.map(state);
+  const behind = bank.accounts.filter((x) => (st.thru(x) || "") < st.expected);
+  const first = bank.accounts.find((x) => x.unmatched) || behind[0];
+  const msg = toMatch ? [`${toMatch} bank line${toMatch === 1 ? "" : "s"} to match`, "warn"]
+    : behind.length ? [`${MONTHS[Number(st.expected.slice(5, 7)) - 1]} statement${bank.accounts.length > 1 ? "s" : ""} still to reconcile`, "warn"]
+      : ["Every account matches its statements", "ok"];
+  return h("div", { class: "rtl" },
+    h(first ? "a" : "div", { class: "rtl-status " + msg[1], href: first ? link(["reconciliation", first.code]) : null },
+      h("span", { class: "rtl-ic", "aria-hidden": "true" }, msg[1] === "ok" ? icon(TICK_PATH) : h("i")), h("span", {}, msg[0]),
+      first ? h("span", { class: "rtl-go", "aria-hidden": "true" }, icon(CHEVRON)) : null),
+    h("ol", { class: "rtl-months", "aria-label": "Statements reconciled, by month: " + months.map((m, i) => `${monthName(m)} ${states[i] === "done" ? "reconciled" : states[i] === "started" ? "under way" : "not started"}`).join(", ") },
+      months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))));
+}
 function statements(list, accounts, one) {
   const title = (code) => shortAccount((accounts.find((a) => a.code === code) || {}).title || code);
   return h("section", { class: "card", "aria-labelledby": "h-st" }, h("header", {}, h("h2", { id: "h-st" }, one ? "Statements" : "Recent statements")),
@@ -4302,17 +4366,17 @@ function sales(route) {
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c, k) => ({ title: c.title, amount: c.net_sales, tone: `s${k % 4}` })), { amounts: false, label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(chs)(c) })), { amounts: false, label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
         channelChart(chs)) : null,
       h("section", { class: "card", "aria-labelledby": "h-ch" },
-        h("header", {}, h("h2", { id: "h-ch" }, "Sales channels"), h("span", { class: "muted small" }, chs.length ? `${chs.length}` : "")),
+        h("header", {}, h("h2", { id: "h-ch" }, "Sales channels", chs.length ? h("span", { class: "count" }, String(chs.length)) : null)),
         chs.length ? [
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: its sales this month on the right, and under them what it still holds.
-          rowList(chs.map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
+          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
             amount: h("span", { class: "num" }, dollars(c.net_sales)),
             flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
