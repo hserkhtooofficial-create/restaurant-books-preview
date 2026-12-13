@@ -2371,7 +2371,8 @@ function partsStrip(items, o = {}) {
   // Whole percents that add up to 100: round down, then give the leftover points to the largest remainders.
   const raw = shown.map((l) => (l.amount * 100) / sum), whole = raw.map(Math.floor);
   raw.map((r, i) => [r - whole[i], i]).sort((x, y) => y[0] - x[0]).slice(0, 100 - whole.reduce((n, w) => n + w, 0)).forEach(([, i]) => { whole[i] += 1; });
-  const pct = (i) => (whole[i] ? `${whole[i]}%` : "<1%");
+  // A part too small for a whole percent reads "<1%", so the one beside it can't read 100%.
+  const pct = (i) => (!whole[i] ? "<1%" : whole[i] === 100 && shown.length > 1 ? ">99%" : `${whole[i]}%`);
   const tone = (l, i) => l.tone || "t-m" + i;
   const withAmounts = o.amounts !== false;
   return h("div", { class: "hstrip mix" },
