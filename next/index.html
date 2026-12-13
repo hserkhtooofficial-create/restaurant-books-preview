@@ -1539,11 +1539,11 @@ a.ovchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .ov-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--hero-bg, var(--surface)); }
 .ov-end { position: absolute; transform: translate(-50%, calc(-100% - 8px)); font-size: 0.75rem; line-height: 1.2; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); }
 .ov-end.prev { color: var(--hero-muted); font-weight: 500; }
+.ov-end { background: var(--hero-bg, var(--surface)); padding: 0 3px; border-radius: 4px; margin-left: 0; }
+.ov-end.r { margin-left: 3px; }
+.ov-end.l { margin-left: -3px; }
 .ov-end.r { transform: translate(-100%, calc(-100% - 8px)); }
 .ov-end.l { transform: translate(0, calc(-100% - 8px)); }
-.ov-end.below { transform: translate(-50%, 8px); }
-.ov-end.r.below { transform: translate(-100%, 8px); }
-.ov-end.l.below { transform: translate(0, 8px); }
 .ov-ticks { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.6875rem; color: var(--hero-muted); font-variant-numeric: tabular-nums; }
 .ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--divider); }
 .ov-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -2338,7 +2338,8 @@ function overviewHero(d, asOfDay, reconciled) {
   const has = prevSales.length && prevSales[prevSales.length - 1] > 0;
   let cmp = null;
   if (has && pSales > 0) {
-    const pct = Math.round(((d.revenue - pSales) / pSales) * 100), up = pct > 0;
+    // Under 1% either way shows a tenth of a percent, so a near-match reads as +0.4% rather than a bare 0%.
+    const raw = ((d.revenue - pSales) / pSales) * 100, pct = Math.abs(raw) < 1 ? Math.round(raw * 10) / 10 : Math.round(raw), up = pct > 0;
     cmp = h("div", { class: "ov-cmp" },
       h("span", { class: "ov-delta" + (pct > 0 ? " good" : pct < 0 ? " bad" : "") },
         pct === 0 ? null : icon(up ? "M7 17L17 7|M9 7h8v8" : "M7 7l10 10|M17 9v8H9"), `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}%`),
@@ -2375,7 +2376,6 @@ function ovChart(cur, prev, days, o) {
   // When the two ends meet (a finished month much like the last), last month's figure would sit on this month's line, so only
   // this month's shows; the comparison beside the headline already gives last month.
   const near = pl >= 0 && Math.abs(lx - px) < 25 && Math.abs(ly - py) < 24;
-  const curBelow = false, prevBelow = false;
   const edge = (left) => (left > 82 ? "r" : left < 14 ? "l" : "c");
   const label = `${o.word} added up day by day: ${o.mon} ${dollars(cur[last])} by day ${last + 1}` + (pl >= 0 ? `, ${o.pmon} ${dollars(pv[Math.min(last, pl)])} by the same day and ${dollars(pv[pl])} in full` : "");
   return h(o.href ? "a" : "div", { class: "ovchart", href: o.href || null, "aria-label": label + (o.href ? ". Opens profit and loss" : ""), role: o.href ? null : "img" },
@@ -2387,9 +2387,9 @@ function ovChart(cur, prev, days, o) {
         pl > 0 ? svgEl("polyline", { class: "prev", points: pts(pv) }) : null,
         svgEl("path", { class: "area", d: `M0,${H} L${pts(cur).split(" ").join(" L")} L${x(last).toFixed(1)},${H} Z` }),
         svgEl("polyline", { class: "cur", points: pts(cur) })),
-      pl > 0 && !near ? h("span", { class: `ov-end prev ${edge(px)}${prevBelow ? " below" : ""}`, style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }, `${o.pmon} ${shortMoney(pv[pl])}`) : null,
+      pl > 0 && !near ? h("span", { class: `ov-end prev ${edge(px)}`, style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }, `${o.pmon} ${shortMoney(pv[pl])}`) : null,
       h("span", { class: "ov-dot", style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }),
-      h("span", { class: `ov-end cur ${edge(lx)}${curBelow ? " below" : ""}`, style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }, shortMoney(cur[last]))),
+      h("span", { class: `ov-end cur ${edge(lx)}`, style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }, shortMoney(cur[last]))),
     h("div", { class: "ov-ticks", "aria-hidden": "true" }, h("span", {}, `${o.mon} 1`), h("span", {}, `${o.mon} ${days}`)));
 }
 function overview() {
