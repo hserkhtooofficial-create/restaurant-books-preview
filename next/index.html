@@ -1447,6 +1447,11 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .rows .row.go:has(> .rv > :nth-child(2)) { padding-right: var(--s4); }
   .rows:has(.row.go) + .rowfoot, .card > .rows:has(> li > .row.go) + .rowfoot { padding-right: var(--s4); }
 }
+/* Round 20: the month's entries read as a ledger, one line for what it was and one for the accounts it touched, so a long
+   description never doubles a row's height. The entry itself shows everything. */
+@media (max-width: 860px) {
+  .entries .rows .row .rn, .entries .rows .row .rs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 
 </style>
 </head>
@@ -2531,7 +2536,7 @@ function transactions(route) {
     let timer;
     const search = h("input", { type: "search", id: "f-q", value: q, placeholder: "Search entries", oninput: (e) => { clearTimeout(timer); const v = e.target.value; timer = setTimeout(() => setFilter({ q: v }), 350); } });
     const more = h("div", { class: "pad" });
-    const list = h("div", {});
+    const list = h("div", { class: "entries" });
     let rows = d.rows.slice();
     const draw = () => {
       const days = [];
