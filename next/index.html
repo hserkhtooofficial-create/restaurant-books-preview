@@ -1178,7 +1178,7 @@ p, dd, dt, .rn, .rs, .k, .card-note, .rowfoot span, h2, h3 { text-wrap: pretty; 
   .menu a, .menu .pick { padding-top: 10px; padding-bottom: 10px; }
 }
 /* Names, titles and labels break evenly: no word or name left alone on a line. */
-h1, h2, h3, .rn, .pt, dt, .kl, .stack-kv dd, .card-note, .rowfoot span, .choice strong { text-wrap: balance; }
+h1, h2, h3, .rn, .pt, dt, .kl, .stack-kv dd, .rowfoot span, .choice strong { text-wrap: balance; }
 /* "Add a line" starts at the fields' left edge; a single line has nothing to remove. */
 .btn.quiet.addline { align-self: flex-start; margin-left: calc(-1 * var(--s2)); }
 .docline:only-child > .btn.icon { visibility: hidden; }
@@ -1487,6 +1487,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .row2.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .row2.pair input[type="date"] { padding-right: 8px; }
 }
+/* Words that only the phone layout needs, where a desktop column already shows them. */
+.phone-only { display: none; }
+@media (max-width: 860px) { .phone-only { display: inline; } }
 
 </style>
 </head>
@@ -4220,16 +4223,18 @@ function salesChannel(id) {
     return [
       backTo(link(["sales"]), "All channels"),
       h("div", { class: "metrics" },
-        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), `${days.length} day${days.length === 1 ? "" : "s"} in ${monthName(state.month)}, after discounts and refunds`, "hero"),
-        metric("Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`),
-        metric("Fees", payouts.reduce((s, p) => s + fees(p), 0), "Commissions, taken from the payouts"),
-        metric("Tips", total(days, "tips"), "Owed to staff, not sales")),
+        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), `${days.length} day${days.length === 1 ? "" : "s"} in ${monthName(state.month)}, after discounts and refunds`, "hero")),
+      // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
+      stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`],
+        ["Fees", payouts.reduce((s, p) => s + fees(p), 0), "Taken from the payouts"],
+        ["Tips", total(days, "tips"), "Owed to staff, not sales"]]),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
         h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
         c.payouts.length ? table({
           columns: [
-            { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, longDate(p.date)), h("span", { class: "sub" }, p.reference)] },
-            { label: "Fees", num: true, stackLabel: true, cell: (p) => amount(fees(p), { blankZero: true }) },
+            { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, longDate(p.date)),
+              h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
+            { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
             { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
             { label: "Paid to you", num: true, primary: true, cell: (p) => amount(p.net_paid) },
           ],
