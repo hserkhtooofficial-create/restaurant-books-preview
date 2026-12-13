@@ -1554,6 +1554,8 @@ a.ovchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .ov-tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin-top: var(--s3); font-size: var(--f-xs); font-weight: 600; color: var(--ok); }
 .ov-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 @media (max-width: 380px) { .ov-fig { font-size: 1.75rem; } }
+.ov-fig.neg { color: var(--bad); }
+.metric.hero.ov .ov-top + .ov-stats { margin-top: var(--s5); }
 
 </style>
 </head>
@@ -2562,7 +2564,9 @@ function metric(label, cents, note, kind, href, mark, extra = {}) {
   const isMoney = typeof cents === "number";
   return h(href ? "a" : "div", { class: "metric" + (kind ? " " + kind : ""), href: href || null },
     h("div", { class: "k" }, mark ? tile(mark[0], mark[1]) : null, h("span", { class: "kl" }, label), href ? h("span", { class: "go", "aria-hidden": "true" }, icon(CHEVRON)) : null),
-    h("div", { class: "vrow" }, h("div", { class: "vcol" }, h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), extra.chip || null)),
+    h("div", { class: "vrow" }, h("div", { class: "vcol" }, h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), extra.chip || null),
+      // A second figure on the right of the headline row ([figure, what it is, tone]), so a headline tile is never half empty.
+      extra.side ? h("div", { class: "ov-cmp" }, h("span", { class: "ov-delta" + (extra.side[2] ? " " + extra.side[2] : "") }, extra.side[0]), h("span", { class: "ov-vs" }, extra.side[1])) : null),
     extra.below || null,
     note != null && note !== "" ? h("div", { class: "n" }, note) : null);
 }
@@ -2584,64 +2588,6 @@ function echoes(memo, title) {
   const have = new Set(words(title));
   const said = words(memo);
   return !!said.length && said.every((w) => have.has(w));
-}
-/** The headline's chart: profit so far this month, day by day, as a solid line with a soft fill, and last month's as a thin
- *  dashed line, both from day 1, so the two months compare day for day. The lines are drawn in a stretched SVG; the dot, its
- *  label and the day ticks are laid out in percentages over it, so text keeps its size and never clips at the edges. */
-function heroChart(daily, monthKey, uptoDay, href) {
-  const cur = (daily && daily.month || []).slice(0, uptoDay || undefined), prevAll = (daily && daily.prev) || [];
-  if (cur.length < 2) return null;
-  // The axis is this month's own days (30 for November); last month is drawn for the same days only.
-  const days = (daily.month || []).length || cur.length, prev = prevAll.slice(0, days);
-  // The same round-stepped scale as the monthly charts, with its labels in a gutter on the left, so a dip below zero reads
-  // as an amount. The figure itself is the headline above, so the line carries only a dot for today.
-  const axis = niceAxis(Math.min(...cur, ...prev), Math.max(...cur, ...prev));
-  const W = 1000, H = 100;
-  const x = (i) => (i * W) / (days - 1), y = (n) => axis.at(n);
-  const pts = (v) => v.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(2)}`).join(" ");
-  const last = cur.length - 1, lastX = (x(last) / W) * 100, lastY = y(cur[last]);
-  const name = MONTHS[Number(monthKey.slice(5, 7)) - 1], prevName = MONTHS[(Number(monthKey.slice(5, 7)) + 10) % 12];
-  const ticks = [1, 8, 15, 22, days];
-  const whole = (c) => (c < 0 ? "−$" : "$") + money(Math.abs(c)).split(".")[0];
-  const label = `Profit day by day: ${name} ${whole(cur[last])} by day ${last + 1}` + (prevAll.length ? `, ${prevName} ${whole(prevAll[Math.min(last, prevAll.length - 1)])} by the same day and ${whole(prevAll[prevAll.length - 1])} in full` : "");
-  const base = y(Math.max(axis.lo, 0)).toFixed(2);
-  return h(href ? "a" : "div", { class: "hchart", href: href || null, "aria-label": label + (href ? ". Opens profit and loss" : ""), role: href ? null : "img" },
-    h("div", { class: "hc-legend", "aria-hidden": "true" },
-      h("span", { class: "hc-key cur" }, name),
-      prev.length ? h("span", { class: "hc-key prev" }, prevName) : null),
-    h("div", { class: "hc-plot", "aria-hidden": "true" },
-      h("div", { class: "hc-y" }, axis.ticks.map((t) => h("span", { style: `top:${y(t).toFixed(2)}%` }, axisLabel(t)))),
-      h("div", { class: "hc-area" },
-        svgEl("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" },
-          axis.ticks.map((t) => svgEl("line", { class: t === 0 ? "zero" : "grid", x1: 0, x2: W, y1: y(t).toFixed(2), y2: y(t).toFixed(2) })),
-          prev.length > 1 ? svgEl("polyline", { class: "prev", points: pts(prev) }) : null,
-          svgEl("path", { class: "area", d: `M0,${base} L${pts(cur).split(" ").join(" L")} L${x(last).toFixed(1)},${base} Z` }),
-          svgEl("polyline", { class: "cur", points: pts(cur) })),
-        h("span", { class: "hc-dot", style: `left:${lastX.toFixed(2)}%;top:${lastY.toFixed(2)}%` }))),
-    h("div", { class: "hc-ticks", "aria-hidden": "true" }, ticks.map((t, i) => h("span", { style: `left:${((t - 1) / (days - 1) * 100).toFixed(2)}%`, class: i === 0 ? "first" : i === ticks.length - 1 ? "last" : null }, i === ticks.length - 1 ? `${MONTHS[Number(monthKey.slice(5, 7)) - 1].slice(0, 3)} ${t}` : String(t)))));
-}
-/** Inside the hero tile: the two figures the headline is made of, each set against last month's. */
-/** While a month is under way, last month's whole result, so a few days of costs paid up front (rent on the 1st) read in context. */
-function lastMonthLine(d, underWay) {
-  if (!d.trend) return null;
-  if (!underWay) {
-    const before = d.trend.find((m) => m.month === addMonths(state.month, -1));
-    const chip = before && trendChip(d.net_income, before.net_income, MONTHS[Number(before.month.slice(5, 7)) - 1]);
-    return chip ? h("p", { class: "hprev" }, chip) : null;
-  }
-  const before = d.trend.find((m) => m.month === addMonths(state.month, -1));
-  if (!before || !(before.revenue || before.expenses)) return null;
-  const name = MONTHS[Number(before.month.slice(5, 7)) - 1];
-  return h("p", { class: "hprev" }, `${name} in full: ${dollars(Math.abs(before.net_income))} ${before.net_income < 0 ? "loss" : "profit"} on ${dollars(before.revenue)} ${sellsOverCounter() ? "sales" : "income"}`);
-}
-function heroSplit(parts, tag) {
-  // With a figure to compare against (the same line last month), each bar shows how far this one has come toward it.
-  const most = Math.max(1, ...parts.map((p) => Math.abs(p[1])));
-  return h("div", { class: "hsplit" }, parts.map(([label, cents, ref, refName], i) => {
-    const of = ref > 0 ? Math.abs(cents) / ref : Math.abs(cents) / most;
-    return h("div", { class: "hs" + i }, h("span", { class: "hk" }, label), h("span", { class: "hv" }, dollars(cents)),
-      ref > 0 ? h("span", { class: "hc" }, `${Math.round(of * 100)}% of ${refName}`) : null);
-  }), tag ? h("span", { class: "htag" }, tag) : null);
 }
 /** A big money figure: the sign before the dollar sign (drawn by the tile), then dollars, then cents a size down. */
 function figure(cents) {
@@ -3066,7 +3012,8 @@ function reconciliation(route) {
       return [
         h("div", { class: "metrics" },
           metric("Cash in your accounts", cash.reduce((n, x) => n + x.ledger_balance, 0),
-            `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}${cards.length ? ` · ${dollars(owed)} owed on ${cards.length === 1 ? "the card" : "cards"}` : ""}`, "hero"),
+            `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, null,
+            { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null }),
           metric("To match", String(toMatch), toMatch ? "Bank lines not in the books yet" : "Every bank line is in the books", toMatch ? "warn" : null),
           metric("Reconciled to", bank.accounts.some((x) => x.reconciled_through) ? shortDate(bank.accounts.map((x) => x.reconciled_through).filter(Boolean).sort()[0]) : "Not yet",
             bank.accounts.length > 1 ? "The account furthest behind" : "Through this date")),
@@ -3518,21 +3465,37 @@ function costLines(r, lines) {
     lines("Running costs", running, sum(running), "Total running costs"),
   ];
 }
-/** The headline of a profit and loss: the result, what it was made of, and the margin, before the lines behind it. */
+/** The headline of a profit and loss, laid out like the overview's: the result on the left, the margin on the right of the
+ *  same row, then sales and costs as a pair, each set against the same days of last month (a month under way) or the whole
+ *  month before (a finished one). The overview carries the chart; here the lines of the report follow straight after. */
 function reportHero(r, label, ov) {
   const income = r.total_revenue, costs = income - r.net_income;
   const margin = income > 0 ? Math.round(r.net_income / income * 100) : null;
-  // A month's report is set against the month before, from the same months the overview charts.
   const trend = ov && ov.trend ? ov.trend.filter((m) => m.month <= state.month) : [];
   const prev = trend.find((m) => m.month === addMonths(state.month, -1));
   const prevName = prev ? MONTHS[Number(prev.month.slice(5, 7)) - 1] : "";
   const under = ov && ov.as_of && ov.as_of < range().to;
-  const has = prev && (prev.revenue || prev.expenses) && !under;
-  const split = heroSplit([[sellsOverCounter() ? "Sales" : "Income", income, has ? prev.revenue : 0, prevName], ["Costs", costs, has ? prev.expenses : 0, prevName]],
-    margin != null ? `${margin < 0 ? "−" + -margin : margin}% margin` : null);
-  if (margin != null && margin < 0) split.querySelector(".htag").classList.add("bad");
-  return h("div", { class: "metrics" }, metric(`${r.net_income < 0 ? "Loss" : "Profit"} for ${label}`, r.net_income, split, "hero" + (under ? " soft" : ""), null, null,
-    { chip: has ? trendChip(r.net_income, prev.net_income, prevName.slice(0, 3)) : null, below: ov ? heroChart(ov.daily, state.month, under ? Number(ov.as_of.slice(8, 10)) : 0) : null }));
+  let pIncome = null, pCosts = null, pspan = prevName;
+  if (prev && (prev.revenue || prev.expenses)) {
+    if (!under) { pIncome = prev.revenue; pCosts = prev.expenses; }
+    else if (ov.daily && ov.daily.prev_sales && ov.daily.prev_sales.length) {
+      const ps = ov.daily.prev_sales, pn = ov.daily.prev || [], day = Math.min(Number(ov.as_of.slice(8, 10)), ps.length);
+      pIncome = ps[day - 1]; pCosts = pn.length ? ps[day - 1] - pn[day - 1] : null;
+      pspan = `${prevName.slice(0, 3)} 1–${day}`;
+    }
+  }
+  const stat = (k, cents, ref) => h("div", { class: "ov-stat" }, h("span", { class: "ov-sk" }, k), h("span", { class: "ov-sv" }, dollars(cents)),
+    ref != null ? h("span", { class: "ov-ss" }, `${pspan}: ${dollars(ref)}`) : null);
+  const net = r.net_income;
+  return h("div", { class: "metrics" }, h("div", { class: "metric hero ov" },
+    h("div", { class: "ov-top" },
+      h("div", { class: "ov-main" },
+        h("div", { class: "ov-label" }, `${net < 0 ? "Loss" : "Profit"} for ${label}`),
+        h("div", { class: "ov-fig" + (net < 0 && !under ? " neg" : "") }, net < 0 ? "−$" : "$", figure(net))),
+      margin != null ? h("div", { class: "ov-cmp" },
+        h("span", { class: "ov-delta" + (margin < 0 ? " bad" : "") }, `${margin < 0 ? "−" : ""}${Math.abs(margin)}%`),
+        h("span", { class: "ov-vs" }, "margin")) : null),
+    h("div", { class: "ov-stats" }, stat(sellsOverCounter() ? "Sales" : "Income", income, pIncome), stat("Costs", costs, pCosts))));
 }
 function reports(route) {
   const kind = route.parts[1] || "income";
@@ -4565,7 +4528,7 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, [`${openN} open ${t.one}${openN === 1 ? "" : "s"}`, late.length ? h("span", { class: "late" }, ` · ${dollars(lateSum)} past due`) : null], "hero"),
+      metric(owedLabel, owed, `${openN} open ${t.one}${openN === 1 ? "" : "s"}`, "hero", null, null, { side: late.length ? [dollars(lateSum), "past due", "bad"] : null }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
       const totals = [0, 0, 0, 0, 0];
