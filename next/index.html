@@ -1857,6 +1857,8 @@ function withEntry(no) {
 /** A shop, restaurant or general business takes sales over a counter or a platform; a services business bills by invoice. */
 function sellsOverCounter() { const c = company(); return !c || !["services", "trades", "nonprofit"].includes(c.business_type); }
 /** Whether sales tax is part of this kind of business's books. */
+const KIND_LABEL = { general: "Any other business", restaurant: "Restaurant, café or food truck", retail: "Shop or online store",
+  services: "Professional services or agency", trades: "Construction or trades", nonprofit: "Nonprofit or club" };
 function chargesSalesTax() { const c = company(); return !c || !["services", "nonprofit"].includes(c.business_type); }
 function shownSections() { return SECTIONS.filter((s) => !s.sells || sellsOverCounter()); }
 function drawNav(section) {
@@ -3640,6 +3642,9 @@ function settings(route) {
     const body = {
       business: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, s.company.name)),
         h("div", { class: "pad" }, h("dl", { class: "stack-kv" },
+          company() && company().business_type ? [h("dt", {}, "Kind of business"), h("dd", {}, KIND_LABEL[company().business_type] || "Any other business")] : null,
+          h("dt", {}, "Sales tax"), h("dd", {}, chargesSalesTax() ? "Collected on sales and invoices" : "Not charged"),
+          h("dt", {}, "Currency"), h("dd", {}, "US dollars"),
           h("dt", {}, "Time zone"), h("dd", {}, zoneName(s.company.time_zone)),
           h("dt", {}, "Financial year"), h("dd", {}, years.length ? `${MONTHS[Number(years[0].starts_on.slice(5, 7)) - 1]} to ${MONTHS[Number(years[0].ends_on.slice(5, 7)) - 1]}` : "None set up"))),
         years.length ? [h("h3", { class: "subhead" }, "Financial years"), rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
@@ -4248,9 +4253,9 @@ function salesChannel(id) {
           caption: "Sales are after discounts and refunds. Tax and tips are collected for others and kept out of sales.",
           columns: [
             { label: "Day", wide: true, cell: (d) => {
-              // On a phone the day keeps to two lines: its date, then cash, tax and tips in one quiet line.
+              // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
               const tax = d.tax_to_remit + d.tax_by_platform;
-              const phone = [d.cash_taken ? `${dollars(d.cash_taken)} cash` : null, tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
+              const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
               return [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, longDate(d.date)),
                 d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
                 phone ? h("span", { class: "sub phone-only" }, phone) : null];
