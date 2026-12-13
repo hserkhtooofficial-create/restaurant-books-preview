@@ -1604,6 +1604,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 860px) {
   .plist .pt .who .linkish.rowlink { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* Year-end: the year's headline sits inside its card, so the top card's own frame is dropped. */
+.card.year .year-hero .metric { border: 0; box-shadow: none; background: none; border-radius: 0; padding: var(--s4) var(--s5) var(--s5); }
+.card.year .year-hero { border-bottom: 1px solid var(--line); }
+@media (max-width: 860px) { .card.year .year-hero .metric { padding: var(--s4); } }
 
 </style>
 </head>
@@ -4957,11 +4961,21 @@ function yearSpan(y) {
   return y.starts_on.slice(0, 4) === y.ends_on.slice(0, 4) ? `${a} to ${b}` : `${longDate(y.starts_on)} to ${b}`;
 }
 function yearFigures(y, soFar) {
-  const fig = (k, v, cls) => h("div", { class: "yf" }, h("span", { class: "k" }, k), h("span", { class: "v" + (cls ? " " + cls : "") }, v < 0 ? "−$" : "$", figure(v)));
-  return h("div", { class: "year-figs" },
-    fig(`${sellsOverCounter() ? "Sales" : "Income"}${soFar ? " so far" : ""}`, y.revenue),
-    fig(soFar ? "Costs so far" : "Costs", y.expenses),
-    fig(y.net_income < 0 ? (soFar ? "Loss so far" : "Loss") : (soFar ? "Profit so far" : "Profit"), y.net_income, y.net_income < 0 ? "neg" : "pos"));
+  // The year's headline in the app's top-card pattern: the result on the left, sales on the right, and one strip showing how
+  // much of each dollar of sales went to costs. Each figure appears once: costs in the key, the margin as a share.
+  const sales = sellsOverCounter() ? "sales" : "income", loss = y.net_income < 0;
+  const share = y.revenue ? Math.round((Math.abs(y.net_income) * 100) / y.revenue) : null;
+  const strip = y.revenue > 0 && y.expenses > 0 ? h("div", { class: "hstrip mix" },
+    h("div", { class: "hs-bar", role: "img", "aria-label": `Costs ${dollars(y.expenses)}, ${loss ? "loss" : "profit"} ${share}% of ${sales}` },
+      loss ? [h("span", { class: "t-m0", style: `flex-grow:${y.revenue}` }), h("span", { class: "t-bad", style: `flex-grow:${-y.net_income}` })]
+        : [h("span", { class: "t-m1", style: `flex-grow:${y.expenses}` }), h("span", { class: "t-m0", style: `flex-grow:${y.net_income}` })]),
+    h("ul", { class: "hs-key" },
+      h("li", {}, h("span", { class: "dot " + (loss ? "t-m0" : "t-m1"), "aria-hidden": "true" }), h("span", { class: "hk" }, "Costs"), h("span", { class: "hv" }, dollars(y.expenses))),
+      share != null ? h("li", {}, h("span", { class: "dot " + (loss ? "t-bad" : "t-m0"), "aria-hidden": "true" }), h("span", { class: "hk" }, loss ? "Loss" : "Margin"),
+        h("span", { class: "hv" }, `${loss ? "−" : ""}${share}% of ${sales}`)) : null)) : null;
+  return h("div", { class: "year-hero" },
+    metric(`${loss ? "Loss" : "Profit"}${soFar ? " so far" : ""}`, y.net_income, null, "hero", null, null, {
+      side: [dollars(y.revenue), `${sales}${soFar ? " so far" : ""}`], below: strip }));
 }
 /** A year's chart always shows its twelve months, so a year under way reads as part of a whole year, not a cut-off one. */
 function yearSlots() { return 12; }
