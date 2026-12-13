@@ -4773,7 +4773,7 @@ function trade(route) {
         metric(t.party === "customer" ? "Customers who owe you" : "Suppliers you owe", owing.length ? `${owing.length} of ${people.length}` : "None",
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
           // The total on the right; the key gives each one's share, since the list below already gives the amounts.
-          { side: owing.length ? [dollars(owing.reduce((n, p) => n + p.owed, 0)), t.party === "customer" ? "owed to you" : "you owe"] : null,
+          { side: owing.length ? [dollars(owing.reduce((n, p) => n + p.owed, 0)), "in all"] : null,
             below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { rows: true, amounts: false, label: `Owed by ${t.party}` }) : null,
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "No one is past due")) : null }));
       return [toolbar, partySummary,
