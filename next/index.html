@@ -1580,6 +1580,16 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .state-ok svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 /* Account rows open the account, so they keep their chevron on a phone too. */
 .rows .row.acct > .rc { display: inline-flex; }
+/* Review 11: a name that shares its line with an amount keeps to that one line. The gap to the figure is a little tighter, so
+   most names fit whole; a name too long for it ends in "…" (the full name is on the record it opens) rather than wrapping
+   to a second line while space sits free beside the figure. Report lines have no avatar and keep wrapping in full. */
+@media (max-width: 860px) {
+  .plist > li { column-gap: 12px; }
+  .plist .pt .who > span:last-child { white-space: nowrap; text-overflow: ellipsis; }
+  .rows .row:has(> .avatar):has(> .rv > .num) .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The note beside a flag ("Draft", "To match") shares its line rather than pushing the flag under it. */
+  .rows .row:has(> .rv > :nth-child(2)) .rs { flex: 1 1 0; }
+}
 
 </style>
 </head>
@@ -3124,10 +3134,8 @@ function reconciliation(route) {
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
-        // A busy account is grouped under day headings; a quiet one (a card used a few times a month) would get a heading for
-        // every row, so there each row carries its own date instead.
-        txns.length ? [rowList(txns.length >= byDay.length * 2 ? byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])
-            : byDay.flatMap((d) => d.rows.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date), l.sub].filter(Boolean).join(" · ") }; }))),
+        // Days as bands on every account, bank or card, so the two read the same way.
+        txns.length ? [rowList(byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])),
           h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} ${card ? "card" : "bank"} line${posted.length === 1 ? "" : "s"}`), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
@@ -3159,6 +3167,9 @@ function bankPayee(t) {
   }
   if (!name) name = isCheck ? `Check ${t.check_no}` : payee(t.description);
   name = merchant(name);
+  // A reference after the name ("Square payout SQ-20261202") goes under it, so the name reads the same on every row.
+  const ref = !isCheck && name.match(/^(.*\S)\s+([A-Z][A-Z0-9]*-\d[\dA-Z-]*)$/);
+  if (ref) { name = ref[1]; what = what ? `${what}, ${ref[2]}` : ref[2]; }
   if (isCheck && name !== `Check ${t.check_no}`) what = what ? `${what}, check ${t.check_no}` : `Check ${t.check_no}`;
   return { name, what, isCheck };
 }
@@ -3241,7 +3252,7 @@ function statements(list, accounts, one) {
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => title(r.account) },
         one ? { label: "Reconciled", phone: true, phoneSub: true, cell: (r) => h("span", { class: "phoneonly" }, r.status === "complete" ? "Reconciled" : "Started, not finished") } : null,
-        { label: "Status", cell: (r) => r.status === "complete" ? null : badge("warn", "In progress") },
+        { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
     }, 4, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
