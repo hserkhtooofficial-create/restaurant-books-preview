@@ -1508,6 +1508,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+9) { display: none; }
   .table-wrap.clip .phone-row { display: flex; }
 }
+/* An empty date shows its mm/dd/yyyy as a quiet hint, like any other placeholder. */
+.field input[type="date"][data-empty]::-webkit-datetime-edit { color: var(--faint); }
 
 </style>
 </head>
@@ -4606,7 +4608,10 @@ async function docDialog(t, people, docs = []) {
   let settings;
   try { settings = await companySettings(); } catch (err) { say(err.message); return; }
   // An invoice line is a sale, or money held for the customer (a deposit, a gift card); a card balance or a tax owed never is.
-  const fits = (a) => t.kind !== "invoice" || a.class === "revenue" || /deposit|gift|unearned|retainer/i.test(a.title);
+  // A bill buys a cost or something the business will own (stock, a prepayment, equipment), never money in a bank,
+  // a payout on its way, a transfer in transit or the depreciation that builds up against equipment.
+  const fits = (a) => t.kind === "invoice" ? a.class === "revenue" || /deposit|gift|unearned|retainer/i.test(a.title)
+    : a.class !== "asset" || (Number(a.code) >= 1350 && !/depreciation|in transit/i.test(a.title));
   const accounts = settings.accounts.filter((a) => a.active && !a.control && !a.role && t.lineAccounts.includes(a.class) && fits(a))
     .sort((a, b) => t.lineAccounts.indexOf(a.class) - t.lineAccounts.indexOf(b.class) || a.code.localeCompare(b.code));
   const preferred = accounts.find((a) => a.class === t.lineAccounts[0]);
@@ -4662,7 +4667,7 @@ async function docDialog(t, people, docs = []) {
           field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }), t.refHint)),
         h("div", { class: "row2 pair" },
           field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
-          field("Due", h("input", { name: "due_on", type: "date" }), `Blank uses the ${t.party}'s terms.`)),
+          field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms.")),
         lines,
         h("button", { class: "btn quiet addline", type: "button", onclick: addLine }, icon("M12 5v14|M5 12h14"), "Add a line"),
         t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales: it is owed to the tax office.") : null,
