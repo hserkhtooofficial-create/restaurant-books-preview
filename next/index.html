@@ -1425,6 +1425,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 860px) { .year-sub { padding-left: var(--s4); padding-right: var(--s4); } }
 .plot .cols.few > .col .ml { visibility: visible; }
 @media (max-width: 860px) { .year-actions { padding-left: var(--s4); padding-right: var(--s4); } }
+.me-card .sub > span { display: block; }
+.card.setmenu.me .me-card { padding-top: var(--s2); }
 
 </style>
 </head>
@@ -3732,10 +3734,10 @@ function accountCard() {
   const me = state.me.user;
   if (!state.me.signin_on || !me) return null;
   const what = isOwner() ? (me.all_businesses && state.companies.length > 1 ? "Owner of every business here" : "Owner") : `${ROLES[me.role][0]}: ${ROLES[me.role][1].replace(/^./, (c) => c.toLowerCase())}`;
-  return h("section", { class: "card", "aria-labelledby": "h-me" },
-    h("header", {}, h("h2", { id: "h-me" }, "Your account")),
+  return h("section", { class: "card setmenu me", "aria-labelledby": "h-me" },
+    h("h2", { class: "overline", id: "h-me" }, "Your account"),
     h("div", { class: "me-card" },
-      h("div", { class: "grow" }, nameTag(me.name, h("span", { class: "sub" }, `${me.email} · ${what}`))),
+      h("div", { class: "grow" }, nameTag(me.name, h("span", { class: "sub" }, h("span", {}, me.email), h("span", {}, what)))),
       h("span", { class: "actions" },
         h("button", { class: "btn", type: "button", onclick: passwordDialog }, "Change password"),
         actionButton("Sign out", "quiet", async () => {
