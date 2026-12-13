@@ -4769,8 +4769,10 @@ function trade(route) {
       const partySummary = h("div", { class: "metrics" },
         metric(t.party === "customer" ? "Customers who owe you" : "Suppliers you owe", owing.length ? `${owing.length} of ${people.length}` : "None",
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
-          { side: lateP ? [String(lateP), "past due", "bad"] : null,
-            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { rows: true, label: `Owed by ${t.party}` }) : null }));
+          // The total on the right; the key gives each one's share, since the list below already gives the amounts.
+          { side: owing.length ? [dollars(owing.reduce((n, p) => n + p.owed, 0)), t.party === "customer" ? "owed to you" : "you owe"] : null,
+            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { rows: true, amounts: false, label: `Owed by ${t.party}` }) : null,
+            foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "No one is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
           h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
@@ -4779,7 +4781,7 @@ function trade(route) {
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
               { label: "Email", phone: false, cell: (p) => p.email ? h("span", { class: "muted" }, p.email) : null },
               { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
-              { label: "Owed", num: true, primary: true, cell: (p) => money(p.owed) },
+              { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : null) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
             ],
