@@ -4339,7 +4339,7 @@ function salesChannel(id) {
     return [
       backTo(link(["sales"]), "All channels"),
       h("div", { class: "metrics" },
-        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), `${days.length} day${days.length === 1 ? "" : "s"} in ${monthName(state.month)}, after discounts and refunds`, "hero", null, null,
+        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, with ${dollars(tax)} tax collected on top` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
           { side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null })),
       // The same grouped list as the Sales page under its headline, rather than a lone wide tile over two small ones.
       stats([["Paid out to you", total(payouts, "net_paid"), `${payouts.length} payout${payouts.length === 1 ? "" : "s"}, with tax and tips`],
@@ -4356,7 +4356,7 @@ function salesChannel(id) {
             { label: "Paid to you", num: true, primary: true, cell: (p) => amount(p.net_paid) },
           ],
           rows: c.payouts,
-          foot: h("tr", {}, h("td", {}, `Paid out in ${monthName(state.month)}`), h("td", { class: "num" }, money(payouts.reduce((s, p) => s + fees(p), 0))), h("td", {}), h("td", { class: "num" }, money(total(payouts, "net_paid")))),
+          // No total row: the tiles above already give the month's payouts and fees.
         }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
@@ -4377,7 +4377,6 @@ function salesChannel(id) {
             { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
           ],
           rows: c.days,
-          foot: h("tr", {}, h("td", {}, `Total for ${monthName(state.month)}`), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))), h("td", { class: "num" }, money(total(days, "tips"))), h("td", {}), h("td", { class: "num" }, money(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))),
         }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in.")),
     ];
   });
