@@ -1696,6 +1696,12 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 /* Review 13: on a main tab the chip shows the whole name when the title leaves room, else the badge alone. */
 @media (max-width: 600px) { .top .bizchip { max-width: 58%; } }
 
+/* Review 13: beside a badge the second line has little room; it keeps to one line so every row in a list is the same height.
+   The row opens to the full detail. */
+@media (max-width: 860px) {
+  .rows .row:has(> .rv > :nth-child(2)) .rs { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; }
+}
+
 </style>
 </head>
 <body>
@@ -5309,7 +5315,7 @@ function expenses() {
           below: partsStrip(Object.values(e.rows.reduce((m, r) => { const k = paidFrom(r.paid_from) || "Other"; (m[k] = m[k] || { title: k, amount: 0 }).amount += r.amount; return m; }, {})), { rows: true, label: "Paid from" }),
           // Where the receipts stand, in one line under the figures: the list of what waits is the card below.
           foot: h("div", { class: "rtl" }, w.missing || w.to_confirm
-            ? statusLine(false, [w.missing ? `${plural(w.missing, "receipt")} missing in the last 12 months, for ${dollars(w.missing_amount)}` : null, w.to_confirm ? `${plural(w.to_confirm, "receipt")} to confirm` : null].filter(Boolean).join(" · "))
+            ? statusLine(false, [w.missing ? `${plural(w.missing, "receipt")} missing` : null, w.to_confirm ? `${w.to_confirm} to confirm` : null].filter(Boolean).join(" · "))
             : statusLine(true, "Every receipt is in and checked")) }),
       null);
     const order = { "to-confirm": 0, missing: 1 };
