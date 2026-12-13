@@ -897,22 +897,7 @@ tfoot td strong, tr.total td strong, tr.subtotal td strong { font-weight: 600; }
   .dialog .choices .field, .dialog .choices > * { max-width: 100%; }
 }
 /* How late: one bar split by lateness. Blue is not yet due; later money runs from light to deep red. */
-.agebar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--fill); }
-.agebar > span { min-width: 4px; }
-.agelist { list-style: none; margin: var(--s3) 0 0; padding: 0; }
-.agelist li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; min-height: 40px; }
-.agelist li + li { border-top: 1px solid var(--divider); }
-.agelist .k { color: var(--text); font-size: var(--f-table); }
-.agelist .num { font-weight: 500; color: var(--ink); }
-.agelist .num.late { color: var(--bad); }
-.agelist .num.muted { color: var(--faint); }
 .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.age0 { background: var(--accent); }
-.age1 { background: #f2b8b2; }
-.age2 { background: #e58a80; }
-.age3 { background: #cf5a4e; }
-.age4 { background: #a8261b; }
-@media (prefers-color-scheme: dark) { .age1 { background: #6b3430; } .age2 { background: #9a4339; } .age3 { background: #c85447; } .age4 { background: #f0705f; } }
 
 /* Round 10: the date range beside the period pill may take a second line rather than be cut off. */
 @media (max-width: 860px) {
@@ -2416,7 +2401,7 @@ function ovChart(cur, prevAll, days, o) {
       showPrev ? h("span", { class: `ov-end prev${edge(px)}${prevLow ? " below" : ""}`, style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }, `${o.pmon} ${shortMoney(prev[pl])}`) : null,
       pl > 0 ? h("span", { class: "ov-pdot", style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }) : null,
       h("span", { class: "ov-dot", style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }),
-      h("span", { class: `ov-end cur${edge(lx)}${curLow ? " below" : ""}`, style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }, `${o.mon} ${shortMoney(cur[last])}`)),
+      h("span", { class: `ov-end cur${edge(lx)}${curLow ? " below" : ""}`, style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }, o.mon)),
     h("div", { class: "ov-ticks", "aria-hidden": "true" }, h("span", {}, `${o.mon} 1`), h("span", {}, `${o.mon} ${span}`)));
 }
 function overview() {
@@ -4557,7 +4542,6 @@ function trade(route) {
     const live = docs.filter((d) => d.status !== "void");
     const owed = live.reduce((s, d) => s + d.owed, 0);
     const late = live.filter((d) => d.status === "overdue");
-    const lateSum = late.reduce((s, d) => s + d.owed, 0);
     const openN = live.filter((d) => d.owed > 0).length;
     const tabs = h("nav", { class: "utabs", "aria-label": `${t.Title} or ${t.parties}` },
       h("a", { href: link([route.section]), "aria-current": showParties ? null : "page" }, t.Title),
@@ -4569,21 +4553,10 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [dollars(lateSum), "past due", "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)) }),
+      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)) }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
-      const totals = [0, 0, 0, 0, 0];
-      people.forEach((p) => p.aging.forEach((v, i) => { totals[i] += v; }));
       return [toolbar, summary,
-        h("section", { class: "card", "aria-labelledby": "h-aging" },
-          h("header", {}, h("h2", { id: "h-aging" }, "How late"), h("span", { class: "muted small" }, `Days past the due date, as of ${longDate(asOf(to))}`)),
-          // One bar split by lateness, then a line for each part: where the money is, at a glance.
-          h("div", { class: "pad agewrap" },
-            h("div", { class: "agebar", role: "img", "aria-label": "How what is owed splits by days past due" },
-              totals.map((v, i) => v > 0 ? h("span", { class: "age" + i, style: `flex:${v}` }) : null)),
-            h("ul", { class: "agelist" }, ["Not yet due", "1 to 30 days late", "31 to 60 days late", "61 to 90 days late", "Over 90 days late"].map((k, i) => totals[i] ? 
-              h("li", {}, h("span", { class: "dot age" + i, "aria-hidden": "true" }), h("span", { class: "k" }, k),
-                h("span", { class: "num" + (i > 0 ? " late" : "") }, dollars(totals[i]))) : null)))),
         h("section", { class: "card", "aria-labelledby": "h-people" },
           h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
           people.length ? table({ stack: true,
