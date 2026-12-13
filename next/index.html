@@ -1548,6 +1548,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hs-key.rows li { font-size: 0.8125rem; color: var(--hero-text); }
 .hstrip .t-out { background: #98a2b3; }
 @media (prefers-color-scheme: dark) { .hstrip .t-out { background: #667085; } }
+/* A note under a hero's strip keeps the same gap the strip keeps from the figures. */
+.metric.hero .hstrip + .n{margin-top:var(--s3)}
 
 </style>
 </head>
