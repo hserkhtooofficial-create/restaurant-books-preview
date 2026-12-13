@@ -3310,7 +3310,7 @@ function reconDetail(account, id) {
         const onlyLines = lines && r.blocked_by.length === 1;
         const msg = done ? [true, "Matched to the books and agrees to the cent"]
           : !blocked ? [true, "Ready to complete: everything is matched"]
-            : onlyLines ? [false, `${lines} ${word} line${lines === 1 ? "" : "s"} to match before it can be completed`]
+            : onlyLines ? [false, `${lines} ${word} line${lines === 1 ? "" : "s"} left to match`]
               : [false, "It can't be completed yet"];
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
