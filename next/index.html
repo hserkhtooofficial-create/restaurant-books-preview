@@ -4701,7 +4701,9 @@ function salesChannel(id) {
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
         c.days.length ? phoneClip(table({
-          caption: total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.",
+          // Cash taken at the counter never passes through the payouts, so the note says why payouts are less than sales.
+          caption: (total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.")
+            + (total(days, "cash_taken") ? ` Cash taken at the counter, ${dollars(total(days, "cash_taken"))} this month, isn't in the payouts.` : ""),
           columns: [
             { label: "Day", wide: true, cell: (d) => {
               // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
