@@ -5141,11 +5141,12 @@ function expenses() {
       // The total on the left, how many purchases on the right, and which account each was paid from under them.
       metric("Paid without a bill", t.amount, t.count ? null : "Nothing paid straight from your accounts this month", "hero", null, null,
         { side: t.count ? [String(t.count), `purchase${t.count === 1 ? "" : "s"}`] : null,
-          below: partsStrip(Object.values(e.rows.reduce((m, r) => { const k = paidFrom(r.paid_from) || "Other"; (m[k] = m[k] || { title: k, amount: 0 }).amount += r.amount; return m; }, {})), { rows: true, label: "Paid from" }) }),
+          below: partsStrip(Object.values(e.rows.reduce((m, r) => { const k = paidFrom(r.paid_from) || "Other"; (m[k] = m[k] || { title: k, amount: 0 }).amount += r.amount; return m; }, {})), { rows: true, label: "Paid from" }),
+          // Where the receipts stand, in one line under the figures: the list of what waits is the card below.
+          foot: h("div", { class: "rtl" }, w.missing || w.to_confirm
+            ? statusLine(false, [w.missing ? `${plural(w.missing, "receipt")} missing, ${dollars(w.missing_amount)} of costs` : null, w.to_confirm ? `${plural(w.to_confirm, "receipt")} to confirm` : null].filter(Boolean).join(" · "))
+            : statusLine(true, "Every receipt is in and checked")) }),
       null);
-    const counts = stats([
-      ["Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Read from photos" : "All checked"],
-      ["Missing receipts", String(w.missing), w.missing ? `${dollars(w.missing_amount)} of costs` : "None missing"]]);
     const order = { "to-confirm": 0, missing: 1 };
     const waiting = w.rows.slice().sort((a, b) => b.date.localeCompare(a.date) || order[a.status] - order[b.status]);
     const columns = [
@@ -5173,7 +5174,7 @@ function expenses() {
       t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
-    return [summary, counts, waitingCard, categories, list];
+    return [summary, waitingCard, categories, list];
   });
 }
 
