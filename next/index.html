@@ -3729,7 +3729,7 @@ function salesTax(r, tabs, keep) {
     h("div", { class: "metrics" }, metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
       side: r.last_paid ? [shortDate(r.last_paid.date), "last paid"] : null,
       below: partsStrip([
-        { title: `Carried in from before ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
+        { title: `Owed on ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
         { title: `Collected since ${shortDate(r.from)}`, amount: r.collected, tone: "t-m0" },
         { title: "Paid", amount: -r.paid },
       ], { keepOrder: true, rows: true, less: "Paid to the tax office", label: "Sales tax owed" }),
