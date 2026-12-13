@@ -2534,7 +2534,8 @@ function partsStrip(items, o = {}) {
   let parts = items.filter((l) => l.amount > 0);
   if (!o.keepOrder) parts = parts.slice().sort((a, b) => b.amount - a.amount);
   if (parts.length < 2) return null;
-  const shown = parts.length > 3 ? [...parts.slice(0, 2), { title: "Other", amount: parts.slice(2).reduce((n, l) => n + l.amount, 0) }] : parts;
+  const max = o.max || 3;
+  const shown = parts.length > max ? [...parts.slice(0, max - 1), { title: "Other", amount: parts.slice(max - 1).reduce((n, l) => n + l.amount, 0) }] : parts;
   const less = -items.filter((l) => l.amount < 0).reduce((n, l) => n + l.amount, 0);
   const sum = shown.reduce((n, l) => n + l.amount, 0);
   // Whole percents that add up to 100: round down, then give the leftover points to the largest remainders.
@@ -2543,20 +2544,25 @@ function partsStrip(items, o = {}) {
   // A part too small for a whole percent reads "<1%", so the one beside it can't read 100%.
   const pct = (i) => (!whole[i] ? "<1%" : whole[i] === 100 && shown.length > 1 ? ">99%" : `${whole[i]}%`);
   const tone = (l, i) => l.tone || "t-m" + i;
-  const withAmounts = o.amounts !== false;
+  // A figure already on the card (the headline, or the one on its right) is not printed again: its line keeps its share.
+  const onCard = new Set(o.shown || []);
+  const amt = (l) => (onCard.has(l.amount) ? null : dollars(l.amount));
   return h("div", { class: "hstrip mix" },
-    h("div", { class: "hs-bar", role: "img", "aria-label": `${o.label || "Split"}: ` + shown.map((l, i) => `${l.title} ${withAmounts ? dollars(l.amount) : pct(i)}`).join(", ") },
+    h("div", { class: "hs-bar", role: "img", "aria-label": `${o.label || "Split"}: ` + shown.map((l, i) => `${l.title} ${dollars(l.amount)}`).join(", ") },
       shown.map((l, i) => h("span", { class: tone(l, i), style: `flex-grow:${l.amount}` }))),
-    o.rows
-      ? h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
-        h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-        h("span", { class: "hp" }, o.pct === false ? null : pct(i)), withAmounts ? h("span", { class: "hv" }, dollars(l.amount)) : null)),
-        // What comes off the parts (discounts, refunds) as its own line, so the lines add up to the headline above them.
-        less && withAmounts ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
-          h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null)
-      : h("ul", { class: "hs-key" }, shown.map((l, i) => h("li", {},
-        h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-        h("span", { class: "hv" }, withAmounts ? dollars(l.amount) : pct(i))))));
+    h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
+      h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
+      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" }, amt(l)))),
+      // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
+      less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
+        h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
+}
+/** A result in the top-card pattern: profit on the left, sales on the right, and a strip of where sales went (costs, and
+ *  what was kept). A loss shows costs on the right, split into what sales covered and the loss. */
+function resultParts(income, net, salesWord) {
+  const costs = income - net;
+  if (net >= 0) return { side: [dollars(income), salesWord], below: income > 0 && costs > 0 ? partsStrip([{ title: "Costs", amount: costs, tone: "t-m1" }, { title: "Profit", amount: net, tone: "t-profit" }], { keepOrder: true, shown: [net, income], label: `Where ${salesWord} went` }) : null };
+  return { side: [dollars(costs), "costs"], below: income > 0 ? partsStrip([{ title: `Covered by ${salesWord}`, amount: income, tone: "t-m0" }, { title: "Loss", amount: -net, tone: "t-bad" }], { keepOrder: true, shown: [-net, costs], label: "How costs were met" }) : null };
 }
 function overview() {
   const { from, to } = range();
@@ -3436,8 +3442,12 @@ function reconDetail(account, id) {
               : [false, "It can't be completed yet"];
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
-            side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"]
-              : r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
+            side: r.difference ? [dollars(Math.abs(r.difference)), "still to explain"] : [dollars(0), "difference"],
+            below: r.difference ? null : partsStrip([
+              { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
+              { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
+              { title: "less", amount: -outIn }],
+            { keepOrder: true, less: card ? "Less charges not yet posted" : "Less deposits not yet at the bank", label: "How the books reach the statement" }),
             foot: h("div", { class: "rtl", id: "why-blocked" }, statusLine(msg[0], msg[1])) }));
       })(),
       // More than one thing in the way: each is listed, as the status line can only name one.
@@ -3467,7 +3477,9 @@ function reconDetail(account, id) {
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
             sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
             amount: flow(o.amount) }; }))) : null,
-      h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
+      // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
+      // is for a statement still being matched.
+      r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
           // Outstanding items as they sit in the books (a check written is negative, a deposit on its way positive);
@@ -3751,8 +3763,7 @@ function costLines(r, lines) {
  *  same row, then sales and costs as a pair, each set against the same days of last month (a month under way) or the whole
  *  month before (a finished one). The overview carries the chart; here the lines of the report follow straight after. */
 function reportHero(r, label, ov) {
-  const income = r.total_revenue, costs = income - r.net_income;
-  const margin = income > 0 ? Math.round(r.net_income / income * 100) : null;
+  const income = r.total_revenue;
   const trend = ov && ov.trend ? ov.trend.filter((m) => m.month <= state.month) : [];
   const prev = trend.find((m) => m.month === addMonths(state.month, -1));
   const prevName = prev ? MONTHS[Number(prev.month.slice(5, 7)) - 1] : "";
@@ -3766,18 +3777,15 @@ function reportHero(r, label, ov) {
       pspan = `${prevName.slice(0, 3)} 1–${day}`;
     }
   }
-  const stat = (k, cents, ref) => h("div", { class: "ov-stat" }, h("span", { class: "ov-sk" }, k), h("span", { class: "ov-sv" }, dollars(cents)),
-    ref != null ? h("span", { class: "ov-ss" }, `${pspan}: ${dollars(ref)}`) : null);
   const net = r.net_income;
-  return h("div", { class: "metrics" }, h("div", { class: "metric hero ov" },
-    h("div", { class: "ov-top" },
-      h("div", { class: "ov-main" },
-        h("div", { class: "ov-label" }, `${net < 0 ? "Loss" : "Profit"} for ${label}`),
-        h("div", { class: "ov-fig" + (net < 0 && !under ? " neg" : "") }, net < 0 ? "−$" : "$", figure(net))),
-      margin != null ? h("div", { class: "ov-cmp" },
-        h("span", { class: "ov-delta" + (margin < 0 ? " bad" : "") }, `${margin < 0 ? "−" : ""}${Math.abs(margin)}%`),
-        h("span", { class: "ov-vs" }, "margin")) : null),
-    h("div", { class: "ov-stats" }, stat(sellsOverCounter() ? "Sales" : "Income", income, pIncome), stat("Costs", costs, pCosts))));
+  const salesWord = sellsOverCounter() ? "sales" : "income";
+  // The top-card pattern of every tab: the result on the left, sales on the right, where sales went in the strip, and how it
+  // compares with the month before in the line at the foot.
+  const pNet = pIncome != null && pCosts != null ? pIncome - pCosts : null;
+  const was = (c) => (c < 0 ? "−" : "") + dollars(Math.abs(c));
+  return h("div", { class: "metrics" }, metric(`${net < 0 ? "Loss" : "Profit"} for ${label}`, net, null, "hero", null, null, {
+    ...resultParts(income, net, salesWord),
+    foot: pNet != null ? h("div", { class: "rtl" }, statusLine(net >= pNet, `${net >= pNet ? "Up" : "Down"} from ${was(pNet)} in ${pspan}`)) : null }));
 }
 function reports(route) {
   const kind = route.parts[1] || "income";
@@ -3838,6 +3846,8 @@ function reports(route) {
     screen("the report", () => api("/api/report/trial", params), (r) => [tabs,
       h("div", { class: "metrics" }, metric("Total debits", r.debits, null, "hero", null, null, {
         side: [String(r.rows.length), r.rows.length === 1 ? "account" : "accounts"],
+        below: partsStrip(Object.values(r.rows.reduce((m, x) => { const k = ({ 1: "What it owns", 3: "Owner's draws", 4: "Discounts and refunds" })[String(x.code)[0]] || (String(x.code)[0] >= "5" ? "Costs" : "Other");
+          (m[k] = m[k] || { title: k, amount: 0 }).amount += x.debit || 0; return m; }, {})), { max: 4, label: "Debits by kind of account" }),
         foot: h("div", { class: "rtl" }, r.debits === r.credits ? statusLine(true, "Debits equal credits, to the cent") : statusLine(false, `Credits are ${dollars(Math.abs(r.debits - r.credits))} ${r.credits > r.debits ? "more" : "less"} than debits`)) })),
       h("section", { class: "card" },
       r.rows.length ? h("div", { class: "tb", role: "table", "aria-label": "Trial balance" },
@@ -4248,7 +4258,7 @@ function worthHero(owns, owes, check) {
   if (!owns && !owes) return null;
   const stake = owns - owes;
   const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
-    { keepOrder: true, amounts: false, label: "What the business owns" }) : null;
+    { keepOrder: true, shown: [owes], label: "What the business owns" }) : null;
   const foot = stake < 0 ? statusLine(false, `It owes ${dollars(-stake)} more than it owns`)
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
   return h("div", { class: "metrics" }, metric("What the business owns", owns, null, "hero", null, null, {
@@ -4635,7 +4645,7 @@ function sales(route) {
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(chs)(c) })), { amounts: false, label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(chs)(c) })), { label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
@@ -4701,10 +4711,11 @@ function salesChannel(id) {
           // The headline pattern of the other tabs: sales and a day's average on top, then what the payouts held (the part
           // paid to you and the part kept as fees) in one strip, and a line saying whether every payout is in the books.
           { noteFirst: true, side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null,
-            below: payouts.length ? partsStrip([
-              { title: "Paid to you", amount: total(payouts, "net_paid"), tone: "t-m0" },
-              { title: "Fees", amount: payouts.reduce((s, p) => s + fees(p), 0), tone: "t-out" }],
-            { keepOrder: true, label: `Payouts, with tax${total(days, "tips") ? " and tips" : ""}` }) : null,
+            below: payouts.length ? ((sold, fee) => partsStrip([
+              // Fees are charged as each payout is made, so in a month still under way they are the fees charged so far.
+              { title: "Yours after fees", amount: sold - fee, tone: "t-m0" },
+              { title: asOf(to) < to ? "Fees charged so far" : "Fees", amount: fee, tone: "t-out" }],
+            { keepOrder: true, label: "Sales, after fees" }))(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), payouts.reduce((s, p) => s + fees(p), 0)) : null,
             foot: payouts.length ? h("div", { class: "rtl" }, ((open) => statusLine(!open,
               open ? `${open} payout${open === 1 ? " isn't" : "s aren't"} in the books yet` : `${payouts.length === 1 ? "The payout is" : `All ${payouts.length} payouts are`} in the books`))(payouts.filter((p) => !p.voucher_no).length)) : null })),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
@@ -4880,20 +4891,13 @@ function today() { if (window.BOOKS_TODAY) return window.BOOKS_TODAY; const d = 
 /** What is still owed, by how late it is, as one bar split in proportion and a key under it: the shape of the money
  *  owed at a glance, the way bookkeeping apps show receivables aging. Only the parts that hold money are shown. */
 function agingStrip(docs, day) {
-  const parts = [["Not due yet", 0, "ok"], ["1 to 30 days late", 0, "warn"], ["31 to 60 days late", 0, "bad"], ["Over 60 days late", 0, "worst"]];
+  const parts = [["Due within 7 days", 0, "t-m0"], ["Due later", 0, "t-m1"], ["1 to 30 days past due", 0, "t-warn"], ["31 to 60 days past due", 0, "t-bad"], ["Over 60 days past due", 0, "t-worst"]];
   for (const d of docs) {
     if (!(d.owed > 0)) continue;
     const late = d.due_on ? daysBetween(d.due_on, day) : 0;
-    parts[late <= 0 ? 0 : late <= 30 ? 1 : late <= 60 ? 2 : 3][1] += d.owed;
+    parts[late <= 0 ? (late >= -7 ? 0 : 1) : late <= 30 ? 2 : late <= 60 ? 3 : 4][1] += d.owed;
   }
-  const total = parts.reduce((n, p) => n + p[1], 0), shown = parts.filter((p) => p[1] > 0);
-  if (!total) return null;
-  // One part alone would be a full bar and the headline figure again: a status line says the same in words.
-  if (shown.length === 1) return h("div", { class: "rtl" }, statusLine(shown[0][2] === "ok", shown[0][2] === "ok" ? "None of it is late" : `All of it is ${shown[0][0].toLowerCase()}`));
-  return h("div", { class: "hstrip" },
-    h("div", { class: "hs-bar", role: "img", "aria-label": shown.map((p) => `${p[0]} ${dollars(p[1])}`).join(", ") },
-      shown.map((p) => h("span", { class: "t-" + p[2], style: `flex-grow:${p[1]}` }))),
-    h("ul", { class: "hs-key" }, shown.map((p) => h("li", {}, h("span", { class: "dot t-" + p[2], "aria-hidden": "true" }), h("span", { class: "hk" }, p[0]), h("span", { class: "hv" }, dollars(p[1]))))));
+  return partsStrip(parts.map(([title, amount, tone]) => ({ title, amount, tone })), { keepOrder: true, max: 5, label: "By due date" });
 }
 function trade(route) {
   const t = TRADE[route.section];
@@ -4924,19 +4928,22 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)) }),
+      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)),
+        // The amounts are in the key; the line says how far behind the oldest one is.
+        foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
+          late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
       // This tab's own headline: who the money is with, not the total the first tab already shows.
       const owing = people.filter((p) => p.owed > 0).sort((a, b) => b.owed - a.owed);
       const lateP = people.filter((p) => p.aging.slice(1).reduce((a, b) => a + b, 0) > 0).length;
       const partySummary = h("div", { class: "metrics" },
-        metric(t.party === "customer" ? "Customers who owe you" : "Suppliers you owe", owing.length ? `${owing.length} of ${people.length}` : "None",
+        metric(t.party === "customer" ? "Customers owe you" : "You owe suppliers", owing.reduce((n, p) => n + p.owed, 0),
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
-          // The total on the right; the key gives each one's share, since the list below already gives the amounts.
-          { side: owing.length ? [dollars(owing.reduce((n, p) => n + p.owed, 0)), "in all"] : null,
-            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { rows: true, amounts: false, label: `Owed by ${t.party}` }) : null,
-            foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "No one is past due")) : null }));
+          // The total on the left, how many owe on the right, and the biggest ones in the key.
+          { side: owing.length ? [`${owing.length} of ${people.length}`, `${t.party}s`] : null,
+            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}` }) : null,
+            foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
           h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
@@ -5197,21 +5204,10 @@ function yearSpan(y) {
   return y.starts_on.slice(0, 4) === y.ends_on.slice(0, 4) ? `${a} to ${b}` : `${longDate(y.starts_on)} to ${b}`;
 }
 function yearFigures(y, soFar) {
-  // The year's headline in the app's top-card pattern: the result on the left, sales on the right, and one strip showing how
-  // much of each dollar of sales went to costs. Each figure appears once: costs in the key, the margin as a share.
   const sales = sellsOverCounter() ? "sales" : "income", loss = y.net_income < 0;
-  const share = y.revenue ? Math.round((Math.abs(y.net_income) * 100) / y.revenue) : null;
-  const strip = y.revenue > 0 && y.expenses > 0 ? h("div", { class: "hstrip mix" },
-    h("div", { class: "hs-bar", role: "img", "aria-label": `Costs ${dollars(y.expenses)}, ${loss ? "loss" : "profit"} ${share}% of ${sales}` },
-      loss ? [h("span", { class: "t-m0", style: `flex-grow:${y.revenue}` }), h("span", { class: "t-bad", style: `flex-grow:${-y.net_income}` })]
-        : [h("span", { class: "t-m1", style: `flex-grow:${y.expenses}` }), h("span", { class: "t-profit", style: `flex-grow:${y.net_income}` })]),
-    h("ul", { class: "hs-key" },
-      h("li", {}, h("span", { class: "dot " + (loss ? "t-m0" : "t-m1"), "aria-hidden": "true" }), h("span", { class: "hk" }, "Costs"), h("span", { class: "hv" }, dollars(y.expenses))),
-      share != null ? h("li", {}, h("span", { class: "dot " + (loss ? "t-bad" : "t-profit"), "aria-hidden": "true" }), h("span", { class: "hk" }, loss ? "Loss" : "Margin"),
-        h("span", { class: "hv" }, `${loss ? "−" : ""}${share}% of ${sales}`)) : null)) : null;
+  const parts = resultParts(y.revenue, y.net_income, `${sales}${soFar ? " so far" : ""}`);
   return h("div", { class: "year-hero" },
-    metric(`${loss ? "Loss" : "Profit"}${soFar ? " so far" : ""}`, y.net_income, null, "hero", null, null, {
-      side: [dollars(y.revenue), `${sales}${soFar ? " so far" : ""}`], below: strip }));
+    metric(`${loss ? "Loss" : "Profit"}${soFar ? " so far" : ""}`, y.net_income, null, "hero", null, null, parts));
 }
 /** A year's chart always shows its twelve months, so a year under way reads as part of a whole year, not a cut-off one. */
 function yearSlots() { return 12; }
