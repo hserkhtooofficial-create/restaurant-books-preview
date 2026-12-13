@@ -3227,6 +3227,8 @@ function bankPayee(t) {
   const ref = !isCheck && name.match(/^(.*\S)\s+([A-Z][A-Z0-9]*-\d[\dA-Z-]*)$/);
   if (ref) { name = ref[1]; what = what ? `${what}, ${ref[2]}` : ref[2]; }
   if (isCheck && name !== `Check ${t.check_no}`) what = what ? `${what}, check ${t.check_no}` : `Check ${t.check_no}`;
+  // "Payment of bill RMS-61679" is said shorter on a bank line, where every outgoing line is a payment.
+  what = what.replace(/^Payment of bill\b/, "Bill");
   return { name, what, isCheck };
 }
 /** A card's spelling of a shop loses its store number and town, as the expenses list does: "Front Range Grocers #112 Aurora Co"
@@ -3375,8 +3377,8 @@ function reconDetail(account, id) {
         // the statement closed says so beside its amount.
         rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
-            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4))].filter(Boolean).join(" · "), amount: flow(o.amount),
-            flag: o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : null }; }))) : null,
+            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
+            amount: flow(o.amount) }; }))) : null,
       h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
