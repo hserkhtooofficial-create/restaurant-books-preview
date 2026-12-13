@@ -1672,6 +1672,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .fp-sub { font-size: 0.8125rem; color: var(--muted); }
 .fp-act { font-weight: 600; color: var(--accent); }
 
+/* A two-line account name splits evenly, so no lone word sits on the second line. */
+.table-wrap.sheet td:first-child { text-wrap: balance; }
+
 </style>
 </head>
 <body>
@@ -3055,13 +3058,23 @@ const ACTIVITY_MANY = {
   "draft.discarded": "drafts discarded", "receipt.added": "receipts kept", "receipt.confirmed": "receipts confirmed", "money-account.added": "bank or card accounts added", "sales-channel.added": "sales channels added",
   "decision.recorded": "owner's decisions recorded", "period.reopen": "months reopened", "period.reopened": "months reopened",
 };
+/** "payouts recorded" for one: "payout recorded". Only the first plural word changes ("bank matches made" is "bank match made"). */
+function oneOf(phrase) {
+  let done = false;
+  return phrase.split(" ").map((w) => {
+    if (done || w === "sales" || w.includes("'") || !/s$/.test(w)) return w;
+    done = true;
+    return /ies$/.test(w) ? w.slice(0, -3) + "y" : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+  }).join(" ");
+}
 function activity(a) {
   const label = (action) => ACTIVITY[action] || action.replace(/[.-]/g, " ").replace(/^./, (c) => c.toUpperCase());
   const many = (action, n) => n === 1 ? label(action) : ACTIVITY_MANY[action] ? `${n} ${ACTIVITY_MANY[action]}` : `${label(action)}, ${n} times`;
   const single = label(a.action);
   if (a.count > 1) {
     const kinds = a.kinds || [{ action: a.action, count: a.count }];
-    const others = kinds.slice(1).map((k) => many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
+    // Each of the others with its count, so the line reads "Also 1 payout recorded and 2 more", never "Also payout recorded".
+    const others = kinds.slice(1).map((k) => k.count === 1 && ACTIVITY_MANY[k.action] ? `1 ${oneOf(ACTIVITY_MANY[k.action])}` : many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
     // One named change and a count keeps the line to a single line on a phone.
     const also = others.length > 2 ? `${others[0]} and ${others.length - 1} more` : others.join(" and ");
     return [many(kinds[0].action, kinds[0].count), also ? `Also ${also}` : ""];
@@ -3401,8 +3414,9 @@ function reconDetail(account, id) {
       // More than one thing in the way: each is listed, as the status line can only name one.
       !done && blocked && !(r.unmatched_bank.length && r.blocked_by.length === 1)
         ? h("div", { class: "notice warn", role: "status" }, h("div", {}, h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b)))))) : null,
-      h("div", { class: "actions pageactions" },
-        done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")
+      // A finished statement is for reading: its one action, reopening, waits at the foot of the page.
+      done ? null : h("div", { class: "actions pageactions" },
+        done ? null
           : [r.unmatched_bank.length ? actionButton("Match exact pairs", "primary", async () => {
                const out = await send("/api/bank/auto-match", { account });
                refresh(out.matched ? `${out.matched} bank transaction${out.matched === 1 ? " was" : "s were"} matched to the entry that records ${out.matched === 1 ? "it" : "them"}.` : "No certain pairs were found. What is left needs your decision.");
@@ -3414,9 +3428,10 @@ function reconDetail(account, id) {
           amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; })),
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
-        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} yet`, h("span", { class: "count" }, String(outItems.length)))),
-        h("p", { class: "card-note" }, card ? "Charges and payments the card company hadn't posted by the statement date. They explain the gap between the books and the statement."
-          : "Checks and deposits the bank hadn't shown by the statement date. They explain the gap between the books and the statement."),
+        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end, r.statement_end.slice(0, 4))}`, h("span", { class: "count" }, String(outItems.length)))),
+        // The heading already says by when, so the note only says why they matter.
+        h("p", { class: "card-note" }, card ? "Charges and payments in the books that the card company hadn't posted by then. They explain the gap to the statement."
+          : "Checks and deposits in the books that the bank hadn't shown by then. They explain the gap to the statement."),
         // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
         // the statement closed says so beside its amount.
         rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
@@ -3433,6 +3448,7 @@ function reconDetail(account, id) {
           h("dt", { class: "sum" }, "Books, adjusted"), h("dd", { class: "num sum" }, dollars(r.adjusted_ledger_balance)),
           h("dt", {}, "Statement balance"), h("dd", { class: "num" }, dollars(r.statement_balance)),
           h("dt", { class: "sum" }, "Difference"), h("dd", { class: "num sum" + (r.difference ? " loss" : "") }, dollars(r.difference))))),
+      done && !viewOnly() ? h("div", { class: "actions pageactions" }, h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")) : null,
     ];
   });
 }
@@ -4162,7 +4178,7 @@ function monthsCard(periods) {
     list.append(...yearRows(rest));
     more.remove();
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
-  const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the Overview.");
+  const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the home screen.");
   section.append(head, note, list, more || "");
   return [monthsHero(periods), section];
 }
