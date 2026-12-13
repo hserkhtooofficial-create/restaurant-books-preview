@@ -1693,8 +1693,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 }
 p, .card-note, .caption, .sub { text-wrap: pretty; }
 
-/* Review 13: on a main tab the chip keeps a steady width; the name ends in "…" only past it. */
-@media (max-width: 600px) { .top .bizchip { max-width: 150px; } }
+/* Review 13: on a main tab the chip shows the whole name when the title leaves room, else the badge alone. */
+@media (max-width: 600px) { .top .bizchip { max-width: 58%; } }
 
 </style>
 </head>
@@ -2239,7 +2239,7 @@ function fitChip() {
   // Home carries the name as its title; an inner page (with a back chevron) needs the room for its own title. Both show the badge alone.
   if ((home || inner) && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
   // A name squeezed to a few letters reads worse than the initial alone.
-  else if (name.clientWidth < 56 && name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
+  else if (name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact"); // never a cut name: the whole name or the badge
   // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
   const title = document.getElementById("title");
   if (title) { title.classList.remove("two"); if (title.scrollWidth > title.clientWidth + 1) title.classList.add("two"); }
