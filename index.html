@@ -1674,6 +1674,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 
 /* A two-line account name splits evenly, so no lone word sits on the second line. */
 .table-wrap.sheet td:first-child { text-wrap: balance; }
+.tb .tbt { text-wrap: balance; }
 
 </style>
 </head>
@@ -3814,7 +3815,10 @@ function reports(route) {
       r.rows.length ? h("div", { class: "tb", role: "table", "aria-label": "Trial balance" },
         h("div", { class: "tbh", role: "row" }, h("span", { role: "columnheader" }, "Account"), h("span", { role: "columnheader", class: "num" }, "Debit"), h("span", { role: "columnheader", class: "num" }, "Credit")),
         r.rows.map((x) => h("a", { class: "tbr", role: "row", href: link(["reports", "account", x.code], keep) },
-          h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, x.title), h("span", { class: "tbc" }, x.code)),
+          // As on the balance sheet: "Checking (First Mountain Bank ••4821)" is the account's name, its bank goes beside its number.
+          (() => { const m = /^(.+?) \(([^()]+)\)$/.exec(x.title || "");
+            return h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, m ? m[1] : x.title),
+              h("span", { class: "tbc" }, m ? `${x.code} · ${m[2].replace(/^./, (c) => c.toUpperCase())}` : x.code)); })(),
           h("span", { role: "cell", class: "num" }, x.debit ? [h("span", { class: "tbv" }, dollars(x.debit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [h("span", { class: "tbv" }, dollars(x.credit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Credit")] : ""))),
         h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.debits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total debits")), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.credits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total credits"))))
       : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), scope, exportCard()]);
