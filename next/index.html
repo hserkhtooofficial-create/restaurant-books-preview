@@ -4934,8 +4934,9 @@ function paidFrom(p) {
   return `${p.kind === "credit-card" ? "Card" : p.institution}${p.mask ? ` ••${p.mask}` : ""}`;
 }
 function purchaseLine(r) {
-  return [h("button", { class: "linkish rowlink", type: "button", onclick: () => purchaseSheet(r) }, r.payee),
-    h("span", { class: "sub" }, `${shortDate(r.date)} · ${whatOf(r)}`)];
+  return h("span", { class: "who" }, avatar(r.payee), h("span", {},
+    h("button", { class: "linkish rowlink", type: "button", onclick: () => purchaseSheet(r) }, r.payee),
+    h("span", { class: "sub" }, `${shortDate(r.date)} · ${whatOf(r)}`)));
 }
 /** What a purchase was for, starting with a capital: "Monthly service", or the cost account when the entry doesn't say. */
 function whatOf(r) {
@@ -4953,7 +4954,7 @@ function expenses() {
       metric("Paid without a bill", t.amount, t.count ? `${plural(t.count, "purchase")} paid straight from your accounts` : "Nothing paid straight from your accounts this month", "hero"),
       null);
     const counts = stats([
-      ["Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Amounts read from photos" : "All checked"],
+      ["Receipts to confirm", String(w.to_confirm), w.to_confirm ? "Read from photos" : "All checked"],
       ["Missing receipts", String(w.missing), w.missing ? `${dollars(w.missing_amount)} of costs` : "None missing"]]);
     const order = { "to-confirm": 0, missing: 1 };
     const waiting = w.rows.slice().sort((a, b) => b.date.localeCompare(a.date) || order[a.status] - order[b.status]);
