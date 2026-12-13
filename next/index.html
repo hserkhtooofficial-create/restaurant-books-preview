@@ -1251,9 +1251,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .rows .rs, .rows .rs > .rs-line { -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
   .rows .rs:not(:has(> .rs-line)), .rows .rs > .rs-line { display: block; }
   .plist .pt .sub { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; white-space: normal; }
-  .card.export .export-row { flex-wrap: wrap; }
-  .card.export .export-row > .grow { flex: 1 1 11rem; }
-  .card.export .export-row > .btn { margin-left: auto; }
 }
 @media (max-width: 860px) {
   /* An entry's title is its own description and can run long ("Payment received for invoice INV-1185, Bright Labs"):
@@ -1317,9 +1314,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .on-wide { display: none; }
   .report-bar .utabs { gap: var(--s3); justify-content: space-between; }
   .report-bar .utabs::after { content: none; }
-  .card.export .export-row { flex-wrap: wrap; align-items: flex-start; row-gap: var(--s3); }
-  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 0; }
-  .card.export .export-row:not(:has(.backup-actions)) > .btn { margin-left: calc(40px + var(--s3)); }
 }
 .plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
 @media (max-width: 860px) {
@@ -1348,7 +1342,6 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .tb > .tbf .tbv { font-size: var(--f-base); }
 }
 @media (max-width: 600px) {
-  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 calc(100% - 40px - var(--s3)); }
   .card.export .export-row .btn .on-phone { display: inline; }
 }
 /* A name beside an amount fills its line before it wraps; balanced lines left a gap before the amount that read as a
