@@ -1432,10 +1432,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .acct-group .plist > li > .pt { flex: 1 1 100%; }
   .acct-group .plist > li > .pa { order: 6; }
 }
-/* Round 20: in a list of people and businesses the name keeps to one line, as in a banking app's list; the full name is on
-   the record itself. Rows stay one height, so the amounts and dates form clean columns. */
+/* Round 20: a long name in a list of people and businesses takes two lines at most; the full name is on the record. */
 @media (max-width: 860px) {
-  .plist > li:has(> .pt .who) > .pt, .plist > li > .pt > .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plist > li > .pt > .who > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 }
 /* Round 20: the same rule for the other kind of list. On a phone a row that shows a figure is a record and is tapped as a
    whole, so it drops the chevron and its figure lines up with the records in the next card and with the total under it.
@@ -2128,7 +2127,13 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     }
     // The grey line and the status leave the name's block so that, on a phone, they share the second line: the name then has
     // the whole first line up to the amount, never a narrow column beside a wide status ("Past due · Due Nov 21").
-    const sub = title.querySelector(".sub");
+    let sub = title.querySelector(".sub");
+    // With a status on the second line and no detail of its own, the row's grey figures ("1 open · Net 30") take the detail's
+    // place beside it, so the second line is never a lone badge with the detail pushed to a third.
+    if (!sub && status.length && meta.length && !meta.some((m) => m.querySelector(".ml"))) {
+      sub = h("span", { class: "sub" });
+      meta.splice(0).forEach((m, i) => { if (i) sub.append(" · "); sub.append(...m.childNodes); });
+    }
     const li = h("li", { class: href ? "go" : null },
       title,
       // A labelled figure ("Debit") sits under its amount on the second line, so the name keeps the first line.
