@@ -1532,7 +1532,7 @@ a.ovchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .ov-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ov-plot .base { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ov-plot .cur { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.ov-plot .area { fill: url(#ov-fade); }
+.ov-plot .area { fill: url(#ov-fade); stroke: none; }
 .ov-plot .f0 { stop-color: var(--accent); stop-opacity: 0.16; }
 .ov-plot .f1 { stop-color: var(--accent); stop-opacity: 0; }
 .ov-plot .prev { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -2353,7 +2353,7 @@ function overviewHero(d, asOfDay, reconciled) {
     h("div", { class: "ov-top" },
       h("div", { class: "ov-main" },
         h("div", { class: "ov-label" }, `${word}, ${span}`),
-        h("div", { class: "ov-fig" }, figure(d.revenue))),
+        h("div", { class: "ov-fig" }, d.revenue < 0 ? "−$" : "$", figure(d.revenue))),
       cmp),
     ovChart(sales.slice(0, day), prevSales, days, { mon, pmon, href: link(["reports", "income"], {}), word }),
     h("div", { class: "ov-stats" },
@@ -2372,8 +2372,10 @@ function ovChart(cur, prev, days, o) {
   const last = cur.length - 1, lx = (x(last) / W) * 100, ly = y(cur[last]);
   const pv = prev.slice(0, days), pl = pv.length - 1, px = pl >= 0 ? (x(pl) / W) * 100 : 0, py = pl >= 0 ? y(pv[pl]) : 0;
   // Each end figure sits above its point; when the two ends meet (a finished month), the lower one goes below its point.
-  const near = pl >= 0 && Math.abs(lx - px) < 25 && Math.abs(ly - py) < 22;
-  const curBelow = near && ly > py, prevBelow = near && !curBelow;
+  // When the two ends meet (a finished month much like the last), last month's figure would sit on this month's line, so only
+  // this month's shows; the comparison beside the headline already gives last month.
+  const near = pl >= 0 && Math.abs(lx - px) < 25 && Math.abs(ly - py) < 24;
+  const curBelow = false, prevBelow = false;
   const edge = (left) => (left > 82 ? "r" : left < 14 ? "l" : "c");
   const label = `${o.word} added up day by day: ${o.mon} ${dollars(cur[last])} by day ${last + 1}` + (pl >= 0 ? `, ${o.pmon} ${dollars(pv[Math.min(last, pl)])} by the same day and ${dollars(pv[pl])} in full` : "");
   return h(o.href ? "a" : "div", { class: "ovchart", href: o.href || null, "aria-label": label + (o.href ? ". Opens profit and loss" : ""), role: o.href ? null : "img" },
@@ -2385,7 +2387,7 @@ function ovChart(cur, prev, days, o) {
         pl > 0 ? svgEl("polyline", { class: "prev", points: pts(pv) }) : null,
         svgEl("path", { class: "area", d: `M0,${H} L${pts(cur).split(" ").join(" L")} L${x(last).toFixed(1)},${H} Z` }),
         svgEl("polyline", { class: "cur", points: pts(cur) })),
-      pl > 0 ? h("span", { class: `ov-end prev ${edge(px)}${prevBelow ? " below" : ""}`, style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }, `${o.pmon} ${shortMoney(pv[pl])}`) : null,
+      pl > 0 && !near ? h("span", { class: `ov-end prev ${edge(px)}${prevBelow ? " below" : ""}`, style: `left:${px.toFixed(2)}%;top:${py.toFixed(2)}%` }, `${o.pmon} ${shortMoney(pv[pl])}`) : null,
       h("span", { class: "ov-dot", style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }),
       h("span", { class: `ov-end cur ${edge(lx)}${curBelow ? " below" : ""}`, style: `left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%` }, shortMoney(cur[last]))),
     h("div", { class: "ov-ticks", "aria-hidden": "true" }, h("span", {}, `${o.mon} 1`), h("span", {}, `${o.mon} ${days}`)));
