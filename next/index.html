@@ -3857,7 +3857,7 @@ function settings(route) {
       connections: () => connectionsCard(con),
       backup: () => backupCard(s.backup),
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
-      accounts: () => accountsCard(s.accounts),
+      accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
           sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
@@ -4044,6 +4044,19 @@ function monthsHero(periods) {
           months.map((m) => h("li", { class: state(m) }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3)))))) }));
 }
 
+/** The chart's headline in the top-card pattern: what the business owns, what it owes on the right, and one strip splitting
+ *  what it owns between what is owed to others and the owner's stake. Shares only in the key, so no figure shows twice. */
+function accountsHero(accounts) {
+  const sum = (k) => accounts.filter((a) => a.class === k).reduce((n, a) => n + (a.balance || 0), 0);
+  const owns = sum("asset"), owes = sum("liability");
+  if (!owns && !owes) return null;
+  const stake = owns - owes;
+  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
+    { keepOrder: true, amounts: false, label: "What the business owns" }) : null;
+  return h("div", { class: "metrics" }, metric("What the business owns", owns, null, "hero", null, null, {
+    side: [dollars(owes), "it owes"], below: strip,
+    foot: stake < 0 ? h("div", { class: "rtl" }, statusLine(false, `It owes ${dollars(-stake)} more than it owns`)) : null }));
+}
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
   const section = h("section", { class: "card", "aria-labelledby": "h-accounts" },
