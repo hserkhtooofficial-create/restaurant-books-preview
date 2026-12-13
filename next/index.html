@@ -1491,6 +1491,17 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .phone-only { display: none; }
 @media (max-width: 860px) { .phone-only { display: inline; } }
 @media (max-width: 860px) { .desk-only { display: none !important; } span.sub.phone-only { display: block; } }
+/* Round 23: months list. */
+.mlist { list-style: none; margin: 0; padding: 0; }
+.mlist > li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; padding: 0 var(--s5); border-top: 1px solid var(--divider); }
+.mlist > li:first-child { border-top: 0; }
+.mlist .mname { font-weight: 500; }
+.mlist li.shut .mname { color: var(--muted); font-weight: 400; }
+.mlist .mopen { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--f-xs); font-weight: 600; }
+.mlist .mstate { display: inline-flex; align-items: center; gap: 5px; color: var(--faint); font-size: var(--f-sm); }
+.mlist .mstate svg { width: 14px; height: 14px; }
+.mlist .myear { min-height: 34px; background: var(--sunken); color: var(--faint); font-size: var(--f-xs); font-weight: 600; letter-spacing: 0.04em; border-top: 1px solid var(--divider); }
+@media (max-width: 860px) { .mlist > li { padding: 0 var(--s4); } }
 
 </style>
 </head>
@@ -3786,22 +3797,32 @@ function confirmRestore(found, fileName) {
 /** Settings: the months of the books. Open months first; closed ones on request, since there are dozens. */
 function monthsCard(periods) {
   const section = h("section", { class: "card", "aria-labelledby": "h-months" });
-  const open = periods.filter((p) => p.status !== "closed"), closed = periods.filter((p) => p.status === "closed").slice().reverse();
+  const open = periods.filter((p) => p.status !== "closed").slice().reverse(), closed = periods.filter((p) => p.status === "closed").slice().reverse();
   const head = h("header", {}, h("h2", { id: "h-months" }, "Months"), h("span", { class: "muted small" }, `${open.length} open, ${closed.length} closed`));
-  const list = (rows) => table({ columns: [
-    { label: "Month", cell: (p) => monthName(p.starts_on.slice(0, 7)) },
-    { label: "Status", num: true, primary: true, cell: (p) => p.status === "closed" ? h("span", { class: "muted" }, "Closed") : h("span", { class: "live" }, "Open") },
-  ], rows });
   if (!periods.length) { section.append(head, empty("No months yet", "Months are created with each financial year.")); return section; }
-  const shown = open.length ? open.slice().reverse() : closed.slice(0, 1);
+  // Open months first with a soft "Open" mark; closed months sit under their year, quiet, with a lock.
+  const row = (p) => h("li", { class: p.status === "closed" ? "shut" : null },
+    h("span", { class: "mname" }, monthName(p.starts_on.slice(0, 7))),
+    p.status === "closed" ? h("span", { class: "mstate" }, icon("M6 11h12v9H6z|M9 11V8a3 3 0 0 1 6 0v3"), "Closed") : h("span", { class: "mopen" }, "Open"));
+  const yearRows = (rows) => {
+    const out = [];
+    let year = null;
+    rows.forEach((p) => {
+      const y = p.starts_on.slice(0, 4);
+      if (y !== year) { year = y; out.push(h("li", { class: "myear", "aria-hidden": "true" }, y)); }
+      out.push(row(p));
+    });
+    return out;
+  };
+  const shown = open.length ? open : closed.slice(0, 1);
   const rest = open.length ? closed : closed.slice(1);
-  const body = h("div", {}, list(shown));
+  const list = h("ul", { class: "mlist" }, shown.map(row));
   const more = rest.length ? h("button", { class: "more-row", type: "button", onclick: () => {
-    body.replaceChildren(list([...shown, ...rest]));
+    list.append(...yearRows(rest));
     more.remove();
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
   const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the Overview.");
-  section.append(head, note, body, more || "");
+  section.append(head, note, list, more || "");
   return section;
 }
 
@@ -4006,8 +4027,9 @@ function accessCard(people) {
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
     rowList(people.people.map((p) => ({ lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
-      sub: [h("span", { class: "rs-line" }, [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses ? "every business" : null].filter(Boolean).join(" · ")),
-        h("span", { class: "rs-line" }, p.last_signed_in ? "Last signed in " + when(p.last_signed_in) : "Not signed in yet")],
+      // One line under the name, as on the payroll list: the role, then when they last signed in. The time is on their sheet.
+      sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null,
+        p.last_signed_in ? `last in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
       onclick: p.id === me.id || viewOnly() ? null : () => memberDialog(p) }))));
 }
 
