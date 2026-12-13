@@ -37,7 +37,7 @@ function load(hash) {
 /** A phone's scrollbar floats over the page and takes no width; a desktop one takes about 15px, so it is hidden here. */
 function phone() {
   const d = f.contentDocument, s = d.createElement("style");
-  s.textContent = "html{scrollbar-width:none!important;scrollbar-gutter:auto!important}html::-webkit-scrollbar{display:none}";
+  s.textContent = "html{scrollbar-gutter:auto!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none}";
   d.head.append(s);
 }
 function wide() {
@@ -236,7 +236,7 @@ async function crawl() {
       el.click(); await settle();
     }
     const top = Number(Q.get("top")) || 0;
-    if (top) { const dlg = d.querySelector("dialog[open]"); const sc = dlg && [dlg, ...dlg.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(f.contentWindow.getComputedStyle(e).overflowY)); (sc || f.contentWindow).scrollTo(0, top); }
+    if (top) { await sleep(400); const dlg = d.querySelector("dialog[open]"); const sc = dlg && [dlg, ...dlg.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(f.contentWindow.getComputedStyle(e).overflowY)); (sc || f.contentWindow).scrollTo(0, top); }
   }
   addEventListener("hashchange", async () => { f.contentWindow.location.hash = location.hash.slice(1); where.textContent = location.hash; if (mode === "page") { await settle(); out.textContent = ""; const fnd = audit(f.contentDocument.body, location.hash); say(`${location.hash}: ${fnd.length} problems`); fnd.forEach(say); } });
   if (Q.get("debug")) { await settle(); for (const el of f.contentDocument.querySelectorAll(Q.get("debug"))) { const cs = f.contentWindow.getComputedStyle(el); say(`DEBUG ${label(el)} display=${cs.display} clamp=${cs.webkitLineClamp}/${cs.getPropertyValue("-webkit-line-clamp")}/${cs.getPropertyValue("line-clamp")} overflow=${cs.overflow} h=${el.clientHeight}/${el.scrollHeight}`); } }

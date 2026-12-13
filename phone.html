@@ -37,7 +37,7 @@ function load(hash) {
 /** A phone's scrollbar floats over the page and takes no width; a desktop one takes about 15px, so it is hidden here. */
 function phone() {
   const d = f.contentDocument, s = d.createElement("style");
-  s.textContent = "html{scrollbar-width:none!important;scrollbar-gutter:auto!important}html::-webkit-scrollbar{display:none}";
+  s.textContent = "html{scrollbar-gutter:auto!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none}";
   d.head.append(s);
 }
 function wide() {
