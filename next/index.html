@@ -2564,7 +2564,9 @@ function metric(label, cents, note, kind, href, mark, extra = {}) {
   const isMoney = typeof cents === "number";
   return h(href ? "a" : "div", { class: "metric" + (kind ? " " + kind : ""), href: href || null },
     h("div", { class: "k" }, mark ? tile(mark[0], mark[1]) : null, h("span", { class: "kl" }, label), href ? h("span", { class: "go", "aria-hidden": "true" }, icon(CHEVRON)) : null),
-    h("div", { class: "vrow" }, h("div", { class: "vcol" }, h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), extra.chip || null)),
+    h("div", { class: "vrow" }, h("div", { class: "vcol" }, h("div", { class: "v" + (isMoney ? (cents < 0 ? " neg" : "") : " count") }, isMoney ? figure(cents) : String(cents)), extra.chip || null),
+      // A second figure on the right of the headline row ([figure, what it is, tone]), so a headline tile is never half empty.
+      extra.side ? h("div", { class: "ov-cmp" }, h("span", { class: "ov-delta" + (extra.side[2] ? " " + extra.side[2] : "") }, extra.side[0]), h("span", { class: "ov-vs" }, extra.side[1])) : null),
     extra.below || null,
     note != null && note !== "" ? h("div", { class: "n" }, note) : null);
 }
@@ -3010,7 +3012,8 @@ function reconciliation(route) {
       return [
         h("div", { class: "metrics" },
           metric("Cash in your accounts", cash.reduce((n, x) => n + x.ledger_balance, 0),
-            `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}${cards.length ? ` · ${dollars(owed)} owed on ${cards.length === 1 ? "the card" : "cards"}` : ""}`, "hero"),
+            `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, null,
+            { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null }),
           metric("To match", String(toMatch), toMatch ? "Bank lines not in the books yet" : "Every bank line is in the books", toMatch ? "warn" : null),
           metric("Reconciled to", bank.accounts.some((x) => x.reconciled_through) ? shortDate(bank.accounts.map((x) => x.reconciled_through).filter(Boolean).sort()[0]) : "Not yet",
             bank.accounts.length > 1 ? "The account furthest behind" : "Through this date")),
@@ -4525,7 +4528,7 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, [`${openN} open ${t.one}${openN === 1 ? "" : "s"}`, late.length ? h("span", { class: "late" }, ` · ${dollars(lateSum)} past due`) : null], "hero"),
+      metric(owedLabel, owed, `${openN} open ${t.one}${openN === 1 ? "" : "s"}`, "hero", null, null, { side: late.length ? [dollars(lateSum), "past due", "bad"] : null }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
       const totals = [0, 0, 0, 0, 0];
