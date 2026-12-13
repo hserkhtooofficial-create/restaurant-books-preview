@@ -1614,6 +1614,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   .plist > li:has(> .pa > .btn.icon.more) { padding-right: calc(var(--s4) + 40px + var(--s3)); }
   .plist > li > .pa:has(> .btn.icon.more) { right: var(--s4); }
 }
+.rs-line.ans { color: var(--text); }
 
 </style>
 </head>
@@ -3302,15 +3303,23 @@ function reconDetail(account, id) {
     const blocked = r.blocked_by.length > 0;
     return [
       backTo(link(["reconciliation", account]), "Back to the account"),
-      h("div", { class: "metrics" },
-        metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance,
-          done ? "Matched to the books and agrees to the cent" : r.difference ? `${dollars(Math.abs(r.difference))} still to explain` : "Agrees with the books", "hero", null,
-          // Green once complete, blue while it agrees and only needs completing, amber only when something is left to explain.
-          [done || !r.difference ? "M5 12l5 5L20 7" : "M12 8v4|M12 16h.01|M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0", done ? "green" : r.difference ? "amber" : "blue"]),
-        metric("Not matched yet", String(r.unmatched_bank.length), r.unmatched_bank.length ? `${card ? "Card" : "Bank"} lines to match` : "Every line is matched", r.unmatched_bank.length ? "warn" : null),
-        metric(`Not at ${card ? "the card" : "the bank"} yet`, String(outItems.length), outItems.length ? "Entries in the books" : "Everything has cleared")),
-      done ? null : blocked ? h("div", { class: "notice warn", role: "status", id: "why-blocked" }, h("div", {}, h("strong", {}, "This statement can't be completed yet."), h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b))))))
-        : h("div", { class: "notice info" }, h("div", {}, h("strong", {}, "Ready to complete. "), "Everything is matched and the balances agree.")),
+      // The top-card pattern: the statement's balance on the left, what is left to explain (or the books' balance) on the
+      // right, and one status line saying what stands between it and done. The lists below carry the counts.
+      (() => {
+        const lines = r.unmatched_bank.length, word = card ? "card" : "bank";
+        const onlyLines = lines && r.blocked_by.length === 1;
+        const msg = done ? [true, "Matched to the books and agrees to the cent"]
+          : !blocked ? [true, "Ready to complete: everything is matched"]
+            : onlyLines ? [false, `${lines} ${word} line${lines === 1 ? "" : "s"} to match before it can be completed`]
+              : [false, "It can't be completed yet"];
+        return h("div", { class: "metrics" },
+          metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
+            side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"] : [dollars(r.ledger_balance), "in the books"],
+            foot: h("div", { class: "rtl", id: "why-blocked" }, statusLine(msg[0], msg[1])) }));
+      })(),
+      // More than one thing in the way: each is listed, as the status line can only name one.
+      !done && blocked && !(r.unmatched_bank.length && r.blocked_by.length === 1)
+        ? h("div", { class: "notice warn", role: "status" }, h("div", {}, h("ul", {}, r.blocked_by.map((b) => h("li", {}, plain(b)))))) : null,
       h("div", { class: "actions pageactions" },
         done ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen…")
           : [r.unmatched_bank.length ? actionButton("Match exact pairs", "primary", async () => {
@@ -3320,7 +3329,7 @@ function reconDetail(account, id) {
              h("button", { class: "btn" + (r.unmatched_bank.length ? " quiet" : " primary"), type: "button", disabled: blocked, "aria-describedby": blocked ? "why-blocked" : null, onclick: () => completeDialog(r) }, "Complete reconciliation")]),
       r.unmatched_bank.length ? h("section", { class: "card", "aria-labelledby": "h-un" },
         h("header", {}, h("h2", { id: "h-un" }, `Not matched to the books`, h("span", { class: "count" }, String(r.unmatched_bank.length)))),
-        rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: `${longDate(t.date)} · not in the books yet`,
+        rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: longDate(t.date),
           amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; })),
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
@@ -3867,7 +3876,7 @@ function settings(route) {
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
-          sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
+          sub: [h("span", { class: "rs-line ans" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
