@@ -1406,6 +1406,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .plist > li > .pa:has(> .btn.icon.more) { margin-right: -8px; align-self: center; }
 .card > .rows:has(> li > .row.go) + .rowfoot { padding-right: calc(var(--s5) + 16px + var(--s3)); }
 @media (max-width: 860px) { .card > .rows:has(> li > .row.go) + .rowfoot { padding-right: calc(var(--s4) + 16px + 12px); } }
+@media (max-width: 860px) {
+  /* A short detail keeps its note beside it; only a detail too long to share the line takes one of its own. */
+  .rows .row:has(> .rv > :nth-child(2)) .rs { flex: 1 1 auto; }
+  /* The "more" button sits at the row's right edge, centred, so it does not stretch the name's line. */
+  .plist > li:has(> .pa > .btn.icon.more) { padding-right: calc(var(--s4) + 32px); }
+  .plist > li > .pa:has(> .btn.icon.more) { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
+}
 
 </style>
 </head>
