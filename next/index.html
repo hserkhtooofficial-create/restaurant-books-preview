@@ -3696,9 +3696,10 @@ function reports(route) {
   } else if (kind === "sales-tax") {
     screen("the report", () => api("/api/report/sales-tax", params), (r) => [].concat(salesTax(r, tabs, keep), exportCard()));
   } else {
-    screen("the report", () => api("/api/report/trial", params), (r) => [tabs, scope,
-      h("div", { class: "metrics" }, metric("Debits and credits", r.debits, r.debits === r.credits ? `They agree, across ${r.rows.length} accounts with a balance` : `Off by ${dollars(Math.abs(r.debits - r.credits))}`, "hero", null,
-        r.debits === r.credits ? ["M5 12l5 5L20 7", "green"] : ["M12 8v4|M12 16h.01", "amber"])),
+    screen("the report", () => api("/api/report/trial", params), (r) => [tabs,
+      h("div", { class: "metrics" }, metric("Total debits", r.debits, null, "hero", null, null, {
+        side: [String(r.rows.length), r.rows.length === 1 ? "account" : "accounts"],
+        foot: h("div", { class: "rtl" }, r.debits === r.credits ? statusLine(true, "Debits equal credits, to the cent") : statusLine(false, `Credits are ${dollars(Math.abs(r.debits - r.credits))} ${r.credits > r.debits ? "more" : "less"} than debits`)) })),
       h("section", { class: "card" },
       r.rows.length ? h("div", { class: "tb", role: "table", "aria-label": "Trial balance" },
         h("div", { class: "tbh", role: "row" }, h("span", { role: "columnheader" }, "Account"), h("span", { role: "columnheader", class: "num" }, "Debit"), h("span", { role: "columnheader", class: "num" }, "Credit")),
@@ -3706,7 +3707,7 @@ function reports(route) {
           h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, x.title), h("span", { class: "tbc" }, x.code)),
           h("span", { role: "cell", class: "num" }, x.debit ? [h("span", { class: "tbv" }, dollars(x.debit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [h("span", { class: "tbv" }, dollars(x.credit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Credit")] : ""))),
         h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.debits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total debits")), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.credits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total credits"))))
-      : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), exportCard()]);
+      : empty("No balances yet", "Accounts with a balance on this date will be listed here.")), scope, exportCard()]);
   }
 }
 
