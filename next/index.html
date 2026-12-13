@@ -1560,7 +1560,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Banking: where the statements stand, under the headline. A status line (green check when every account matches, amber dot
    when lines wait), then the last six statements as a row of months. Calm colours, nothing that moves. */
 .rtl { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--divider); display: grid; gap: 14px; }
-.rtl-status { display: flex; align-items: center; gap: 10px; min-height: 24px; font-size: var(--f-sm); font-weight: 600; color: var(--hero-text); text-decoration: none; }
+.rtl-status { display: flex; align-items: center; gap: 10px; min-height: 24px; font-size: var(--f-sm); font-weight: 500; line-height: 1.4; color: var(--hero-text); text-decoration: none; }
 .rtl-ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; }
 .rtl-ic svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .rtl-status.ok .rtl-ic { background: var(--ok-soft); color: var(--ok); }
@@ -1590,6 +1590,15 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
   /* The note beside a flag ("Draft", "To match") shares its line rather than pushing the flag under it. */
   .rows .row:has(> .rv > :nth-child(2)) .rs { flex: 1 1 0; }
 }
+
+/* Review 11: the backup buttons are full width on a phone, so they take the app's full button size and keep their icon. */
+@media (max-width: 860px) {
+  .card.export .backup-actions .btn { min-height: 44px; font-size: var(--f-base); padding: 0 var(--s4); }
+  .card.export .backup-actions .btn svg { display: inline-block; }
+}
+/* Review 11: the more-actions button reads as a button: a soft round fill and the text colour, not a faint dot row. */
+.btn.icon.more { background: var(--fill); color: var(--text); width: 40px; height: 40px; min-height: 40px; }
+.btn.icon.more:hover { background: var(--hover); }
 
 </style>
 </head>
@@ -2268,7 +2277,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     if (words.length) {
       let sub = title.querySelector(".sub");
       if (!sub) { sub = h("span", { class: "sub" }); title.append(sub); }
-      words.forEach((w) => { if (sub.textContent.trim()) sub.append(" · "); sub.append(...w.childNodes); });
+      words.forEach((w) => { if (sub.textContent.trim()) sub.append("\u00a0· "); sub.append(...w.childNodes); });
     }
     // The grey line and the status leave the name's block so that, on a phone, they share the second line: the name then has
     // the whole first line up to the amount, never a narrow column beside a wide status ("Past due · Due Nov 21").
@@ -2277,7 +2286,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     // place beside it, so the second line is never a lone badge with the detail pushed to a third.
     if (!sub && status.length && meta.length && !meta.some((m) => m.querySelector(".ml"))) {
       sub = h("span", { class: "sub" });
-      meta.splice(0).forEach((m, i) => { if (i) sub.append(" · "); sub.append(...m.childNodes); });
+      meta.splice(0).forEach((m, i) => { if (i) sub.append("\u00a0· "); sub.append(...m.childNodes); });
     }
     const li = h("li", { class: href ? "go" : null },
       title,
@@ -2650,7 +2659,7 @@ function figure(cents) {
 function avatar(name) {
   // The name before any comma or bracket, without small words: "Mercy Hill Hospital, Night Shift" is MH.
   const SMALL = new Set(["the", "of", "and", "for", "at", "a", "an", "inc", "llc", "co", "ltd", "corp"]);
-  const all = String(name || "?").split(/[,(]/)[0].replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  const all = String(name || "?").split(/[,(]/)[0].replace(/['\u2019]/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
   const big = all.filter((w) => !SMALL.has(w.toLowerCase()));
   const words = big.length > 1 || all.length < 2 ? big : all;
   const first = words[0] || "?";
@@ -3116,13 +3125,13 @@ function reconciliation(route) {
       h("div", { class: "metrics" },
         // One headline: the books on the left, the bank on the right, this month's money in and out under them, and what
         // keeps the two apart said in a line.
-        metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance,
-          diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote, "hero", null, null,
+        metric(card ? "Owed on the card" : "Balance in the books", a.ledger_balance, null, "hero", null, null,
           { side: [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"],
             below: partsStrip([
               { title: card ? "Payments" : "Deposits at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
               { title: card ? "Charges" : "Withdrawals at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
-            { keepOrder: true, label: `${monthName(state.month)} at the bank` }) })),
+            { keepOrder: true, label: `${monthName(state.month)} at the bank` }),
+            foot: h("div", { class: "rtl" }, statusLine(!diff && !a.unmatched, diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote)) })),
       viewOnly() ? null : h("div", { class: "actions pageactions" },
         h("button", { class: "btn primary", type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"),
         h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
@@ -3223,6 +3232,13 @@ function bankStanding(bank, to) {
   const thru = (x) => (x.reconciled_through && x.reconciled_through > to ? to : x.reconciled_through) || null;
   return { expected, thru, running };
 }
+/** One line of status: a green tick when all is well, an amber dot when something waits, the words beside it, and a
+    chevron when it opens the place to act. */
+function statusLine(ok, text, href) {
+  return h(href ? "a" : "div", { class: "rtl-status " + (ok ? "ok" : "warn"), href: href || null },
+    h("span", { class: "rtl-ic", "aria-hidden": "true" }, ok ? icon(TICK_PATH) : h("i")), h("span", {}, text),
+    href ? h("span", { class: "rtl-go", "aria-hidden": "true" }, icon(CHEVRON)) : null);
+}
 /** The headline's status: one line on what needs doing, then the last six statements as a row of months, filled green once
     every account is reconciled through that month's end, amber while one is under way. */
 function reconTimeline(bank, st, toMatch) {
@@ -3237,9 +3253,7 @@ function reconTimeline(bank, st, toMatch) {
     : behind.length ? [`${MONTHS[Number(st.expected.slice(5, 7)) - 1]} statement${bank.accounts.length > 1 ? "s" : ""} still to reconcile`, "warn"]
       : ["Every account matches its statements", "ok"];
   return h("div", { class: "rtl" },
-    h(first ? "a" : "div", { class: "rtl-status " + msg[1], href: first ? link(["reconciliation", first.code]) : null },
-      h("span", { class: "rtl-ic", "aria-hidden": "true" }, msg[1] === "ok" ? icon(TICK_PATH) : h("i")), h("span", {}, msg[0]),
-      first ? h("span", { class: "rtl-go", "aria-hidden": "true" }, icon(CHEVRON)) : null),
+    statusLine(msg[1] === "ok", msg[0], first ? link(["reconciliation", first.code]) : null),
     h("ol", { class: "rtl-months", "aria-label": "Statements reconciled, by month: " + months.map((m, i) => `${monthName(m)} ${states[i] === "done" ? "reconciled" : states[i] === "started" ? "under way" : "not started"}`).join(", ") },
       months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))));
 }
@@ -3251,7 +3265,6 @@ function statements(list, accounts, one) {
       columns: [
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => title(r.account) },
-        one ? { label: "Reconciled", phone: true, phoneSub: true, cell: (r) => h("span", { class: "phoneonly" }, r.status === "complete" ? "Reconciled" : "Started, not finished") } : null,
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
@@ -3887,7 +3900,7 @@ function chevron() { const i = icon("M9 6l6 6-6 6"); i.classList.add("chev"); re
 /** Settings: a copy of the whole books to keep somewhere safe, and putting one back. Only owners see it. */
 function backupCard(last) {
   if (state.me.signin_on && !isOwner()) return null;
-  const note = last ? `Last backed up ${when(last.at)} by ${last.by}.` : "Not backed up yet.";
+  const note = last ? [`Last backed up ${when(last.at)} `, h("span", { class: "nw" }, `by ${last.by}.`)] : "Not backed up yet.";
   return h("section", { class: "card export", "aria-labelledby": "h-backups" },
     h("div", { class: "export-row" },
       h("span", { class: "export-icon backup-icon", "aria-hidden": "true" }, icon("M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z|M8.5 12l2.5 2.5 4.5-5")),
@@ -4647,7 +4660,15 @@ function trade(route) {
       metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)) }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
-      return [toolbar, summary,
+      // This tab's own headline: who the money is with, not the total the first tab already shows.
+      const owing = people.filter((p) => p.owed > 0).sort((a, b) => b.owed - a.owed);
+      const lateP = people.filter((p) => p.aging.slice(1).reduce((a, b) => a + b, 0) > 0).length;
+      const partySummary = h("div", { class: "metrics" },
+        metric(t.party === "customer" ? "Customers who owe you" : "Suppliers you owe", owing.length ? `${owing.length} of ${people.length}` : "None",
+          owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
+          { side: lateP ? [String(lateP), "past due", "bad"] : null,
+            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { rows: true, label: `Owed by ${t.party}` }) : null }));
+      return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
           h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
           people.length ? table({ stack: true,
@@ -5059,7 +5080,9 @@ async function purchaseSheet(r) {
       : h("a", { class: "btn", href: `data:${rc.content_type};base64,${rc.data}`, download: rc.file_name }, "Open the PDF"),
     rc.text != null || rc.content_type.startsWith("image/") ? null : h("figcaption", { class: "muted small" }, rc.file_name)) : null;
   openDialog((close) => h("form", { method: "dialog", class: "receipt-sheet" },
-    h("header", {}, h("h2", {}, r.payee), h("p", { class: "muted small" }, [longDate(r.date), whatOf(r)].join(" · ")), h("div", {}, receiptBadge(r.status))),
+    h("header", {}, h("h2", {}, r.payee), h("p", { class: "muted small" }, [longDate(r.date), whatOf(r)].join(" · ")),
+      // "Under $75" is said in full in the sheet's own sentence below, so the header leaves it out.
+      r.status === "not-needed" ? null : h("div", {}, receiptBadge(r.status))),
     h("div", { class: "receipt-body" },
       picture,
       h("div", { class: "receipt-facts" },
@@ -5076,7 +5099,9 @@ async function purchaseSheet(r) {
           h("dt", {}, "Paid from"), h("dd", {}, paidFrom(r.paid_from)),
           h("dt", {}, "Entry"), h("dd", {}, h("a", { href: withEntry(r.voucher_no), onclick: close }, "Open the entry"))))),
     // The step the purchase is waiting for is the main button; with nothing to do, Done is.
-    ((step) => h("footer", {}, h("button", { class: "btn" + (step ? "" : " primary"), type: "button", onclick: close }, step ? "Close" : "Done"), step))(
+    // When the only step is optional (adding a receipt that isn't needed), Done stays the main button and the step sits beside it.
+    ((step) => { const main = step && step.classList.contains("primary");
+      return h("footer", {}, h("button", { class: "btn" + (main ? "" : " primary"), type: "button", onclick: close }, main ? "Close" : "Done"), step); })(
       viewOnly() ? null
         : rc && rc.status === "to-confirm" ? h("button", { class: "btn primary", type: "button", onclick: () => confirmReceiptDialog(r, rc) }, "Confirm readings")
         : !rc && r.status === "missing" ? h("button", { class: "btn primary", type: "button", onclick: () => addReceiptDialog(r) }, icon("M12 5v14|M5 12h14"), "Add receipt")
