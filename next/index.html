@@ -2755,7 +2755,7 @@ function transactions(route) {
       const days = [];
       for (const v of rows) { const last = days[days.length - 1]; if (last && last.date === v.date) last.rows.push(v); else days.push({ date: v.date, rows: [v] }); }
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
-        rowList(days.flatMap((g) => [{ day: longDate(g.date) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
+        rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
           title: v.narration || "(no description)", sub: touched(v.accounts).replace(/ ••/g, "\u00a0••"),
           amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))]))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
         q || st ? h("a", { class: "btn", href: link(["transactions"]) }, "Clear filters") : null)]));
@@ -2989,7 +2989,7 @@ const ACTIVITY = {
   "sales-day.voided": "Day's sales voided", "payout.recorded": "Payout recorded", "payout.voided": "Payout voided",
   "period.close": "Month closed", "period.closed": "Month closed", "period.reopen": "Month reopened", "period.reopened": "Month reopened",
   "account.renamed": "Account renamed", "connection.resumed": "Connection resumed",
-  "payroll.set-up": "Payroll set up", "payroll.run": "Pay run recorded", "employee.added": "Employee added",
+  "payroll.set-up": "Payroll set up", "payroll.run": "Wages recorded", "employee.added": "Employee added",
   "employee.activated": "Employee back on payroll", "employee.deactivated": "Employee taken off payroll",
   "paycheck.cleared": "Paycheck cleared the bank", "paycheck.voided": "Paycheck voided",
   "signin.turned-on": "Sign-in turned on", "person.added": "Person given access", "person.access-changed": "Access changed",
@@ -3006,7 +3006,7 @@ const ACTIVITY_MANY = {
   "payout.recorded": "payouts recorded", "period.close": "months closed", "period.closed": "months closed", "employee.added": "employees added",
   "paycheck.cleared": "paychecks cleared the bank", "person.signed-in": "sign-ins", "bank-txn.dropped": "bank lines removed",
   "account.renamed": "accounts renamed", "tax-area.added": "sales tax areas added", "fiscal-year.added": "years set up",
-  "connection.added": "accounts connected", "document.voided": "invoices or bills voided", "payroll.run": "pay runs recorded",
+  "connection.added": "accounts connected", "document.voided": "invoices or bills voided", "payroll.run": "wage entries recorded",
   "paycheck.voided": "paychecks voided", "sales-day.voided": "days of sales voided", "payout.voided": "payouts voided",
   "draft.discarded": "drafts discarded", "receipt.added": "receipts kept", "receipt.confirmed": "receipts confirmed", "money-account.added": "bank or card accounts added", "sales-channel.added": "sales channels added",
   "decision.recorded": "owner's decisions recorded", "period.reopen": "months reopened", "period.reopened": "months reopened",
@@ -3057,7 +3057,7 @@ function activityList(items) {
   let last = "";
   for (const a of items) {
     const d = dayOf(a.at);
-    if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? longDate(d) : d }); last = d; }
+    if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? shortDate(d) : d }); last = d; }
     const [title, sub] = activity(a);
     const span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
     // What else happened on one line, when and who on the next, so the time and the person are never cut off.
@@ -3595,7 +3595,7 @@ function exportDialog(chosen) {
         `${y.label}: ${monthName(y.starts_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")} to ${monthName(y.ends_on.slice(0, 7)).replace(/^(\w{3})\w*/, "$1")}${y.ends_on > today() ? ", so far" : y.closed ? ", closed" : ""}`)));
       const sheets = [["Summary", "Key figures, and checks that every sheet ties to the ledger"], ["Profit and loss", "Each month side by side, with the year's total"],
         ["Balance sheet", "At the year's end, or today for a year under way"], ["Trial balance", "Every account, debits and credits"], ["General ledger", "Every posted line, with filters"],
-        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll costs", "Wages and payroll taxes, by pay run"]].filter(Boolean);
+        ["Bank and cards", "Each account against its statements at every month end"], chargesSalesTax() ? ["Sales tax", "Collected, paid and owed, by month and area"] : null, ["Payroll costs", "Wages and payroll taxes, by pay date"]].filter(Boolean);
       const [download, problem] = actionButton("Download", "primary", async () => {
         const url = new URL("/api/workbook", location.origin);
         url.searchParams.set("company", state.company);
@@ -3923,6 +3923,7 @@ function settings(route) {
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
+        s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
           sub: [h("span", { class: "rs-line ans" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
