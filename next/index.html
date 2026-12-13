@@ -3428,9 +3428,10 @@ function reconDetail(account, id) {
           amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; })),
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
-        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end)}`, h("span", { class: "count" }, String(outItems.length)))),
-        h("p", { class: "card-note" }, card ? "Charges and payments the card company hadn't posted by the statement date. They explain the gap between the books and the statement."
-          : "Checks and deposits the bank hadn't shown by the statement date. They explain the gap between the books and the statement."),
+        h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end, r.statement_end.slice(0, 4))}`, h("span", { class: "count" }, String(outItems.length)))),
+        // The heading already says by when, so the note only says why they matter.
+        h("p", { class: "card-note" }, card ? "Charges and payments in the books that the card company hadn't posted by then. They explain the gap to the statement."
+          : "Checks and deposits in the books that the bank hadn't shown by then. They explain the gap to the statement."),
         // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
         // the statement closed says so beside its amount.
         rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
