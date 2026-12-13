@@ -1623,6 +1623,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
    its lines keep the row's full width and only a state that needs action takes the right-hand side. */
 .rows .rs > .rs-line.okline { color: var(--ok); font-weight: 500; }
 .rs-line.okline svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: -1px; margin-right: 4px; }
+/* A key that gives shares only (the amounts are in the list under it): the share is the row's value, at the right edge. */
+.hs-key.rows li:not(:has(.hv)) { grid-template-columns: 8px minmax(0, 1fr) auto; }
+.hs-key.rows li:not(:has(.hv)) .hp { color: var(--hero-text); font-size: 0.8125rem; font-weight: 600; }
 
 </style>
 </head>
