@@ -3204,7 +3204,9 @@ function bankPayee(t) {
   let name = "", what = "";
   if (t.booked_as) {
     const parts = String(t.booked_as).split(/,\s*/).filter((x) => x && !/^check\s+\d+$/i.test(x));
-    if (parts.length > 1) { what = parts.slice(0, -1).join(", "); name = parts[parts.length - 1]; } else name = parts[0] || "";
+    // "Food order, Produce Co" names the payee last; "Orkin Pest Control, monthly service" names it first (a lower-case note follows).
+    if (parts.length > 1 && /^[a-z]/.test(parts[parts.length - 1])) { name = parts[0]; what = parts.slice(1).join(", "); what = what[0].toUpperCase() + what.slice(1); }
+    else if (parts.length > 1) { what = parts.slice(0, -1).join(", "); name = parts[parts.length - 1]; } else name = parts[0] || "";
   }
   if (!name) name = isCheck ? `Check ${t.check_no}` : payee(t.description);
   name = merchant(name);
