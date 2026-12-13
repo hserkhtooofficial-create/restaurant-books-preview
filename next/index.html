@@ -1634,6 +1634,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* A row with no grey line keeps its amount level with its name, not up at the top. */
 .rows .row:not(:has(.rs)) > .rv { grid-row: 1 / span 2; align-self: center; }
 
+/* A form's running total, kept in its footer beside the button. */
+.dialog footer .totalrow.foot { order: -1; margin-right: auto; align-self: center; gap: var(--s3); padding: 0; border: 0; }
+.dialog footer .totalrow.foot > span { font: 500 0.8125rem/1.2 var(--font); color: var(--muted); }
+@media (max-width: 860px) {
+  .dialog footer .totalrow.foot { order: 9; margin: 0 0 var(--s2); align-self: stretch; }
+}
+
 </style>
 </head>
 <body>
@@ -5004,9 +5011,10 @@ async function docDialog(t, people, docs = []) {
         h("button", { class: "btn quiet addline", type: "button", onclick: addLine }, icon("M12 5v14|M5 12h14"), "Add a line"),
         t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales: it is owed to the tax office.") : null,
         field("Note", h("input", { name: "memo", maxlength: 200 }), "Optional."),
-        h("div", { class: "totalrow" }, h("span", {}, "Total"), totalBox),
         problem),
-      h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), submit));
+      // The running total sits with the button, so it stays in view while the lines are typed.
+      h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), submit,
+        h("div", { class: "totalrow foot" }, h("span", {}, t.kind === "invoice" ? "Invoice total" : "Bill total"), totalBox)));
     return form;
   });
 }
