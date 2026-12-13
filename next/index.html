@@ -1599,6 +1599,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Review 11: the more-actions button reads as a button: a soft round fill and the text colour, not a faint dot row. */
 .btn.icon.more { background: var(--fill); color: var(--text); width: 40px; height: 40px; min-height: 40px; }
 .btn.icon.more:hover { background: var(--hover); }
+/* Review 11: a purchase's name is a button; on a phone it ends in "…" like every other name, never cut off mid-letter. */
+@media (max-width: 860px) {
+  .plist .pt .who .linkish.rowlink { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 </style>
 </head>
@@ -5001,7 +5005,7 @@ function reopenYearDialog(y) {
 // Expenses and receipts
 
 const RECEIPT_STATUS = { confirmed: ["", "Receipt kept"], "to-confirm": ["warn", "To confirm"], missing: ["bad", "Missing"], "not-needed": ["plain", "Under $75"] };
-function receiptBadge(status) { const [k, t] = RECEIPT_STATUS[status] || ["plain", status]; return status === "confirmed" || status === "not-needed" ? h("span", { class: "muted small" }, t) : badge(k, t); }
+function receiptBadge(status) { const [k, t] = RECEIPT_STATUS[status] || ["plain", status]; return status === "confirmed" || status === "not-needed" ? h("span", { class: "st" }, h("span", { class: "muted small" }, t)) : badge(k, t); }
 const READINGS = { paid_to: "Paid to", paid_on: "Date", total: "Total" };
 function paidFrom(p) {
   // The account's one short name, the same as on Banking and the Overview: "Checking ••4821", "Business Visa ••0077".
