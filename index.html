@@ -2348,7 +2348,7 @@ function overviewHero(d, asOfDay, reconciled) {
         h("div", { class: "ov-label" }, `${word}, ${span}`),
         h("div", { class: "ov-fig" }, d.revenue < 0 ? "−$" : "$", figure(d.revenue))),
       cmp),
-    mixStrip(d.sales_by || [], d.revenue),
+    mixStrip(d.sales_by || [], d.revenue, word),
     h("div", { class: "ov-stats" },
       stat("Costs", d.expenses, pCosts != null && has ? `${pspan}: ${was(pCosts)}` : null),
       stat(netLabel, net, pNet != null && has ? `${pspan}: ${was(pNet)}` : null, !asOfDay && net < 0 ? "neg" : null)),
@@ -2356,18 +2356,21 @@ function overviewHero(d, asOfDay, reconciled) {
 }
 /** What the headline's sales are made of: one slim bar split by sales account, biggest first, with a line for each part.
  *  Three parts at most; anything past the second biggest folds into "Other" when there are more than three. */
-function mixStrip(lines, total) {
+function mixStrip(lines, total, word) {
   const parts = lines.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount);
   if (parts.length < 2 || !(total > 0)) return null;
   const shown = parts.length > 3 ? [...parts.slice(0, 2), { title: "Other", amount: parts.slice(2).reduce((n, l) => n + l.amount, 0) }] : parts;
   const sum = shown.reduce((n, l) => n + l.amount, 0);
-  const pct = (n) => `${Math.round((n / sum) * 100)}%`;
+  // Whole percents that add up to 100: round down, then give the leftover points to the largest remainders.
+  const raw = shown.map((l) => (l.amount * 100) / sum), whole = raw.map(Math.floor);
+  raw.map((r, i) => [r - whole[i], i]).sort((x, y) => y[0] - x[0]).slice(0, 100 - whole.reduce((n, w) => n + w, 0)).forEach(([, i]) => { whole[i] += 1; });
+  const pct = (i) => (whole[i] ? `${whole[i]}%` : "<1%");
   return h("div", { class: "hstrip mix" },
-    h("div", { class: "hs-bar", role: "img", "aria-label": "Sales by kind: " + shown.map((l) => `${l.title} ${dollars(l.amount)}`).join(", ") },
+    h("div", { class: "hs-bar", role: "img", "aria-label": `${word} by kind: ` + shown.map((l) => `${l.title} ${dollars(l.amount)}`).join(", ") },
       shown.map((l, i) => h("span", { class: "t-m" + i, style: `flex-grow:${l.amount}` }))),
     h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
       h("span", { class: "dot t-m" + i, "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-      h("span", { class: "hp" }, pct(l.amount)), h("span", { class: "hv" }, dollars(l.amount))))));
+      h("span", { class: "hp" }, pct(i)), h("span", { class: "hv" }, dollars(l.amount))))));
 }
 function overview() {
   const { from, to } = range();
