@@ -74,6 +74,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--s3); top: -120px; background: var(--surface); padding: var(--s2) var(--s3); border-radius: var(--r-sm); z-index: 50; }
 .skip:focus { top: var(--s3); box-shadow: var(--shadow-lg); }
+.nw { white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums lining-nums; text-align: right; white-space: nowrap; }
 .neg { color: inherit; }
 .loss { color: var(--bad); }
@@ -1028,7 +1029,7 @@ tfoot tr.minor td, .plist.ptotal li.minor .pt, .plist.ptotal li.minor .pa { font
 /* The top bar: the page's name keeps its room; the business chip shrinks first, down to its initial. */
 @media (max-width: 860px) {
   .top h1 { flex: 0 0 auto; min-width: 0; max-width: 74%; }
-  .bizchip { flex: 0 1 auto; min-width: 0; max-width: none; margin-left: auto; gap: 6px; padding-left: 4px; }
+  .bizchip { flex: 0 1 auto; min-width: 0; max-width: 44%; margin-left: auto; gap: 6px; padding-left: 4px; }
   .bizchip::before { content: attr(data-initial); flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font: 600 0.6875rem/1 var(--font); }
   /* A tile's note may take a second line rather than lose its end. */
   .metric .n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1551,6 +1552,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (prefers-color-scheme: dark) { .hstrip .t-out { background: #667085; } }
 /* A note under a hero's strip keeps the same gap the strip keeps from the figures. */
 .metric.hero .hstrip + .n{margin-top:var(--s3)}
+
+/* A turned-off person stays listed, quieter, under the people who can sign in. */
+.row.off .rn, .row.off .rs { color: var(--muted); }
+.row.off .avatar { opacity: 0.5; }
 
 </style>
 </head>
@@ -2077,8 +2082,12 @@ function fitChip() {
   const chip = document.getElementById("business-chip"), name = document.getElementById("business-chip-name");
   if (!chip || !name) return;
   chip.classList.remove("compact");
-  // On a phone the chip is the business's initial on every page, the same everywhere; Home carries the name as its title.
-  if (matchMedia("(max-width: 600px)").matches || name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
+  // Home carries the business's name as its title, so there the chip is only its initial; every other page shows the name,
+  // cut short with "…" when the page's own title needs the room.
+  const home = (parseHash().section || "overview") === "overview";
+  if (home && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
+  // A name squeezed to a few letters reads worse than the initial alone.
+  else if (name.clientWidth < 56 && name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact");
   // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
   const title = document.getElementById("title");
   if (title) { title.classList.remove("two"); if (title.scrollWidth > title.clientWidth + 1) title.classList.add("two"); }
@@ -2439,7 +2448,7 @@ function overview() {
       h("div", { class: "grid two" },
         h("section", { class: "card", "aria-labelledby": "h-accounts" },
           h("header", {}, h("h2", { id: "h-accounts" }, d.accounts.length === 1 ? "Bank account" : d.accounts.some((a) => /card/i.test(a.kind || a.title || "")) ? "Bank and card accounts" : "Bank accounts"), h("a", { href: link(["reconciliation"]) }, "Reconcile")),
-          d.accounts.length && (d.receivables || d.payables) ? h("p", { class: "card-note" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]} in the books: `, h("span", { class: "in" }, `${dollars(d.money_in)} in`), " · ", `${dollars(d.money_out)} out`) : null,
+          d.accounts.length && (d.receivables || d.payables) ? h("p", { class: "card-note" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]} in the books: `, h("span", { class: "in nw" }, `${dollars(d.money_in)} in\u00a0·`), " ", h("span", { class: "nw" }, `${dollars(d.money_out)} out`)) : null,
           d.accounts.length ? table({
             stack: true,
             columns: [
@@ -3066,15 +3075,16 @@ function reconciliation(route) {
           diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote, "hero", null, null,
           { side: [dollars(a.bank_balance), a.bank_through ? `at the bank, ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to))}` : "at the bank"],
             below: partsStrip([
-              { title: card ? "Payments" : "Money in", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
-              { title: card ? "Charges" : "Money out", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
+              { title: card ? "Payments" : "Deposits at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
+              { title: card ? "Charges" : "Withdrawals at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
             { keepOrder: true, label: `${monthName(state.month)} at the bank` }) })),
       viewOnly() ? null : h("div", { class: "actions pageactions" },
         h("button", { class: "btn primary", type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"),
         h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
-      waiting.length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
+      // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
+      (waiting = waiting.filter((t) => t.date < from)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
         h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
-        h("p", { class: "card-note" }, "These came from the bank but aren't in the books yet. Record or match each one before the statement can be reconciled."),
+        h("p", { class: "card-note" }, "From earlier months: these came from the bank but aren't in the books yet. Record or match each one before the statement can be reconciled."),
         rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
@@ -3083,7 +3093,7 @@ function reconciliation(route) {
         // every row, so there each row carries its own date instead.
         txns.length ? [rowList(txns.length >= byDay.length * 2 ? byDay.flatMap((d) => [{ day: longDate(d.date) }, ...d.rows.map(line)])
             : byDay.flatMap((d) => d.rows.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date), l.sub].filter(Boolean).join(" · ") }; }))),
-          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} posted`), flow(sum))]
+          h("div", { class: "rowfoot" }, h("span", {}, `Net of ${posted.length} ${card ? "card" : "bank"} line${posted.length === 1 ? "" : "s"}`), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
   });
@@ -3097,7 +3107,7 @@ function rowList(items) {
   // A row that opens nothing still keeps the chevron's column when its neighbours have one, so the amounts line up.
   const anyGo = items.some((it) => it.href || it.onclick);
   return h("ul", { class: "rows" }, items.map((it) => it.day ? h("li", { class: "rday" }, it.day) : h("li", {},
-    h(it.href ? "a" : it.onclick ? "button" : "div", { class: "row" + (it.href || it.onclick || anyGo ? " go" : "") + (it.lead ? "" : " nolead"), href: it.href || null, type: it.onclick ? "button" : null, onclick: it.onclick || null },
+    h(it.href ? "a" : it.onclick ? "button" : "div", { class: "row" + (it.href || it.onclick || anyGo ? " go" : "") + (it.lead ? "" : " nolead") + (it.cls ? " " + it.cls : ""), href: it.href || null, type: it.onclick ? "button" : null, onclick: it.onclick || null },
       it.lead || null,
       h("span", { class: "rm" }, h("span", { class: "rn" }, it.title), it.sub ? h("span", { class: "rs" }, it.sub) : null),
       h("span", { class: "rv" }, it.amount || null, it.flag || null),
@@ -4109,9 +4119,9 @@ function accessCard(people) {
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(" · ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
+    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(active))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
-    rowList(people.people.map((p) => ({ lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
+    rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // One line under the name: the role, then when they last signed in. The time is on their sheet.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null,
         p.last_signed_in ? `signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
@@ -4280,13 +4290,17 @@ function sales(route) {
   if (route.parts[1]) return salesChannel(route.parts[1]);
   const { from, to } = range();
   frame("Sales and payouts", monthName(state.month));
-  screen("sales", () => Promise.all([api("/api/channels", { company: state.company, from, to }), api("/api/connections", { company: state.company })]), ([chs, con]) => {
+  screen("sales", () => Promise.all([api("/api/channels", { company: state.company, from, to }), api("/api/connections", { company: state.company }),
+    api("/api/overview", { company: state.company, from, to }).catch(() => null)]), ([chs, con, ov]) => {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
+    // Sales that didn't come through a channel (an invoiced catering job, say) are in the month's total but not here; say so.
+    const outside = ov ? ov.revenue - sum("net_sales") : 0;
+    const heroNote = outside > 0 ? `Plus ${dollars(outside)} invoiced, for ${dollars(ov.revenue)} in all` : chs.length < 2 ? "After discounts and refunds" : null;
     return [
       chs.length ? h("div", { class: "metrics" },
         // Sales on the left, the share kept in fees on the right, and each channel's share under them. The channels' own
         // amounts are in their list below, so the key gives shares only.
-        metric("Sales through channels", sum("net_sales"), chs.length < 2 ? "After discounts and refunds" : null, "hero", null, null,
+        metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
             below: partsStrip(chs.map((c, k) => ({ title: c.title, amount: c.net_sales, tone: `s${k % 4}` })), { amounts: false, label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
@@ -4410,7 +4424,7 @@ function connectionsCard(con) {
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
-        { label: "Service", wide: true, cell: (k) => nameTag(k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
+        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
         { label: "Feeds", phone: false, cell: (k) => k.channel ? "Pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || "" },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
         { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
@@ -4822,15 +4836,8 @@ function yearFigures(y, soFar) {
     fig(soFar ? "Costs so far" : "Costs", y.expenses),
     fig(y.net_income < 0 ? (soFar ? "Loss so far" : "Loss") : (soFar ? "Profit so far" : "Profit"), y.net_income, y.net_income < 0 ? "neg" : "pos"));
 }
-/** How many months a year's chart shows: all twelve once it has ended; while it is under way, the months so far and two still to
- *  come (six at least), so the chart is about the year so far rather than mostly empty columns. */
-function yearSlots(y) {
-  if (y.status !== "current") return 12;
-  const last = y.months.filter((m) => m.revenue || m.expenses).map((m) => m.month).sort().pop();
-  if (!last) return 12;
-  const done = (Number(last.slice(0, 4)) - Number(y.starts_on.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(y.starts_on.slice(5, 7)) + 1;
-  return Math.min(12, Math.max(6, done + 2));
-}
+/** A year's chart always shows its twelve months, so a year under way reads as part of a whole year, not a cut-off one. */
+function yearSlots() { return 12; }
 function yearEnd() {
   frame("Year-end", "Results, closing and workbooks", false);
   screen("the financial years", () => api("/api/years", { company: state.company }), (years) => {
@@ -4900,6 +4907,8 @@ const RECEIPT_STATUS = { confirmed: ["", "Receipt kept"], "to-confirm": ["warn",
 function receiptBadge(status) { const [k, t] = RECEIPT_STATUS[status] || ["plain", status]; return status === "confirmed" || status === "not-needed" ? h("span", { class: "muted small" }, t) : badge(k, t); }
 const READINGS = { paid_to: "Paid to", paid_on: "Date", total: "Total" };
 function paidFrom(p) {
+  // The account's one short name, the same as on Banking and the Overview: "Checking ••4821", "Business Visa ••0077".
+  if (p && p.title) return shortAccount(p.title);
   if (!p || !p.institution) return p && p.code ? `Account ${p.code}` : "";
   return `${p.kind === "credit-card" ? "Card" : p.institution}${p.mask ? ` ••${p.mask}` : ""}`;
 }
