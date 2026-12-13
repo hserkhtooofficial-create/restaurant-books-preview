@@ -2862,7 +2862,8 @@ function activity(a) {
   if (a.count > 1) {
     const kinds = a.kinds || [{ action: a.action, count: a.count }];
     const others = kinds.slice(1).map((k) => many(k.action, k.count).replace(/^[A-Z]/, (c) => c.toLowerCase()));
-    const also = others.length > 2 ? `${others.slice(0, 2).join(", ")} and ${others.length - 2} more` : others.join(" and ");
+    // One named change and a count keeps the line to a single line on a phone.
+    const also = others.length > 2 ? `${others[0]} and ${others.length - 1} more` : others.join(" and ");
     return [many(kinds[0].action, kinds[0].count), also ? `Also ${also}` : ""];
   }
   const title = single;
@@ -3666,7 +3667,7 @@ function settings(route) {
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => accountsCard(s.accounts),
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
-        s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"), title: d.question,
+        s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
           sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
@@ -4029,7 +4030,7 @@ function accessCard(people) {
     rowList(people.people.map((p) => ({ lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // One line under the name, as on the payroll list: the role, then when they last signed in. The time is on their sheet.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null,
-        p.last_signed_in ? `last in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
+        p.last_signed_in ? `signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
       onclick: p.id === me.id || viewOnly() ? null : () => memberDialog(p) }))));
 }
 
