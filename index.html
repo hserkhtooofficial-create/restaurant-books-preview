@@ -1887,6 +1887,12 @@ function spanOf(from, to) {
 /** The ISO day next to another: dayAfter("2025-11-30") is "2025-12-01". */
 function dayAfter(iso, by = 1) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); }
 function dayBefore(iso) { return dayAfter(iso, -1); }
+/** How far a feed has brought things in, told from today, since the page may be showing an earlier month:
+    "up to date", "through yesterday", or the date with its year. */
+function fedThrough(iso) {
+  const t = today();
+  return iso >= t ? "up to date" : iso === dayBefore(t) ? "through yesterday" : `through ${longDate(iso)}`;
+}
 function longDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -4695,7 +4701,9 @@ function salesChannel(id) {
       h("section", { class: "card", "aria-labelledby": "h-days" },
         h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
         c.days.length ? phoneClip(table({
-          caption: total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.",
+          // Cash taken at the counter never passes through the payouts, so the note says why payouts are less than sales.
+          caption: (total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.")
+            + (total(days, "cash_taken") ? ` Cash taken at the counter, ${dollars(total(days, "cash_taken"))} this month, isn't in the payouts.` : ""),
           columns: [
             { label: "Day", wide: true, cell: (d) => {
               // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
@@ -4728,7 +4736,7 @@ function connectionsCard(con) {
     k.state === "on" ? ["Bring in now", () => syncDialog(k)] : null,
     [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
   ].filter(Boolean), k.name);
-  const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? `through ${shortDate(k.synced_through)}` : "nothing brought in yet";
+  const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? fedThrough(k.synced_through) : "nothing brought in yet";
   return h("section", { class: "card", "aria-labelledby": "h-conn" },
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
