@@ -1326,6 +1326,17 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat; }
 }
+/* Round 19: words that change with the screen. A phone gets the short form so a strip fits in one row. */
+.on-phone { display: none; }
+@media (max-width: 600px) {
+  .on-phone { display: inline; }
+  .on-wide { display: none; }
+  .report-bar .utabs { gap: var(--s4); }
+  .card.export .export-row { flex-wrap: wrap; align-items: flex-start; row-gap: var(--s3); }
+  .card.export .export-row:not(:has(.backup-actions)) > .grow { flex: 1 1 0; }
+  .card.export .export-row:not(:has(.backup-actions)) > .btn { margin-left: calc(40px + var(--s3)); }
+}
+.plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
 
 </style>
 </head>
@@ -2001,9 +2012,10 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     const sub = title.querySelector(".sub");
     const li = h("li", { class: href ? "go" : null },
       title,
-      amt != null || amtLabel ? withSign(h("div", { class: "pa" }, amt, amtLabel)) : null,
+      // A labelled figure ("Debit") sits under its amount on the second line, so the name keeps the first line.
+      amt != null ? withSign(h("div", { class: "pa" }, amt)) : null,
       sub || null,
-      status.length ? h("span", { class: "ps" }, status) : null,
+      status.length || amtLabel ? h("span", { class: "ps" }, status, amtLabel) : null,
       meta.length ? h("div", { class: "pm" }, meta) : null,
       acts.length ? h("div", { class: "pb" }, acts) : null);
     if (href) li.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = href; });
@@ -3000,7 +3012,8 @@ function periodChipNames() {
   // Short names that fit a phone in one row; the pill above the page gives each one's exact dates.
   const quarter = (reportPeriod("quarter").label.match(/^Quarter (\d)/) || [])[1];
   const year = reportPeriod("ytd").label.replace(/ to date$/, "");
-  return { month: monthName(state.month).split(" ")[0], quarter: `Q${quarter} so far`, ytd: `${year} so far`, lastyear: reportPeriod("lastyear").label };
+  const sofar = () => h("span", { class: "on-wide" }, " so far");
+  return { month: monthName(state.month).split(" ")[0], quarter: [`Q${quarter}`, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
 }
 /** A card under each report that saves the whole year as one Excel workbook, for an accountant or a tax preparer. */
 function exportCard() {
@@ -3008,7 +3021,7 @@ function exportCard() {
     h("div", { class: "export-row" },
       h("span", { class: "export-icon", "aria-hidden": "true" }, icon("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z|M14 3v5h5|M9 13l2.5 3.5L14 13|M9 17.5l5-4.5")),
       h("div", { class: "grow" }, h("h2", {}, "The year in Excel"), h("p", { class: "muted small" }, "Every report, every ledger line and the bank checks in one workbook, ready for your accountant.")),
-      h("button", { class: "btn", type: "button", onclick: () => exportDialog() }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Export")));
+      h("button", { class: "btn", type: "button", onclick: () => exportDialog() }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Export", h("span", { class: "on-phone" }, " to Excel"))));
 }
 function exportDialog(chosen) {
   openDialog((close) => {
@@ -3093,12 +3106,14 @@ function reports(route) {
   const { from, to, label } = reportPeriod(which);
   if (kind === "account") return accountActivity(route.parts[2], which);
   const names = { income: "Profit and loss", balance: "Balance sheet", trial: "Trial balance", ...(chargesSalesTax() || kind === "sales-tax" ? { "sales-tax": "Sales tax" } : {}) };
+  // On a phone the strip has to fit in one row, so the first report goes by the name accountants use for it.
+  const tabName = (k, name) => k === "income" ? [h("span", { class: "on-wide" }, name), h("span", { class: "on-phone", "aria-hidden": "true" }, "P&L")] : name;
   const keep = which === "month" ? {} : { period: which };
   // Only a month's report is moved with the month pill; a quarter or a year says its own dates instead.
   const when = kind === "income" || kind === "sales-tax" ? spanOf(from, asOf(to)) : `As of ${longDate(asOf(to))}`;
   frame(names[kind] || "Reports", which === "month" ? when : "", which === "month" ? true : when);
   const tabs = h("div", { class: "report-bar" },
-    h("div", { class: "utabs", role: "navigation", "aria-label": "Report" }, Object.entries(names).map(([k, name]) => h("a", { href: link(["reports", k], keep), "aria-current": k === kind ? "page" : null }, name))),
+    h("div", { class: "utabs", role: "navigation", "aria-label": "Report" }, Object.entries(names).map(([k, name]) => h("a", { href: link(["reports", k], keep), "aria-current": k === kind ? "page" : null, "aria-label": name }, tabName(k, name)))),
     // A balance sheet or trial balance is a picture on one day, so it offers days, not spans of time.
     h("div", { class: "chips", role: "navigation", "aria-label": pointInTime ? "As of" : "Period" },
       (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]))
