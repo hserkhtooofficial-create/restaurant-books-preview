@@ -3314,7 +3314,8 @@ function reconDetail(account, id) {
               : [false, "It can't be completed yet"];
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
-            side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"] : [dollars(r.ledger_balance), "in the books"],
+            side: !done && r.difference ? [dollars(Math.abs(r.difference)), "still to explain"]
+              : done || r.ledger_balance === r.statement_balance ? [dollars(0), "difference"] : [dollars(r.ledger_balance), "in the books"],
             foot: h("div", { class: "rtl", id: "why-blocked" }, statusLine(msg[0], msg[1])) }));
       })(),
       // More than one thing in the way: each is listed, as the status line can only name one.
