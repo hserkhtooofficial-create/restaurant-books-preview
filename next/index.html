@@ -3477,7 +3477,9 @@ function reconDetail(account, id) {
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
             sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
             amount: flow(o.amount) }; }))) : null,
-      h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
+      // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
+      // is for a statement still being matched.
+      r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
           // Outstanding items as they sit in the books (a check written is negative, a deposit on its way positive);
@@ -4926,7 +4928,9 @@ function trade(route) {
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
       metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)),
-        foot: owed > 0 ? h("div", { class: "rtl" }, ((lateAmt) => statusLine(!lateAmt, lateAmt ? `${dollars(lateAmt)} of it is past due` : "None of it is past due"))(late.reduce((n, d) => n + (d.owed || 0), 0))) : null }),
+        // The amounts are in the key; the line says how far behind the oldest one is.
+        foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
+          late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
     if (showParties) {
       // This tab's own headline: who the money is with, not the total the first tab already shows.
