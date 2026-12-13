@@ -4274,7 +4274,7 @@ function sales(route) {
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), chs.length < 2 ? "After discounts and refunds" : null, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales })), { amounts: false, label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c, k) => ({ title: c.title, amount: c.net_sales, tone: `s${k % 4}` })), { amounts: false, label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
@@ -4287,8 +4287,7 @@ function sales(route) {
           rowList(chs.map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
             amount: h("span", { class: "num" }, dollars(c.net_sales)),
-            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") }))),
-          h("div", { class: "rowfoot" }, h("span", {}, "Sales this month"), h("span", { class: "num" }, dollars(chs.reduce((a, c) => a + c.net_sales, 0))))]
+            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       connectionsCard(con),
     ];
