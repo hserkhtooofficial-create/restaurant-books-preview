@@ -3808,6 +3808,11 @@ function reports(route) {
 /** A tax rate kept in parts per million, as a percent: 29000 is 2.9%. */
 function ratePercent(ppm) { return ppm == null ? "—" : `${(ppm / 10000).toFixed(3).replace(/\.?0+$/, "")}%`; }
 
+/** A sales tax account's name without the words every one of them shares: "Sales tax owed: Aurora" is "Aurora". */
+function taxAccountName(title) {
+  const rest = String(title || "").replace(/^sales tax( owed| payable)?\s*[:\-–]\s*/i, "");
+  return rest ? rest[0].toUpperCase() + rest.slice(1) : title;
+}
 /** The sales tax return for the period: what was owed, collected and paid, and where the tax came from. */
 function salesTax(r, tabs, keep) {
   const owed = r.accounts.filter((a) => a.owed_at_end > 0);
@@ -3832,7 +3837,8 @@ function salesTax(r, tabs, keep) {
       h("header", {}, h("h2", {}, "By account"), payButton),
       r.accounts.length ? table({
         columns: [
-          { label: "Account", cell: (a) => h("a", { class: "rowlink", href: link(["reports", "account", a.code], keep) }, a.title) },
+          // Every account here is a sales tax account, so the card's rows go by what sets them apart: "State and county".
+          { label: "Account", cell: (a) => h("a", { class: "rowlink", href: link(["reports", "account", a.code], keep), title: a.title }, taxAccountName(a.title)) },
           { label: "At the start", num: true, phone: false, cell: (a) => amount(a.owed_at_start) },
           { label: "Collected", num: true, phone: false, cell: (a) => amount(a.collected) },
           { label: "Paid", num: true, phone: false, cell: (a) => amount(a.paid) },
