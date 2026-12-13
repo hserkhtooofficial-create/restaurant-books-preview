@@ -1461,9 +1461,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .lines:has(> .jline:nth-child(3)) ~ .jtotal { grid-template-columns: minmax(0, 1fr) 128px 128px 38px; }
 .lines:not(:has(> .jline:nth-child(3))) > .jline { grid-template-columns: minmax(0, 1fr) 128px 128px; }
 .lines:not(:has(> .jline:nth-child(3))) > .jline > .btn.icon { display: none; }
-.jtotal .jd, .jtotal .jc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jtotal .jd, .jtotal .jc { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; padding-right: 13px; }
+.jtotal .muted { font-weight: 400; }
 .jtotal .num { font: 600 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; }
-.jtotal .num::before { content: "$"; }
 .jgap { margin: calc(-1 * var(--s1)) 0 0; }
 .jgap.ok { color: var(--ok); }
 .jgap.off { color: var(--warn); }
