@@ -3862,7 +3862,7 @@ function settings(route) {
         s.audit.length ? activityList(s.audit.slice(0, 40))
           : empty("Nothing yet", "Every posting, close, match and decision is recorded here and can't be edited.")),
     }[page.id];
-    return [back, body()].filter(Boolean);
+    return [back, body()].flat().filter(Boolean);
   });
 }
 
@@ -3909,7 +3909,7 @@ function backupCard(last) {
   const age = last ? Math.round((Date.parse(today()) - Date.parse(String(last.at).slice(0, 10))) / 86400000) : null;
   const fresh = last && age <= 7;
   const note = statusLine(fresh, !last ? "No backup yet. Download one to keep a copy."
-    : fresh ? `Backed up ${when(last.at)} by ${last.by}` : `Last backup was ${age} days ago, ${when(last.at)}. Download a new one.`);
+    : fresh ? [`Backed up ${when(last.at)} `, h("span", { class: "nw" }, `by ${last.by}`)] : `Last backup was ${age} days ago, ${when(last.at)}. Download a new one.`);
   return h("section", { class: "card export", "aria-labelledby": "h-backups" },
     h("div", { class: "export-row" },
       h("span", { class: "export-icon backup-icon", "aria-hidden": "true" }, icon("M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z|M8.5 12l2.5 2.5 4.5-5")),
@@ -4015,7 +4015,27 @@ function monthsCard(periods) {
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
   const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the Overview.");
   section.append(head, note, list, more || "");
-  return section;
+  return [monthsHero(periods), section];
+}
+/** The headline for Months and closing: how far the books are closed, one status line, and the last six months as bars:
+    green once closed, amber when the month has ended and waits to be closed, grey while it is still running. */
+function monthsHero(periods) {
+  const now = today();
+  const last = periods.filter((p) => p.status === "closed").map((p) => p.starts_on.slice(0, 7)).sort().pop();
+  const waiting = periods.filter((p) => p.status !== "closed" && p.ends_on < now);
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(now.slice(0, 7), i - 5));
+  const byMonth = Object.fromEntries(periods.map((p) => [p.starts_on.slice(0, 7), p]));
+  const state = (ym) => { const p = byMonth[ym]; return !p ? "none" : p.status === "closed" ? "done" : p.ends_on < now ? "started" : "open"; };
+  const word = (ym) => ({ done: "closed", started: "ended, not closed yet", open: "still running", none: "not in this year" })[state(ym)];
+  const msg = !waiting.length ? ["Every month that has ended is closed", true]
+    : waiting.length === 1 ? [`${monthName(waiting[0].starts_on.slice(0, 7))} has ended and is ready to close`, false]
+      : [`${waiting.length} months have ended and are still open`, false];
+  return h("div", { class: "metrics" },
+    metric("Books closed through", last ? monthName(last) : "No month yet", null, "hero", null, null, {
+      foot: h("div", { class: "rtl" },
+        statusLine(msg[1], msg[0], waiting.length ? link(["overview"]) : null),
+        h("ol", { class: "rtl-months", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
+          months.map((m) => h("li", { class: state(m) }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3)))))) }));
 }
 
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
