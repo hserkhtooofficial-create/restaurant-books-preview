@@ -1778,15 +1778,10 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .entry-lines .docline:last-child, .entry-lines .jline:last-child { padding-bottom: 0; border-bottom: 0; }
   .entry-form .addline { align-self: start; }
   .entry-form .jtotal { padding-right: var(--s4); }
-  .journal-form .row2 { grid-template-columns: 176px minmax(0, 1fr); }
   .document-extras:has(> :nth-child(2)) { grid-template-columns: 176px minmax(0, 1fr); }
   .dialog .entry-form > footer, .dialog .receipt-form > footer { background: var(--sunken); }
   .dialog .entry-form > footer .btn, .dialog .receipt-form > footer .btn { min-height: 42px; }
   .receipt-form .filepick { min-height: 96px; padding: var(--s4); }
-  section[aria-labelledby="h-money"] > .metrics { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  section[aria-labelledby="h-money"] .metric.ov { grid-column: 1; grid-row: span 2; }
-  section[aria-labelledby="h-money"] .metric:not(.ov) { justify-content: center; padding: var(--s5); }
-  section[aria-labelledby="h-money"] .metric:not(.ov) .v { font-size: 1.625rem; }
   .channel-activity table .sub.phone-only { display: none; }
   .channel-activity table tr { position: relative; }
   .channel-activity .channel-row-action::after { content: ""; position: absolute; inset: 0; }
@@ -1856,18 +1851,6 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .dialog header h2 { font-size: 1.4375rem; }
 }
 
-@media screen and (min-width: 1200px) {
-  main:has(> [aria-labelledby="h-trend"]):has(> [aria-labelledby="h-attention"]) {
-    display: grid;
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
-    align-items: start;
-  }
-  main:has(> [aria-labelledby="h-trend"]):has(> [aria-labelledby="h-attention"]) > :not([aria-labelledby="h-trend"], [aria-labelledby="h-attention"]) {
-    grid-column: 1 / -1;
-  }
-  [aria-labelledby="h-trend"] .plot { height: 176px; }
-}
-
 @media screen and (max-width: 860px) {
   .top { background: var(--bg); }
   .top h1 { font-size: 1.1875rem; font-weight: 650; letter-spacing: -0.025em; }
@@ -1887,6 +1870,73 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .metric.hero.ov .ov-fig { font-size: clamp(1.8rem, 8.6vw, 2.375rem); }
   .dialog header h2 { font-size: 1.3125rem; }
   .entry-lines .docline > .field:has(input[name="amount"]) { max-width: none; }
+}
+
+/* Entry order stays the same in the stacked sheet and the side-by-side editor. */
+.entry-workspace > section { min-width: 0; display: grid; align-content: start; gap: var(--s3); }
+.entry-workspace > section > h3 { margin: 0; font-size: 1rem; }
+.entry-workspace > .neg { margin: 0; padding: var(--s3); background: var(--bad-soft); color: var(--bad); border-radius: var(--r-sm); }
+.entry-workspace .addline { justify-self: start; }
+
+@media screen and (max-width: 860px) {
+  .dialog .entry-form > .entry-workspace { gap: var(--s4); }
+  .entry-workspace > .entry-details > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .entry-details + .entry-editor { border-top: 1px solid var(--divider); padding-top: var(--s4); }
+  .entry-workspace .document-extras { border-top: 1px solid var(--divider); padding-top: var(--s4); }
+  .entry-details .row2.pair { align-items: start; }
+  .entry-form .entry-workspace { scroll-padding-bottom: var(--s5); }
+  .entry-workspace .jtotal { padding: var(--s3); border: 0; border-radius: var(--r-sm); background: var(--sunken); }
+}
+
+@media screen and (min-width: 1024px) {
+  .dialog:has(form.wide.entry-form) { width: min(1080px, calc(100vw - 64px)); }
+  .dialog .entry-form > .entry-workspace {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.7fr);
+    gap: var(--s5) var(--s6);
+    align-items: start;
+    padding-block: var(--s6);
+  }
+  .entry-workspace > .entry-details { padding: var(--s4); background: var(--sunken); border-radius: var(--r-md); border: 1px solid var(--divider); }
+  .entry-workspace > .entry-editor { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }
+  .entry-editor .entry-lines { padding: 0; background: transparent; border: 0; }
+  .entry-workspace > .neg { grid-column: 1 / -1; }
+  .entry-workspace .docline { grid-template-columns: minmax(105px, 1.1fr) minmax(124px, 1fr) 96px 38px; }
+  .entry-workspace .docline:only-child { grid-template-columns: minmax(105px, 1.1fr) minmax(124px, 1fr) 104px; }
+  .entry-workspace .jline { grid-template-columns: minmax(0, 1fr) 100px 100px 38px; }
+  .entry-workspace .lines:not(:has(> .jline:nth-child(3))) > .jline { grid-template-columns: minmax(0, 1fr) 100px 100px; }
+  .journal-form .entry-workspace { grid-template-rows: auto 1fr; row-gap: var(--s3); }
+  .journal-form .entry-editor { grid-area: 1 / 2 / 3 / 3; }
+  .entry-workspace .jtotal {
+    grid-area: 2 / 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--divider);
+    border-radius: var(--r-md);
+  }
+  .entry-workspace .jtotal .jt { grid-column: 1 / -1; }
+  .entry-workspace .jtotal :is(.jd, .jc) { align-items: flex-start; padding: 0; }
+  .entry-workspace .document-extras { border-top: 1px solid var(--divider); padding-top: var(--s4); }
+}
+
+/* Keep the sales summary and the next actions together without stretching balance tiles. */
+.overview-workspace { display: grid; gap: var(--s4); min-width: 0; }
+.overview-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); grid-column: 1 / -1; min-width: 0; }
+.overview-balances .metric { height: 100%; }
+@media screen and (min-width: 1120px) {
+  .overview-workspace {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--s4) var(--s5);
+    align-items: start;
+  }
+  .overview-workspace > section[aria-labelledby="h-money"],
+  .overview-workspace > section[aria-labelledby="h-money"] > .metrics { display: contents; }
+  .overview-workspace .metric.ov { grid-area: 1 / 1 / 3 / 2; align-self: stretch; }
+  .overview-workspace .overview-balances { grid-area: 1 / 2; }
+  .overview-workspace > [aria-labelledby="h-attention"] { grid-area: 2 / 2; }
+  .overview-balances .metric { padding: var(--s4); }
+  [aria-labelledby="h-trend"] .plot { height: 180px; }
 }
 
 </style>
@@ -2794,21 +2844,23 @@ function overview() {
     const period = d.period;
     return [
       noBooks ? h("div", { class: "notice info" }, h("div", {}, h("strong", {}, "This business has no books yet. "), "Set up its accounts and opening balances to begin. Until then every figure here is zero because nothing has been entered, not because nothing happened.")) : null,
-      h("section", { "aria-labelledby": "h-money" },
-        h("h2", { id: "h-money", class: "visually-hidden" }, "Money in and out"),
-        h("div", { class: "metrics" },
-          overviewHero(d, asOfDay < to ? asOfDay : null, reconciledAll),
-          d.receivables ? metric("Owed to you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"]), [SECTIONS[1].icon, "blue"]) : null,
-          d.payables ? metric("You owe", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"]), [SECTIONS[2].icon, "amber"]) : null,
-          // Money in and out of the bank sits with the bank accounts; here only what the month earned and what is owed.
-          !d.receivables && !d.payables ? metric("Money into the bank", d.money_in, "Deposits and transfers") : null,
-          !d.receivables && !d.payables ? metric("Money out of the bank", d.money_out, "Payments and transfers") : null)),
-      h("section", { class: "card", "aria-labelledby": "h-attention" },
-        // The list is what needs doing now, whichever month is shown; a past month says so, so a later statement in it doesn't
-        // read as part of that month.
-        h("header", {}, h("h2", { id: "h-attention" }, "Needs attention", d.attention.length ? h("span", { class: "count" }, String(d.attention.length)) : null),
-          to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today())}`) : null),
-        queue),
+      h("div", { class: "overview-workspace" },
+        h("section", { "aria-labelledby": "h-money" },
+          h("h2", { id: "h-money", class: "visually-hidden" }, "Money in and out"),
+          h("div", { class: "metrics" },
+            overviewHero(d, asOfDay < to ? asOfDay : null, reconciledAll),
+            h("div", { class: "overview-balances" },
+            d.receivables ? metric("Owed to you", d.receivables.owed, d.receivables.overdue_count ? `${dollars(d.receivables.overdue)} past due` : `${d.receivables.open_count} open invoice${d.receivables.open_count === 1 ? "" : "s"}`, null, link(["invoices"]), [SECTIONS[1].icon, "blue"]) : null,
+            d.payables ? metric("You owe", d.payables.owed, d.payables.overdue_count ? `${dollars(d.payables.overdue)} past due` : `${d.payables.open_count} open bill${d.payables.open_count === 1 ? "" : "s"}`, null, link(["bills"]), [SECTIONS[2].icon, "amber"]) : null,
+            // Money in and out of the bank sits with the bank accounts; here only what the month earned and what is owed.
+            !d.receivables && !d.payables ? metric("Money into the bank", d.money_in, "Deposits and transfers") : null,
+            !d.receivables && !d.payables ? metric("Money out of the bank", d.money_out, "Payments and transfers") : null))),
+        h("section", { class: "card", "aria-labelledby": "h-attention" },
+          // The list is what needs doing now, whichever month is shown; a past month says so, so a later statement in it doesn't
+          // read as part of that month.
+          h("header", {}, h("h2", { id: "h-attention" }, "Needs attention", d.attention.length ? h("span", { class: "count" }, String(d.attention.length)) : null),
+            to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today())}`) : null),
+          queue)),
       d.trend && d.trend.some((m) => m.revenue || m.expenses) ? h("section", { class: "card", "aria-labelledby": "h-trend" },
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
         trendChart(d.trend.map((m) => ({ month: m.month, a: m.revenue, b: m.net_income })), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" })) : null,
@@ -3153,14 +3205,17 @@ async function journalDialog() {
       } catch (err) { stop(err.message); postBtn.disabled = draftBtn.disabled = false; }
     } },
       h("header", {}, h("h2", {}, "New journal entry"), h("p", { class: "muted small" }, "Use for adjustments. To correct a posted entry, reverse it.")),
-      h("div", { class: "choices" },
-        h("div", { class: "row2" },
+      h("div", { class: "choices entry-workspace" },
+        h("section", { class: "entry-details", "aria-labelledby": "journal-details-title" },
+          h("h3", { id: "journal-details-title" }, "Entry details"),
           field("Date", h("input", { name: "date", type: "date", required: true, value: today() })),
           field("Description", h("input", { name: "narration", required: true, maxlength: 200, autocomplete: "off", placeholder: "For example: Correct November rent" }))),
-        h("section", { class: "entry-lines", "aria-label": "Journal lines" }, h("h3", {}, "Journal lines"), lines),
-        h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); recount(); lines.lastChild.querySelector("select").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
+        h("section", { class: "entry-editor", "aria-labelledby": "journal-lines-title" },
+          h("h3", { id: "journal-lines-title" }, "Journal lines"),
+          h("div", { class: "entry-lines" }, lines),
+          h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); recount(); lines.lastChild.querySelector("select").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line")),
         h("div", { class: "jtotal" }, h("span", { class: "jt" }, "Totals"),
-          h("span", { class: "jd" }, h("span", { class: "muted small" }, "Debits"), debits), h("span", { class: "jc" }, h("span", { class: "muted small" }, "Credits"), credits)),
+            h("span", { class: "jd" }, h("span", { class: "muted small" }, "Debits"), debits), h("span", { class: "jc" }, h("span", { class: "muted small" }, "Credits"), credits)),
         problem),
       // Whether it balances sits by the Post button, so it shows without scrolling to the totals.
       (() => { const f = sheetFooter(close, draftBtn, postBtn); f.append(gap); return f; })());
@@ -5344,19 +5399,22 @@ async function docDialog(t, people, docs = []) {
         refresh(`${t.One} ${data.get("reference")} is in the books.`);
       } catch (err) { problem.textContent = err.message; problem.hidden = false; submit.disabled = false; }
     } },
-      h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill"), h("p", { class: "muted small" }, t.kind === "invoice" ? "Issue this invoice to record the sale and the customer balance." : "Enter this bill to record the cost and the supplier balance.")),
-      h("div", { class: "choices" },
-        h("div", { class: "row2" },
+      h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill")),
+      h("div", { class: "choices entry-workspace" },
+        h("section", { class: "entry-details", "aria-labelledby": "document-details-title" },
+          h("h3", { id: "document-details-title" }, `${t.One} details`),
           field(t.Party, h("select", { name: "party", required: true }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
-          field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }))),
-        h("div", { class: "row2 pair" },
-          field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
-          field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms.")),
-        h("section", { class: "entry-lines", "aria-label": "Line items" }, h("h3", {}, "Line items"), lines),
-        h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); lines.lastChild.querySelector("input").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
-        h("div", { class: "document-extras" },
-          t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Optional. Excluded from sales.") : null,
-          field("Note (optional)", h("input", { name: "memo", maxlength: 200 }))),
+          field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" })),
+          h("div", { class: "row2 pair" },
+            field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
+            field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms."))),
+        h("section", { class: "entry-editor", "aria-labelledby": "document-lines-title" },
+          h("h3", { id: "document-lines-title" }, "Line items"),
+          h("div", { class: "entry-lines" }, lines),
+          h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); lines.lastChild.querySelector("input").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
+          h("div", { class: "document-extras" },
+            t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Optional. Excluded from sales.") : null,
+            field("Note (optional)", h("input", { name: "memo", maxlength: 200 })))),
         problem),
       // The running total sits with the button, so it stays in view while the lines are typed.
       h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), submit,
