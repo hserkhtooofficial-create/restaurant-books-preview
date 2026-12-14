@@ -10,34 +10,29 @@
 <meta name="claude:search" content="A working preview of Restaurant Books, a bookkeeping app for small restaurants, running on made-up sample data. Browse the overview, entries, bank reconciliation, reports and settings on a phone or desktop. Read-only: changes are turned off.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M18 20h28M18 32h28M18 44h18' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-/* Restaurant Books: design tokens and components.
-
-   The look: a calm, professional finance app. Pure cool neutrals, one blue accent, ink-dark emphasis, hairline
-   borders instead of heavy shadows, generous but even spacing on an 4-point grid, and every figure in tabular
-   numerals so columns of money line up to the cent. Light and dark follow the device. Status is always a colour
-   plus a word, never colour alone.
-
-   Type scale (rem at 16px):  11.5 overline · 13 small · 14 table · 15 body · 17 section · 22 dialog · 30 page */
+/* Restaurant Books: shared surfaces, type, layout and accounting components. */
 :root {
   color-scheme: light dark;
   /* Surfaces */
-  --bg: #f6f7f9; --surface: #ffffff; --raised: #ffffff; --sunken: #f1f3f6; --fill: #f1f3f6; --fill-strong: #e4e7ec;
-  --line: #e4e7ec; --divider: #eef0f3; --line-strong: #d0d5dd; --hairline: rgba(15, 23, 42, 0.06);
+  --bg: #f3f4f0; --surface: #ffffff; --raised: #ffffff; --sunken: #edf0eb; --fill: #edf0eb; --fill-strong: #e0e6df;
+  --line: #dce4dc; --divider: #e9ede7; --line-strong: #c5cfc7; --hairline: rgba(15, 23, 42, 0.06);
   /* Text: every ordinary amount is --text; --faint is the lightest grey allowed on white */
-  --text: #0f172a; --ink: #0f172a; --muted: #475569; --faint: #64748b; --disabled: #94a3b8;
+  --text: #172520; --ink: #172520; --muted: #495c53; --faint: #576b62; --disabled: #94a3b8;
   /* Brand: buttons, links, active nav and tabs, focus, chart series 1. Never decoration or status. */
-  --accent: #1d4ed8; --accent-strong: #1e40af; --accent-press: #1e3a8a; --accent-soft: #eff4ff; --accent-line: #c7d7fe; --on-accent: #ffffff;
+  --accent: #17624f; --accent-strong: #104b3e; --accent-press: #0c3c30; --accent-soft: #e3f1ea; --accent-line: #badbcb; --on-accent: #ffffff;
   /* Status */
   --ok: #067647; --ok-soft: #ecfdf3; --warn: #b54708; --warn-soft: #fffaeb; --bad: #b42318; --bad-soft: #fef3f2;
-  --info: #1d4ed8; --info-soft: #eff4ff;
+  --info: #1b50ad; --info-soft: #eaf1fe;
   --hover: rgba(15, 23, 42, 0.035); --press: rgba(15, 23, 42, 0.06); --scrim: rgba(15, 23, 42, 0.4); --bar: #ffffff;
-  --r: 12px; --r-md: 12px; --r-sm: 8px; --r-xs: 8px; --r-sheet: 16px;
+  --r: 16px; --r-md: 12px; --r-sm: 9px; --r-xs: 7px; --r-sheet: 20px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
   --f-xs: 0.75rem; --f-sm: 0.8125rem; --f-table: 0.9375rem; --f-base: 0.9375rem; --f-lg: 0.9375rem; --f-xl: 1.25rem;
-  --shadow-xs: none; --shadow: none;
+  --shadow-xs: 0 1px 2px rgba(25, 43, 36, 0.045); --shadow: 0 4px 12px rgba(25, 43, 36, 0.075);
   --shadow-lg: 0 -8px 24px rgba(15, 23, 42, 0.12);
   --ring: 0 0 0 2px var(--accent);
-  --side: 256px; --content: 1180px;
+  --rail: #15382e; --rail-ink: #f4fcf7; --rail-muted: #bed2c8; --rail-line: #45675b; --rail-active: #31594c;
+  --overview-bg: #e8f2eb; --overview-line: #d3e4da;
+  --side: 248px; --content: 1256px;
   --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --hero-bg: var(--surface); --hero-edge: var(--line); --hero-text: var(--text); --hero-muted: var(--muted); --hero-neg: var(--bad); --hero-pos: var(--ok);
@@ -45,14 +40,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0f17; --surface: #131a26; --raised: #1a2230; --sunken: #182030; --fill: #1c2433; --fill-strong: #2a3344;
-    --line: #263042; --divider: #1f2838; --line-strong: #344055; --hairline: rgba(255, 255, 255, 0.06);
-    --text: #e8edf5; --ink: #f1f5f9; --muted: #a3afc2; --faint: #8592a6; --disabled: #5b6880;
-    --accent: #7aa2ff; --accent-strong: #9ab8ff; --accent-press: #b5caff; --accent-soft: rgba(122, 162, 255, 0.12); --accent-line: rgba(122, 162, 255, 0.4); --on-accent: #0b1430;
+    --bg: #111915; --surface: #1a241f; --raised: #212d27; --sunken: #212d27; --fill: #27352e; --fill-strong: #35473e;
+    --line: #32413a; --divider: #2c3a33; --line-strong: #44584e; --hairline: rgba(255, 255, 255, 0.06);
+    --text: #e5eee8; --ink: #f0f7f2; --muted: #b4c6ba; --faint: #a0b5a8; --disabled: #778e82;
+    --accent: #93d9bd; --accent-strong: #afe8d0; --accent-press: #c6f0dc; --accent-soft: #243e33; --accent-line: #385d4d; --on-accent: #102b21;
     --ok: #47cd89; --ok-soft: rgba(71, 205, 137, 0.12); --warn: #fdb022; --warn-soft: rgba(253, 176, 34, 0.12); --bad: #f97066; --bad-soft: rgba(249, 112, 102, 0.12);
     --info: #7aa2ff; --info-soft: rgba(122, 162, 255, 0.12);
-    --hover: rgba(255, 255, 255, 0.04); --press: rgba(255, 255, 255, 0.07); --scrim: rgba(0, 0, 0, 0.6); --bar: #131a26;
+    --hover: rgba(255, 255, 255, 0.04); --press: rgba(255, 255, 255, 0.07); --scrim: rgba(0, 0, 0, 0.6); --bar: #1a241f;
     --shadow-lg: 0 -8px 24px rgba(0, 0, 0, 0.5);
+    --rail: #14241d; --rail-line: #344c40; --rail-active: #294b3e;
+    --overview-bg: #20362c; --overview-line: #3c5247;
     --chart-1: #7aa2ff; --chart-2: #3b5aa8; --chart-3: #2ed3b7; --chart-4: #8592a6; --chart-zero: #344055;
   }
 }
@@ -1815,6 +1812,83 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .channel-summary .metric.hero > .rtl { grid-column: 1 / -1; }
 }
 
+/* Workspace navigation and content hierarchy */
+.card > header h2 { font-weight: 650; }
+.card > header .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.card > header .btn.primary:hover { background: var(--accent-strong); }
+.card > header .btn.primary:disabled { background: var(--fill); border-color: transparent; color: var(--disabled); }
+.metric.hero.ov { background: var(--overview-bg); border-color: var(--overview-line); }
+.metric.hero.ov .hs-bar { background: var(--overview-line); }
+.metric.hero.ov .ov-stats, .metric.hero.ov .hs-key.rows li + li { border-color: var(--overview-line); }
+.metric.hero.ov .ov-label { font-weight: 600; }
+.metric.hero.ov .ov-fig { font-weight: 650; letter-spacing: -0.045em; }
+.dialog header h2 { font-weight: 650; }
+.dialog :is(.entry-form, .receipt-form) > header { background: var(--surface); }
+.entry-lines h3 { font-weight: 650; }
+.field :is(input, select, textarea):focus-visible { border-color: var(--accent); }
+
+@media screen and (min-width: 861px) {
+  .side { background: var(--rail); border: 0; padding: 27px var(--s4) var(--s5); gap: var(--s6); }
+  .brand { color: var(--rail-ink); font-size: 1.0625rem; padding-inline: var(--s1); }
+  .side .mark { width: 32px; height: 32px; border-radius: 9px; background: #d4eadc; }
+  .side .mark::before, .side .mark::after { background: #17382d; left: 8px; right: 8px; }
+  .side .mark::after { right: 12px; top: 17px; }
+  .side .business { background: transparent; border-color: var(--rail-line); box-shadow: none; min-height: 58px; }
+  .side .business::before { background: var(--rail-active); color: var(--rail-ink); }
+  .side .business .name { color: var(--rail-ink); }
+  .side :is(.business .label, .business .change, .nav a, .nav a svg) { color: var(--rail-muted); stroke: currentColor; }
+  .side :is(.business:hover, .nav a:hover, .nav a[aria-current="page"]) { background: var(--rail-active); color: var(--rail-ink); }
+  .side .nav a[aria-current="page"] svg { stroke: var(--rail-ink); }
+  .side :is(.business, .nav a):focus-visible { outline-color: #bde1ce; }
+  .nav { gap: var(--s1); }
+  .nav a { min-height: 41px; font-size: 0.875rem; line-height: 1.25; }
+  .nav a[data-section="reports"], .nav a[data-section="settings"] { margin-top: var(--s3); }
+  .top, .subbar, main { margin-inline: auto; }
+  .top { padding-top: var(--s7); padding-bottom: var(--s3); }
+  .top h1 { font-size: clamp(1.625rem, 2.5vw, 2.125rem); font-weight: 650; line-height: 1.13; letter-spacing: -0.038em; }
+  .subbar { padding-bottom: var(--s5); }
+  .period { border-radius: var(--r-sm); box-shadow: var(--shadow-xs); }
+  .ov-fig { font-size: clamp(2.3rem, 3.5vw, 3rem); }
+  .dialog header h2 { font-size: 1.4375rem; }
+}
+
+@media screen and (min-width: 1200px) {
+  main:has(> [aria-labelledby="h-trend"]):has(> [aria-labelledby="h-attention"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+    align-items: start;
+  }
+  main:has(> [aria-labelledby="h-trend"]):has(> [aria-labelledby="h-attention"]) > :not([aria-labelledby="h-trend"], [aria-labelledby="h-attention"]) {
+    grid-column: 1 / -1;
+  }
+  [aria-labelledby="h-trend"] .plot { height: 176px; }
+}
+
+@media screen and (max-width: 860px) {
+  .top { background: var(--bg); }
+  .top h1 { font-size: 1.1875rem; font-weight: 650; letter-spacing: -0.025em; }
+  .top .bizchip { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); min-height: 44px; }
+  .bizchip::before { border-radius: 5px; }
+
+  .period { height: 44px; border-radius: var(--r-sm); }
+  .period .btn.icon { width: 44px; height: 42px; min-height: 42px; }
+  .period select { height: 42px; font-weight: 600; }
+  .tabs { padding-top: var(--s1); }
+  .tabs a, .tabs button { min-height: 56px; font-size: 0.6875rem; }
+  .tabs svg { width: 44px; height: 27px; padding: 3px 11px; border-radius: 8px; }
+  .tabs [aria-current="page"] svg, .tabs button.on svg { background: var(--accent-soft); }
+  .tabs [aria-current="page"], .tabs button.on { font-weight: 650; }
+  .card > header .btn { min-height: 40px; }
+  .metric.hero.ov { padding-block: var(--s5); }
+  .metric.hero.ov .ov-fig { font-size: clamp(1.8rem, 8.6vw, 2.375rem); }
+  .dialog header h2 { font-size: 1.3125rem; }
+  .entry-lines .docline > .field:has(input[name="amount"]) { max-width: none; }
+}
+
 </style>
 </head>
 <body>
@@ -2199,7 +2273,7 @@ function shownSections() { return SECTIONS.filter((s) => !s.sells || sellsOverCo
 function drawNav(section) {
   const nav = document.getElementById("nav");
   nav.replaceChildren(...shownSections().map((s) =>
-    h("a", { href: link([s.id]), "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
+    h("a", { href: link([s.id]), "data-section": s.id, "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
   const tabs = document.getElementById("tabs");
   const main = shownSections().filter((s) => s.short);
   const inMore = !main.some((s) => s.id === section);
@@ -2358,12 +2432,9 @@ function fitChip() {
   const chip = document.getElementById("business-chip"), name = document.getElementById("business-chip-name");
   if (!chip || !name) return;
   chip.classList.remove("compact");
-  // Home carries the business's name as its title, so there the chip is only its initial; every other page shows the name,
-  // cut short with "…" when the page's own title needs the room.
-  const home = (parseHash().section || "overview") === "overview";
+  // Detail screens give narrow headers more room for their title and back button.
   const inner = !document.getElementById("back").hidden;
-  // Home carries the name as its title; an inner page (with a back chevron) needs the room for its own title. Both show the badge alone.
-  if ((home || inner) && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
+  if (inner && matchMedia("(max-width: 600px)").matches) chip.classList.add("compact");
   // A name squeezed to a few letters reads worse than the initial alone.
   else if (name.scrollWidth > name.clientWidth + 1) chip.classList.add("compact"); // never a cut name: the whole name or the badge
   // A long page name ("Food and drink sales: delivery platforms") takes two lines a size down rather than end in "…".
@@ -2695,8 +2766,6 @@ function resultParts(income, net, salesWord) {
 function overview() {
   const { from, to } = range();
   frame("Overview", monthName(state.month));
-  // Home is titled with the business itself, so its name is in view where a phone's chip shows only the initial.
-  if (company() && company().name) { document.getElementById("title").textContent = company().name; fitChip(); }
   screen("the overview", () => api("/api/overview", { company: state.company, from, to }), (d) => {
     const reconciledAll = d.accounts.length > 0 && d.accounts.every((a) => (a.reconciled_through || "") >= to);
     const asOfDay = d.as_of || to;
