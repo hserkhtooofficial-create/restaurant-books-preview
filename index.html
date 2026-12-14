@@ -1939,6 +1939,55 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   [aria-labelledby="h-trend"] .plot { height: 180px; }
 }
 
+.entry-header .entry-cancel { display: none; }
+
+@media screen and (max-width: 680px) {
+  .dialog:has(> .entry-form) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .dialog:has(> .entry-form)::before { display: none; }
+  .dialog > .entry-form {
+    height: 100%;
+    max-height: none;
+    overflow-y: hidden;
+  }
+  .dialog .entry-form > .entry-header {
+    display: grid;
+    grid-template-columns: minmax(64px, auto) minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: var(--s1);
+    flex: none;
+    padding: env(safe-area-inset-top) var(--s4) var(--s2);
+    border-bottom: 1px solid var(--divider);
+  }
+  .entry-header h2 { text-align: center; font-size: 1.0625rem; letter-spacing: -0.015em; }
+  .entry-header .entry-cancel { display: inline-flex; justify-content: flex-start; padding: 0; min-height: 48px; }
+  .entry-header p { grid-column: 1 / -1; }
+  .dialog .entry-form > .entry-workspace { flex: 1 1 auto; min-height: 0; padding-block-start: var(--s4); }
+  .dialog .entry-form > footer { flex: none; padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)); }
+  .dialog .entry-form > footer > button:first-child { display: none; }
+  .dialog .document-form > footer { grid-template-columns: minmax(0, 1fr); }
+  .dialog .journal-form footer.three:has(> .jgap) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dialog .journal-form footer.three:has(> .jgap) > :nth-child(2) { grid-column: 1; }
+  .dialog .journal-form footer.three:has(> .jgap) > .btn.primary { grid-column: 2; }
+}
+
+@media screen and (min-width: 1060px) {
+  .ledger-card { display: grid; grid-template-columns: 1fr minmax(0, 1.6fr); }
+  .ledger-card > header { padding-right: var(--s3); }
+  .ledger-card > .filters { border-top: 0; padding-block: var(--s2); align-self: center; }
+  .ledger-card > :not(header, .filters) { grid-column: 1 / -1; }
+  .ledger-card > .entries { border-top: 1px solid var(--divider); }
+  .ledger-card .entries > .card-note { padding-block: var(--s2); }
+}
+
 </style>
 </head>
 <body>
@@ -3114,7 +3163,7 @@ function transactions(route) {
       more.hidden = rows.length >= d.count;
     };
     draw();
-    const card = h("section", { class: "card", "aria-labelledby": "h-entries" },
+    const card = h("section", { class: "card ledger-card", "aria-labelledby": "h-entries" },
       h("header", {}, h("h2", { id: "h-entries" }, "Entries"), viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => journalDialog() }, icon("M12 5v14|M5 12h14"), "New")),
       h("div", { class: "filters searchrow" },
         h("label", { class: "field grow", for: "f-q" }, h("span", { class: "visually-hidden" }, "Search"), search),
@@ -3143,6 +3192,12 @@ function accountPicker(accounts, name, chosen) {
       h("optgroup", { label: k === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[k] },
         list.map((a) => h("option", { value: a.code, selected: a.code === chosen ? true : null }, `${a.code} · ${a.title}`)))));
 }
+function entryHeader(close, title, intro) {
+  return h("header", { class: "entry-header" },
+    h("button", { class: "btn quiet entry-cancel", type: "button", onclick: close }, "Cancel"),
+    h("h2", {}, title), intro ? h("p", { class: "muted small" }, intro) : null);
+}
+
 /** A sheet's footer with a second way to save: Cancel, a quiet choice, and the main one. */
 function sheetFooter(close, quiet, main) {
   return h("footer", { class: "three" }, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), quiet, main);
@@ -3204,7 +3259,7 @@ async function journalDialog() {
         refresh(post ? `Entry ${made.voucher_no} is posted.` : `Entry ${made.voucher_no} is saved as a draft. It counts once it's posted.`);
       } catch (err) { stop(err.message); postBtn.disabled = draftBtn.disabled = false; }
     } },
-      h("header", {}, h("h2", {}, "New journal entry"), h("p", { class: "muted small" }, "Use for adjustments. To correct a posted entry, reverse it.")),
+      entryHeader(close, "New journal entry", "Use for adjustments. To correct a posted entry, reverse it."),
       h("div", { class: "choices entry-workspace" },
         h("section", { class: "entry-details", "aria-labelledby": "journal-details-title" },
           h("h3", { id: "journal-details-title" }, "Entry details"),
@@ -5399,7 +5454,7 @@ async function docDialog(t, people, docs = []) {
         refresh(`${t.One} ${data.get("reference")} is in the books.`);
       } catch (err) { problem.textContent = err.message; problem.hidden = false; submit.disabled = false; }
     } },
-      h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill")),
+      entryHeader(close, t.kind === "invoice" ? "New invoice" : "New bill"),
       h("div", { class: "choices entry-workspace" },
         h("section", { class: "entry-details", "aria-labelledby": "document-details-title" },
           h("h3", { id: "document-details-title" }, `${t.One} details`),
