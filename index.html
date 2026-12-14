@@ -1707,6 +1707,114 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 /* Short notes of two or three lines read best with lines of even length, so none ends on a stub like "of sales." */
 .caption, .card-note, .rtl-status > span { text-wrap: pretty; }
 
+.entry-lines { display: grid; gap: var(--s2); }
+.entry-lines h3 { margin: 0; font-size: var(--f-base); color: var(--ink); }
+.entry-form .hint { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .dialog .entry-form { max-height: calc(100dvh - 38px - env(safe-area-inset-bottom)); }
+  .dialog .entry-form > .choices { gap: var(--s3); }
+  .entry-lines .docline, .entry-lines .jline {
+    padding: var(--s3);
+    background: var(--sunken);
+    border: 1px solid var(--divider);
+    border-radius: var(--r-sm);
+  }
+  .entry-lines .docline { grid-template-columns: minmax(0, 1fr) 104px 44px; }
+  .entry-lines .docline:only-child { grid-template-columns: minmax(0, 1fr) 104px; }
+  .entry-lines .docline > .field:first-child { grid-column: 1 / -1; }
+  .entry-lines .docline > .acct { grid-column: 1 / -1; grid-row: 2; }
+  .entry-lines .docline > .field:has(input[name="amount"]) { grid-column: 1 / 3; max-width: 150px; }
+  .entry-lines .docline > .btn.icon { grid-row: 3; min-height: 44px; }
+  .entry-form .addline { align-self: flex-start; min-height: 44px; }
+  .dialog .document-form > footer, .dialog .journal-form > footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+    gap: var(--s2);
+    padding-bottom: max(var(--s3), env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+  .dialog .document-form .totalrow.foot { grid-area: 1 / 1 / 2 / -1; margin: 0; }
+  .dialog .journal-form footer.three:has(> .jgap) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dialog .journal-form footer.three:has(> .jgap) > .jgap { margin: 0; text-align: left; }
+  .dialog .journal-form footer.three:has(> .jgap) > .btn { grid-row: 2; padding-inline: var(--s1); }
+  .dialog .journal-form footer.three:has(> .jgap) > .btn.primary { grid-column: 3; }
+}
+
+.overview-mix { margin-top: var(--s4); }
+.overview-mix h3 { margin: 0; color: var(--hero-text); font-size: var(--f-sm); font-weight: 600; }
+.overview-mix .hstrip { margin-top: var(--s2); }
+.overview-mix + .ov-stats { margin-top: var(--s3); }
+.hs-key.rows .hk { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+.hs-bar > span { min-width: 2px; }
+.hs-key.rows .less .dot { background: var(--faint); }
+.channel-label { display: inline-flex; align-items: center; gap: var(--s2); }
+.channel-mark { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.rows .row > .channel-mark { align-self: center; }
+.channel-detail dt { color: var(--muted); }
+.channel-detail dd > strong { color: var(--ink); }
+.receipt-context { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s3); }
+.receipt-context > strong { color: var(--ink); overflow-wrap: anywhere; }
+.receipt-form .filepick { padding: var(--s3); }
+.receipt-form .fp-title { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .dialog .receipt-form > footer { display: grid; grid-template-columns: 1fr 1.65fr; gap: var(--s2); }
+  .plist > li:has(.channel-row-action) { position: relative; }
+  .plist .channel-row-action { text-align: left; }
+  .plist .channel-row-action::after { content: ""; position: absolute; inset: 0; }
+  .plist > li:has(.channel-row-action:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .plist > li > .pt > .who > span:last-child { display: block; overflow-wrap: anywhere; }
+  .queue .d { white-space: normal; }
+  .entries .rows .row:has(> .rv > .badge.warn) .rn { white-space: normal; overflow: visible; }
+}
+
+.document-extras, .channel-activity { display: grid; gap: var(--s3); }
+.channel-activity { align-items: start; }
+.channel-activity > .card { min-width: 0; }
+
+@media (min-width: 861px) {
+  .dialog:has(form.wide.entry-form) { width: min(800px, calc(100vw - 48px)); }
+  .dialog .entry-form > header { padding-bottom: var(--s4); border-bottom: 1px solid var(--divider); }
+  .dialog .entry-form > .choices { padding-top: var(--s4); gap: var(--s3); }
+  .entry-form .entry-lines { padding: var(--s4); background: var(--sunken); border: 1px solid var(--divider); border-radius: var(--r-sm); }
+  .entry-lines .docline:last-child, .entry-lines .jline:last-child { padding-bottom: 0; border-bottom: 0; }
+  .entry-form .addline { align-self: start; }
+  .entry-form .jtotal { padding-right: var(--s4); }
+  .journal-form .row2 { grid-template-columns: 176px minmax(0, 1fr); }
+  .document-extras:has(> :nth-child(2)) { grid-template-columns: 176px minmax(0, 1fr); }
+  .dialog .entry-form > footer, .dialog .receipt-form > footer { background: var(--sunken); }
+  .dialog .entry-form > footer .btn, .dialog .receipt-form > footer .btn { min-height: 42px; }
+  .receipt-form .filepick { min-height: 96px; padding: var(--s4); }
+  section[aria-labelledby="h-money"] > .metrics { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  section[aria-labelledby="h-money"] .metric.ov { grid-column: 1; grid-row: span 2; }
+  section[aria-labelledby="h-money"] .metric:not(.ov) { justify-content: center; padding: var(--s5); }
+  section[aria-labelledby="h-money"] .metric:not(.ov) .v { font-size: 1.625rem; }
+  .channel-activity table .sub.phone-only { display: none; }
+  .channel-activity table tr { position: relative; }
+  .channel-activity .channel-row-action::after { content: ""; position: absolute; inset: 0; }
+  .channel-activity table tr:has(.channel-row-action:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+}
+
+@media (min-width: 1160px) {
+  .channel-activity { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: var(--s4); }
+  .channel-summary .metric.hero:has(.hstrip) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s6);
+  }
+  .channel-summary .metric.hero > :is(.k, .vrow, .n) { grid-column: 1; }
+  .channel-summary .metric.hero > .hstrip {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin-top: 0;
+    padding-left: var(--s6);
+    border-left: 1px solid var(--divider);
+  }
+  .channel-summary .metric.hero > .rtl { grid-column: 1 / -1; }
+}
+
 </style>
 </head>
 <body>
@@ -1886,6 +1994,7 @@ function h(tag, attrs, ...children) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === false || v == null) continue;
     if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (v === true) el.setAttribute(k, "");
     else el.setAttribute(k, v);
@@ -2111,7 +2220,12 @@ function openDialog(build) {
   dialog.showModal();
   // Start at the title, not the first control: no stray focus ring and no keyboard popping up on a phone.
   const title = dialog.querySelector("h2");
-  if (title) { title.tabIndex = -1; title.focus(); }
+  if (title) {
+    title.id = "dialog-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    title.tabIndex = -1;
+    title.focus();
+  }
 }
 /** More: one plain list of the sections that are not in the tab bar. Tapping outside closes it. */
 function openMore() {
@@ -2525,7 +2639,9 @@ function overviewHero(d, asOfDay, reconciled) {
         h("div", { class: "ov-label" }, `${word}, ${span}`),
         h("div", { class: "ov-fig" }, d.revenue < 0 ? "−$" : "$", figure(d.revenue))),
       cmp),
-    d.revenue > 0 ? partsStrip(d.sales_by || [], { rows: true, label: `${word} by kind`, less: lessLabel(d.sales_by || []) }) : null,
+    d.sales_by?.some((line) => line.amount > 0) ? h("section", { class: "overview-mix", "aria-label": `${word} breakdown` },
+      h("h3", {}, `${word} breakdown`),
+      partsStrip(d.sales_by, { single: true, max: 4, label: `${word} before deductions`, less: lessLabel(d.sales_by) })) : null,
     h("div", { class: "ov-stats" },
       stat("Costs", d.expenses, pCosts != null && has ? `${pspan}: ${was(pCosts)}` : null),
       stat(netLabel, net, pNet != null && has ? `${pspan}: ${was(pNet)}` : null, !asOfDay && net < 0 ? "neg" : null)),
@@ -2545,7 +2661,7 @@ function lessLabel(items) {
 function partsStrip(items, o = {}) {
   let parts = items.filter((l) => l.amount > 0);
   if (!o.keepOrder) parts = parts.slice().sort((a, b) => b.amount - a.amount);
-  if (parts.length < 2) return null;
+  if (parts.length < (o.single ? 1 : 2)) return null;
   const max = o.max || 3;
   const shown = parts.length > max ? [...parts.slice(0, max - 1), { title: "Other", amount: parts.slice(max - 1).reduce((n, l) => n + l.amount, 0) }] : parts;
   const less = -items.filter((l) => l.amount < 0).reduce((n, l) => n + l.amount, 0);
@@ -2589,12 +2705,20 @@ function overview() {
       badge(a.kind === "warning" ? "warn" : "info", a.kind === "warning" ? "Needs action" : "To review"),
       h("span", {}, h("span", { class: "t" }, a.date ? `${shortDate(a.date, vy)} statement to reconcile` : plain(a.title)), h("span", { class: "d" }, " ", shortAccount(plain(a.detail)))), h("span", { class: "arrow", "aria-hidden": "true" }, icon(CHEVRON))));
     const SHOWN = 3;
+    const attention = d.attention.slice();
+    const draftIndex = attention.findIndex((a) => a.go?.startsWith("#/transactions?state=draft"));
+    if (draftIndex >= SHOWN) attention.splice(SHOWN - 1, 0, ...attention.splice(draftIndex, 1));
     let queue;
     if (!d.attention.length) queue = empty("Nothing needs attention", "Unmatched bank activity, open statements and drafts waiting for approval will be listed here.");
     else {
-      const list = h("ul", { class: "queue", id: "attention-list" }, d.attention.slice(0, SHOWN).map(item));
-      const rest = d.attention.slice(SHOWN);
-      queue = [list, rest.length ? h("button", { class: "more-row", type: "button", "aria-controls": "attention-list", onclick: (e) => { list.append(...rest.map(item)); e.currentTarget.remove(); } },
+      const list = h("ul", { class: "queue", id: "attention-list" }, attention.slice(0, SHOWN).map(item));
+      const rest = attention.slice(SHOWN);
+      queue = [list, rest.length ? h("button", { class: "more-row", type: "button", "aria-controls": "attention-list", onclick: (e) => {
+        const revealed = rest.map(item);
+        list.append(...revealed);
+        revealed[0].querySelector("a").focus();
+        e.currentTarget.remove();
+      } },
         `Show all ${d.attention.length}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null];
     }
     const noBooks = d.accounts.length === 0 && d.revenue === 0 && d.expenses === 0;
@@ -2695,11 +2819,14 @@ function plot(axis, months, column) {
           body, h("span", { class: "ml" }, MONTHS_SHORT[m - 1]));
       }))));
 }
-/** Each channel's sales, month by month, stacked in one column a month; each column opens its month. */
-/** Channels in one fixed order (points of sale first, then delivery platforms, each by name), so a channel keeps its colour
-    on every card and chart: the colour comes from its place in this order. */
+/** Display channels by type and name. Their colors follow their IDs across businesses and screens. */
 const channelOrder = (list) => list.slice().sort((a, b) => (a.kind === b.kind ? a.title.localeCompare(b.title) : a.kind === "delivery-platform" ? 1 : -1));
-const channelTone = (list) => { const o = channelOrder(list); return (c) => `s${o.findIndex((x) => x.id === c.id) % 4}`; };
+const channelColors = new Map([["square", 0], ["doordash", 1], ["ubereats", 2], ["grubhub", 3]]);
+const channelTone = (id) => {
+  const color = channelColors.get(id) ?? [...id].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 4, 0);
+  return `s${color}`;
+};
+/** Stack channel sales by month. Each column opens its month. */
 function channelChart(list) {
   const chs = channelOrder(list);
   const months = chs[0].trend.map((m) => m.month);
@@ -2707,15 +2834,15 @@ function channelChart(list) {
   const axis = niceAxis(0, Math.max(...totals));
   const span = axis.hi - axis.lo;
   return h("figure", { class: "chart" },
-    h("div", { class: "chart-sum" }, chs.map((c, k) => h("div", {},
-      h("span", { class: "k" }, h("i", { class: `key s${k % 4}` }), c.title), h("span", { class: "v" }, money(c.trend.reduce((s, m) => s + m.sales, 0)))))),
+    h("div", { class: "chart-sum" }, chs.map((c) => h("div", {},
+      h("span", { class: "k" }, h("i", { class: `key ${channelTone(c.id)}` }), c.title), h("span", { class: "v" }, money(c.trend.reduce((s, m) => s + m.sales, 0)))))),
     plot(axis, months, (ym, i) => {
       let below = 0;
       return {
         label: `${monthName(ym)}: ${chs.map((c) => `${c.title} ${dollars(c.trend[i].sales)}`).join(", ")}`,
-        body: h("span", { class: "pile" }, chs.map((c, k) => {
+        body: h("span", { class: "pile" }, chs.map((c) => {
           const v = Math.max(0, c.trend[i].sales);
-          const seg = h("span", { class: `part s${k % 4}`, style: `bottom:${(100 * below) / span}%;height:${(100 * v) / span}%` });
+          const seg = h("span", { class: `part ${channelTone(c.id)}`, style: `bottom:${(100 * below) / span}%;height:${(100 * v) / span}%` });
           below += v;
           return seg;
         })),
@@ -2936,7 +3063,7 @@ async function journalDialog() {
     let post = true;
     const draftBtn = h("button", { class: "btn", type: "submit", onclick: () => { post = false; } }, "Save draft");
     const postBtn = h("button", { class: "btn primary", type: "submit", onclick: () => { post = true; } }, "Post");
-    const form = h("form", { method: "dialog", class: "wide", novalidate: true, onsubmit: async (e) => {
+    const form = h("form", { method: "dialog", class: "wide entry-form journal-form", novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       if (postBtn.disabled) return;
       const data = new FormData(form);
@@ -2956,13 +3083,13 @@ async function journalDialog() {
         refresh(post ? `Entry ${made.voucher_no} is posted.` : `Entry ${made.voucher_no} is saved as a draft. It counts once it's posted.`);
       } catch (err) { stop(err.message); postBtn.disabled = draftBtn.disabled = false; }
     } },
-      h("header", {}, h("h2", {}, "New journal entry"), h("p", { class: "muted small" }, "For corrections and amounts no other screen records. Once posted it can't be edited, only reversed.")),
+      h("header", {}, h("h2", {}, "New journal entry"), h("p", { class: "muted small" }, "Use for adjustments. To correct a posted entry, reverse it.")),
       h("div", { class: "choices" },
         h("div", { class: "row2" },
           field("Date", h("input", { name: "date", type: "date", required: true, value: today() })),
           field("Description", h("input", { name: "narration", required: true, maxlength: 200, autocomplete: "off", placeholder: "For example: Correct November rent" }))),
-        lines,
-        h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); recount(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
+        h("section", { class: "entry-lines", "aria-label": "Journal lines" }, h("h3", {}, "Journal lines"), lines),
+        h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); recount(); lines.lastChild.querySelector("select").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
         h("div", { class: "jtotal" }, h("span", { class: "jt" }, "Totals"),
           h("span", { class: "jd" }, h("span", { class: "muted small" }, "Debits"), debits), h("span", { class: "jc" }, h("span", { class: "muted small" }, "Credits"), credits)),
         problem),
@@ -3516,11 +3643,11 @@ function reconDetail(account, id) {
 }
 
 /** A dialog with a form: fields, a place for a refusal, Cancel and one clearly named action. */
-function formDialog({ title, intro, fields, submitLabel, busyLabel, onSubmit }) {
+function formDialog({ title, intro, fields, submitLabel, busyLabel, onSubmit, formClass }) {
   openDialog((close) => {
     const problem = h("p", { class: "neg small", role: "alert", hidden: true });
     const submit = h("button", { class: "btn primary", type: "submit" }, submitLabel);
-    const form = h("form", { method: "dialog", novalidate: true, onsubmit: async (e) => {
+    const form = h("form", { method: "dialog", class: formClass, novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       if (submit.disabled) return;
       submit.disabled = true; problem.hidden = true; submit.textContent = busyLabel || "Working…";
@@ -3548,7 +3675,7 @@ function filePick(input, what, limit) {
   });
   const pick = h("span", { class: "filepick" }, input,
     h("span", { class: "fp-tile", "aria-hidden": "true" }, icon("M12 16V4|M7 9l5-5 5 5|M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3")),
-    h("span", { class: "fp-text" }, title, sub), act);
+    h("span", { class: "fp-text", "aria-live": "polite" }, title, sub), act);
   return pick;
 }
 function field(label, input, hint) {
@@ -4666,7 +4793,7 @@ function sales(route) {
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(chs)(c) })), { label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }) })) : null,
       chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Kept apart"], ["Still owed", sum("holding"), asOf(to) < to ? "Held today" : "Held at month end"]]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
@@ -4676,7 +4803,7 @@ function sales(route) {
         chs.length ? [
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: its sales this month on the right, and under them what it still holds.
-          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
+          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: h("span", { class: `channel-mark ${channelTone(c.id)}`, "aria-hidden": "true" }), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
             amount: h("span", { class: "num" }, dollars(c.net_sales)),
             flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
@@ -4716,7 +4843,7 @@ function salesChannel(id) {
     // A day or a payout opens a short sheet: its figures, its entry, and the step that voids it. The rows stay one line.
     const sheet = (what, path, x, rows) => openDialog((close) => h("form", { method: "dialog" },
       h("header", {}, h("h2", {}, `${what === "payout" ? "Payout" : "Sales"} on ${longDate(x.date)}`), h("p", { class: "muted small" }, [c.title, x.reference, x.voided ? "Voided" : null].filter(Boolean).join(" · "))),
-      h("div", { class: "pad" }, h("dl", { class: "kv" }, rows.filter(([, v]) => v).map(([k, v, strong]) => [h("dt", {}, k), h("dd", { class: "num" }, strong ? h("strong", {}, money(v)) : money(v))]),
+      h("div", { class: "pad" }, h("dl", { class: "kv sums channel-detail" }, rows.filter(([, v]) => v).map(([k, v, strong]) => [h("dt", {}, k), h("dd", { class: "num" }, strong ? h("strong", {}, money(v)) : money(v))]),
         h("dt", {}, "In the books"), h("dd", {}, h("a", { href: withEntry(x.voucher_no), onclick: close }, `Entry ${x.voucher_no}`)))),
       h("footer", {}, x.voided || viewOnly() ? null : voidButton(what, path, x), h("button", { class: "btn primary", type: "button", onclick: close }, "Done"))));
     const daySheet = (d) => sheet("day of sales", "/api/sales/void-day", d, [
@@ -4727,53 +4854,54 @@ function salesChannel(id) {
       ["Paid out", p.net_paid, true]]);
     return [
       backTo(link(["sales"]), "All channels"),
-      h("div", { class: "metrics" },
-        metric("Sales", days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, plus ${dollars(tax)} tax` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
+      h("div", { class: "metrics channel-summary" },
+        metric(h("span", { class: "channel-label" }, h("i", { class: `channel-mark ${channelTone(id)}`, "aria-hidden": "true" }), "Net sales"), days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), ((tax) => `${days.length} day${days.length === 1 ? "" : "s"}, after discounts and refunds` + (tax ? `, plus ${dollars(tax)} tax` : ""))(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0)), "hero", null, null,
           // The headline pattern of the other tabs: sales and a day's average on top, then what the payouts held (the part
           // paid to you and the part kept as fees) in one strip, and a line saying whether every payout is in the books.
           { noteFirst: true, side: days.length ? [dollars(Math.round(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0) / days.length)), "a day on average"] : null,
             below: payouts.length ? ((sold, fee) => partsStrip([
               // Fees are charged as each payout is made, so in a month still under way they are the fees charged so far.
-              { title: "Yours after fees", amount: sold - fee, tone: "t-m0" },
+              { title: "Yours after fees", amount: sold - fee, tone: channelTone(id) },
               { title: asOf(to) < to ? "Fees charged so far" : "Fees", amount: fee, tone: "t-out" }],
             { keepOrder: true, label: "Sales, after fees" }))(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0), payouts.reduce((s, p) => s + fees(p), 0)) : null,
             foot: payouts.length ? h("div", { class: "rtl" }, ((open) => statusLine(!open,
               open ? `${open} payout${open === 1 ? " isn't" : "s aren't"} in the books yet` : `${payouts.length === 1 ? "The payout is" : `All ${payouts.length} payouts are`} in the books`))(payouts.filter((p) => !p.voucher_no).length)) : null })),
-      h("section", { class: "card", "aria-labelledby": "h-pay" },
-        h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
-        c.payouts.length ? phoneClip(table({
-          columns: [
-            { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink", type: "button", onclick: () => payoutSheet(p) }, shortDate(p.date, state.month.slice(0, 4))),
-              h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
-            { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
-            { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
-            { label: "Paid out", num: true, primary: true, cell: (p) => amount(p.net_paid) },
-          ],
-          rows: c.payouts,
-          // No total row: the tiles above already give the month's payouts and fees.
-        }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
-      h("section", { class: "card", "aria-labelledby": "h-days" },
-        h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
-        c.days.length ? phoneClip(table({
-          // Cash taken at the counter never passes through the payouts, so the note says why payouts are less than sales.
-          caption: (total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.")
-            + (total(days, "cash_taken") ? ` Cash taken at the counter, ${dollars(total(days, "cash_taken"))} this month, isn't in the payouts.` : ""),
-          columns: [
-            { label: "Day", wide: true, cell: (d) => {
-              // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
-              const tax = d.tax_to_remit + d.tax_by_platform;
-              const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
-              return [h("button", { class: "linkish rowlink", type: "button", onclick: () => daySheet(d) }, shortDate(d.date, state.month.slice(0, 4))),
-                d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
-                phone ? h("span", { class: "sub phone-only" }, phone) : null];
-            } },
-            { label: "Tax", num: true, phone: false, cell: (d) => amount(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
-            { label: "Tips", num: true, phone: false, cell: (d) => amount(d.tips, { blankZero: true }) },
-            { label: "Status", cell: (d) => d.voided ? badge("plain", "Voided") : null },
-            { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
-          ],
-          rows: c.days,
-        }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in.")),
+      h("div", { class: "channel-activity" },
+        h("section", { class: "card", "aria-labelledby": "h-pay" },
+          h("header", {}, h("h2", { id: "h-pay" }, "Payouts", h("span", { class: "count" }, `${payouts.length}`))),
+          c.payouts.length ? phoneClip(table({
+            columns: [
+              { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink channel-row-action", type: "button", "aria-label": `Payout on ${longDate(p.date)}`, onclick: () => payoutSheet(p) }, shortDate(p.date, state.month.slice(0, 4))),
+                h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
+              { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
+              c.payouts.some((p) => p.voided) && { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
+              { label: "Paid out", num: true, primary: true, cell: (p) => amount(p.net_paid) },
+            ],
+            rows: c.payouts,
+            // No total row: the tiles above already give the month's payouts and fees.
+          }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
+        h("section", { class: "card", "aria-labelledby": "h-days" },
+          h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
+          c.days.length ? phoneClip(table({
+            // Cash taken at the counter never passes through the payouts, so the note says why payouts are less than sales.
+            caption: (total(days, "tips") ? "Tax and tips are collected for others, so they are kept out of sales." : "Tax is collected for the tax office, so it is kept out of sales.")
+              + (total(days, "cash_taken") ? ` Cash taken at the counter, ${dollars(total(days, "cash_taken"))} this month, isn't in the payouts.` : ""),
+            columns: [
+              { label: "Day", wide: true, cell: (d) => {
+                // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
+                const tax = d.tax_to_remit + d.tax_by_platform;
+                const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
+                return [h("button", { class: "linkish rowlink channel-row-action", type: "button", "aria-label": `Sales on ${longDate(d.date)}`, onclick: () => daySheet(d) }, shortDate(d.date, state.month.slice(0, 4))),
+                  d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
+                  phone ? h("span", { class: "sub phone-only" }, phone) : null];
+              } },
+              { label: "Tax", num: true, phone: false, cell: (d) => amount(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
+              days.some((d) => d.tips) && { label: "Tips", num: true, phone: false, cell: (d) => amount(d.tips, { blankZero: true }) },
+              c.days.some((d) => d.voided) && { label: "Status", cell: (d) => d.voided ? badge("plain", "Voided") : null },
+              { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
+            ],
+            rows: c.days,
+          }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in."))),
     ];
   });
 }
@@ -4877,11 +5005,11 @@ function syncDialog(k) {
 
 const TRADE = {
   invoices: { kind: "invoice", party: "customer", parties: "customers", Party: "Customer", Parties: "Customers", Title: "Invoices", one: "invoice", One: "Invoice",
-    owed: "Customers owe you", ref: "Invoice number", refHint: "Your own number for it. The next one in your series is filled in.", lineAccounts: ["revenue", "liability"], get linePick() { return sellsOverCounter() ? "Sales account" : "Income account"; },
+    owed: "Customers owe you", ref: "Invoice number", lineAccounts: ["revenue", "liability"], get linePick() { return sellsOverCounter() ? "Sales account" : "Income account"; },
     paidWord: "Received", payVerb: "Record money received", payDone: "received", taxed: true,
     onFile: "On file, with what each owes you", terms: (n) => `Net ${n}`, start: "Add a customer to start sending invoices." },
   bills: { kind: "bill", party: "supplier", parties: "suppliers", Party: "Supplier", Parties: "Suppliers", Title: "Bills", one: "bill", One: "Bill",
-    owed: "You owe suppliers", ref: "Supplier's bill number", refHint: "The number printed on their bill.", lineAccounts: ["expense", "asset"], linePick: "Cost account",
+    owed: "You owe suppliers", ref: "Supplier's bill number", lineAccounts: ["expense", "asset"], linePick: "Cost account",
     paidWord: "Paid", payVerb: "Record a payment", payDone: "paid", taxed: false,
     onFile: "On file, with what you owe each", terms: (n) => `Net ${n}`, start: "Add a supplier to start entering their bills." },
 };
@@ -5134,7 +5262,7 @@ async function docDialog(t, people, docs = []) {
   openDialog((close) => {
     const problem = h("p", { class: "neg small", role: "alert", hidden: true });
     const submit = h("button", { class: "btn primary", type: "submit" }, t.kind === "invoice" ? "Issue invoice" : "Enter bill");
-    const form = h("form", { method: "dialog", class: "wide", novalidate: true, onsubmit: async (e) => {
+    const form = h("form", { method: "dialog", class: "wide entry-form document-form", novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       if (submit.disabled) return;
       const data = new FormData(form);
@@ -5147,22 +5275,23 @@ async function docDialog(t, people, docs = []) {
         refresh(`${t.One} ${data.get("reference")} is in the books.`);
       } catch (err) { problem.textContent = err.message; problem.hidden = false; submit.disabled = false; }
     } },
-      h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill"), h("p", { class: "muted small" }, t.kind === "invoice" ? "Issuing it records the sale and what the customer owes. It can't be edited afterwards, only voided while unpaid." : "Entering it records the cost and what you owe. It can't be edited afterwards, only voided while unpaid.")),
+      h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill"), h("p", { class: "muted small" }, t.kind === "invoice" ? "Issue this invoice to record the sale and the customer balance." : "Enter this bill to record the cost and the supplier balance.")),
       h("div", { class: "choices" },
         h("div", { class: "row2" },
           field(t.Party, h("select", { name: "party", required: true }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
-          field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }), t.refHint)),
+          field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }))),
         h("div", { class: "row2 pair" },
           field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
           field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms.")),
-        lines,
-        h("button", { class: "btn quiet addline", type: "button", onclick: addLine }, icon("M12 5v14|M5 12h14"), "Add a line"),
-        t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales: it is owed to the tax office.") : null,
-        field("Note", h("input", { name: "memo", maxlength: 200 }), "Optional."),
+        h("section", { class: "entry-lines", "aria-label": "Line items" }, h("h3", {}, "Line items"), lines),
+        h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); lines.lastChild.querySelector("input").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
+        h("div", { class: "document-extras" },
+          t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Optional. Excluded from sales.") : null,
+          field("Note (optional)", h("input", { name: "memo", maxlength: 200 }))),
         problem),
       // The running total sits with the button, so it stays in view while the lines are typed.
       h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"), submit,
-        h("div", { class: "totalrow foot" }, h("span", {}, t.kind === "invoice" ? "Invoice total" : "Bill total"), totalBox)));
+        h("div", { class: "totalrow foot", "aria-live": "polite" }, h("span", {}, t.kind === "invoice" ? "Invoice total" : "Bill total"), totalBox)));
     return form;
   });
 }
@@ -5427,9 +5556,10 @@ function confirmReceiptDialog(r, rc) {
 function addReceiptDialog(r) {
   const kinds = { heic: "image/heic", heif: "image/heic", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
   formDialog({
-    title: `Add the receipt from ${r.payee}`,
-    intro: `For the ${dollars(r.amount)} paid on ${longDate(r.date)}. Once it's added, you confirm what it says.`,
-    fields: [field("Receipt", filePick(h("input", { name: "file", type: "file", accept: "image/*,application/pdf", required: true }), "Take a photo or choose a file", "A photo or PDF, up to 5 MB"))],
+    title: "Add receipt",
+    formClass: "receipt-form",
+    intro: h("span", { class: "receipt-context" }, h("strong", {}, r.payee), `${dollars(r.amount)} · ${longDate(r.date)}`),
+    fields: [field("Receipt", filePick(h("input", { name: "file", type: "file", accept: "image/*,application/pdf", required: true }), "Take a photo or choose a file", "Photo or PDF · 5 MB max"))],
     submitLabel: "Add receipt", busyLabel: "Adding…",
     onSubmit: async (data) => {
       const file = data.get("file");
