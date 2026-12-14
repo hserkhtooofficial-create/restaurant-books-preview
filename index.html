@@ -1988,6 +1988,53 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .ledger-card .entries > .card-note { padding-block: var(--s2); }
 }
 
+.trade-detail { display: grid; min-width: 0; gap: var(--s4); align-content: start; }
+.trade-pane { display: none; }
+.trade-record { overflow-wrap: anywhere; }
+.trade-record:focus-visible { outline-offset: 3px; }
+.trade-email, .trade-facts dd { min-width: 0; overflow-wrap: anywhere; }
+.trade-summary .who > div { min-width: 0; }
+.trade-summary .who h2 { overflow-wrap: anywhere; }
+.trade-summary .trade-facts { grid-template-columns: minmax(74px, max-content) minmax(0, 1fr); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--divider); }
+
+@media screen and (max-width: 860px) {
+  .trade-summary .dochead { gap: var(--s3); }
+  .trade-summary .dochead .owed { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+  .trade-summary .dochead .big { font-size: clamp(1.4rem, 6vw, 1.875rem); white-space: nowrap; }
+  .trade-summary .dochead .owed > :nth-child(3) { margin-left: auto; }
+  .trade-summary .docactions { margin-top: var(--s4); }
+}
+
+@media screen and (min-width: 1120px) {
+  .trade-list { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 1.25fr); }
+  .trade-list > .chiprow { padding-block: var(--s2); border-top: 0; align-self: center; }
+  .trade-list > :not(header, .chiprow) { grid-column: 1 / -1; border-top: 1px solid var(--divider); }
+  main:has(> .trade-workspace) > .backlink { display: none; }
+  .trade-workspace { display: grid; grid-template-columns: minmax(270px, 0.85fr) minmax(0, 1.65fr); gap: var(--s5); align-items: start; }
+  .trade-pane { display: flex; flex-direction: column; position: sticky; top: var(--s4); max-height: calc(100dvh - 2 * var(--s4)); min-width: 0; }
+  .trade-pane > header { flex: none; min-height: 56px; }
+  .trade-pane > header a { font-size: var(--f-sm); }
+  .trade-pane-records { min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0; margin: 0; scroll-padding: var(--s2); }
+  .trade-pane-records > li + li { border-top: 1px solid var(--divider); }
+  .trade-pane-records a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: var(--s1) var(--s3);
+    align-items: baseline;
+    min-height: 59px;
+    padding: var(--s3) var(--s4);
+    border-inline-start: 3px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .trade-pane-records a:hover { background: var(--sunken); }
+  .trade-pane-records a:focus-visible { outline-offset: -3px; }
+  .trade-pane-records a[aria-current="page"] { border-inline-start-color: var(--accent); background: var(--accent-soft); }
+  .trade-pane-party { font-weight: 600; overflow-wrap: anywhere; }
+  .trade-pane-reference { font-size: var(--f-sm); color: var(--muted); overflow-wrap: anywhere; }
+  .trade-pane-records .badge { justify-self: end; }
+}
+
 </style>
 </head>
 <body>
@@ -2635,7 +2682,7 @@ function showCurrentTabs(root) {
  * underneath. A column with no label (a button) sits at the end of the row. The caption is a note above the rows,
  * never squeezed into a column.
  */
-function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phoneAmount }) {
+function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowActivate, phoneAmount }) {
   // A column with `phoneOnly` is the phone list's grey meta line (like "Entry 12 · Dec 4"); a computer shows it as its own columns.
   const columns = allColumns.filter(Boolean);
   const deskColumns = columns.filter((c) => !c.phoneOnly && !c.phoneSub);
@@ -2645,7 +2692,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
     const href = rowHref && rowHref(r);
     const tr = h("tr", { class: href ? "go" : null }, deskColumns.map((c, i) =>
       h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : ""].join(" ").trim() || null }, c.cell(r))));
-    if (href) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = href; });
+    if (href) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) { rowActivate?.(r); location.hash = href; } });
     return tr;
   }));
   const feet = [].concat(foot || []).flat().filter(Boolean);
@@ -2700,7 +2747,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, phone
       status.length || amtLabel ? h("span", { class: "ps" }, status, amtLabel) : null,
       meta.length ? h("div", { class: "pm" }, meta) : null,
       acts.length ? h("div", { class: "pb" }, acts) : null);
-    if (href) li.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = href; });
+    if (href) li.addEventListener("click", (e) => { if (!e.target.closest("a,button")) { rowActivate?.(r); location.hash = href; } });
     return li;
   }));
   // Totals: the footer's first cell is the label; each money cell lines up with a column by its colspan.
@@ -4412,7 +4459,7 @@ function decisionSheet(d) {
     h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Close"))));
 }
 /** A long list in groups by month, newest first: the latest few months, then a button for the earlier ones. */
-function byMonth(rows, dateOf, draw, noun, first = 3) {
+function byMonth(rows, dateOf, draw, noun, first = 3, reveal = null) {
   // Sparse lists (one customer's invoices, a few a year) group by year, so no heading stands over a single row.
   const sorted = rows.slice().sort((a, b) => (dateOf(b) || "").localeCompare(dateOf(a) || ""));
   const months = new Set(sorted.map((r) => (dateOf(r) || "").slice(0, 7))).size;
@@ -4431,7 +4478,8 @@ function byMonth(rows, dateOf, draw, noun, first = 3) {
     box.replaceChildren(...groups.slice(0, n).map(part),
       rest.length ? h("button", { class: "more-row", type: "button", onclick: () => show(n + 6) }, `Show earlier ${len === 4 ? "years" : "months"} (${restRows} more ${noun})`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
   };
-  show(groups.length <= first + 1 ? groups.length : first);
+  const revealGroup = reveal ? groups.findIndex((group) => group.rows.some(reveal)) : -1;
+  show(groups.length <= first + 1 ? groups.length : Math.max(first, revealGroup + 1));
   return box;
 }
 function chevron() { const i = icon("M9 6l6 6-6 6"); i.classList.add("chev"); return i; }
@@ -5227,10 +5275,13 @@ function agingStrip(docs, day) {
   }
   return partsStrip(parts.map(([title, amount, tone]) => ({ title, amount, tone })), { keepOrder: true, max: 5, label: "By due date" });
 }
+// Keep the originating row reachable when a detail view replaces its list on a phone.
+let tradeReturn = null;
+
 function trade(route) {
   const t = TRADE[route.section];
   const sub = route.parts[1];
-  if (sub && /^\d+$/.test(sub)) return tradeDoc(t, route.section, Number(sub));
+  if (sub && /^\d+$/.test(sub)) return tradeDoc(t, route, Number(sub));
   const { to } = range();
   const showParties = sub === t.parties;
   frame(showParties ? t.Parties : t.Title, `${monthName(state.month)}, as of ${longDate(asOf(to))}`);
@@ -5300,14 +5351,25 @@ function trade(route) {
     const head = who ? [backTo(link([route.section, t.parties]), t.Parties),
       h("div", { class: "person-head" }, avatar(who.name),
         h("p", { class: "muted" }, [who.email, t.terms(who.terms_days)].filter(Boolean).join(" · ")))] : toolbar;
-    return [...[head].flat(), summary,
-      h("section", { class: "card", "aria-labelledby": "h-docs" },
+    const listHref = link([route.section], { show: filter, party });
+    const backRow = tradeReturn?.href === listHref && tradeReturn.company === state.company && tradeReturn.month === state.month
+      ? tradeReturn : null;
+    const detailHref = (d) => link([route.section, String(d.no)], { show: filter, party });
+    const openRecord = (no) => { tradeReturn = { href: listHref, no, company: state.company, month: state.month }; };
+    const docList = h("section", { class: "card trade-list", "aria-labelledby": "h-docs", onclick: (e) => {
+        const row = e.target.closest("[data-trade-no]");
+        if (row) openRecord(Number(row.getAttribute("data-trade-no")));
+      } },
         h("header", {}, h("h2", { id: "h-docs" }, who ? t.Title : `All ${t.one}s`), add("New", () => docDialog(t, people, allDocs))),
         h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All"), chip("open", "Open", openN), chip("overdue", "Past due", late.length), chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
-        null,
         shown.length ? byMonth(shown, (d) => d.issued_on, (rows) => table({ stack: true,
           columns: [
-            { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => who ? [d.reference, h("span", { class: "sub" }, `Issued ${shortDate(d.issued_on, state.month.slice(0, 4))}`)] : nameTag(d.party, h("span", { class: "sub" }, `${d.reference} · ${shortDate(d.issued_on, state.month.slice(0, 4))}`)), wide: true },
+            { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => {
+              const date = shortDate(d.issued_on, state.month.slice(0, 4));
+              const record = h("a", { href: detailHref(d), class: "rowlink trade-record", "data-trade-no": d.no }, who ? d.reference : d.party);
+              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference} · ${date}`);
+              return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
+            }, wide: true },
             { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))) },
             { label: "Total", num: true, phone: false, cell: (d) => money(d.total) },
             { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" ? "—" : money(d.owed) },
@@ -5317,29 +5379,50 @@ function trade(route) {
           phoneAmount: (d) => d.owed > 0 && d.status !== "void"
             ? h("span", { class: "num" }, money(d.owed), d.owed !== d.total ? h("span", { class: "sub" }, `of ${dollars(d.total)}`) : null)
             : h("span", { class: "num" + (d.status === "void" ? " muted" : "") }, money(d.total)),
-          rowHref: (d) => link([route.section, String(d.no)]),
-        }), `${t.one}s`) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
-          docs.length ? null : h("button", { class: "btn primary", type: "button", onclick: () => docDialog(t, people, allDocs) }, `New ${t.one}`)))];
+          rowHref: detailHref,
+          rowActivate: (d) => openRecord(d.no),
+        }), `${t.one}s`, 3, backRow ? (d) => d.no === backRow.no : null) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
+          docs.length ? null : h("button", { class: "btn primary", type: "button", onclick: () => docDialog(t, people, allDocs) }, `New ${t.one}`)));
+    if (backRow) {
+      tradeReturn = null;
+      requestAnimationFrame(() => {
+        const record = [...docList.querySelectorAll(`[data-trade-no="${backRow.no}"]`)].find((node) => node.getClientRects().length);
+        if (record && record.isConnected) {
+          record.scrollIntoView({ block: "center" });
+          record.focus({ preventScroll: true });
+        }
+      });
+    }
+    return [...[head].flat(), summary, docList];
   });
 }
 
-function tradeDoc(t, section, no) {
+function tradeDoc(t, route, no) {
   const { to } = range();
+  const filter = route.query.get("show") || "";
+  const party = route.query.get("party");
+  const scope = { show: filter, party };
+  const listHref = link([route.section], scope);
   frame(t.One, `As of ${longDate(asOf(to))}`, false);
-  screen(`the ${t.one}`, () => api("/api/document", { company: state.company, no, as_of: to }), (d) => {
-    document.getElementById("title").textContent = `${t.One} ${d.reference}`;
+  screen(`the ${t.one}`, () => Promise.all([
+    api("/api/document", { company: state.company, no, as_of: to }),
+    api("/api/documents", { company: state.company, kind: t.kind, as_of: to }).catch(() => null),
+  ]), ([d, all]) => {
+    const title = `${t.One} ${d.reference}`;
+    document.getElementById("title").textContent = title;
+    document.title = `${title} · ${company().name}`;
     const subtotal = d.lines.reduce((s, l) => s + l.amount, 0);
     const pct = d.total ? Math.min(100, Math.round((d.paid / d.total) * 100)) : 0;
-    return [
-      backTo(link([section]), `All ${t.one}s`),
-      h("section", { class: "card" }, h("div", { class: "pad" },
+    const back = backTo(listHref, t.Title);
+    const content = [
+      h("section", { class: "card trade-summary", "aria-label": `${t.One} summary` }, h("div", { class: "pad" },
         h("div", { class: "dochead" },
-          h("div", {}, h("div", { class: "who" }, avatar(d.party), h("div", {}, h("div", { class: "muted small" }, t.Party), h("h2", {}, d.party), d.email ? h("div", { class: "muted small" }, d.email) : null)),
+          h("div", {}, h("div", { class: "who" }, avatar(d.party), h("div", {}, h("div", { class: "muted small" }, t.Party), h("h2", {}, d.party), d.email ? h("div", { class: "muted small trade-email" }, d.email) : null)),
             h("div", { style: "margin-top:12px" }, h("span", { class: "st left" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))))),
           h("div", { class: "owed" }, h("div", { class: "muted small" }, d.status === "void" ? "Voided" : d.owed === 0 ? "Paid in full" : d.owed < d.total ? "Still owed" : "Amount due"), h("div", { class: "big" }, money(d.status === "void" || d.owed === 0 ? d.total : d.owed)),
             d.owed > 0 && d.owed < d.total ? h("div", { class: "muted small" }, `of ${dollars(d.total)}`) : null)),
         d.status !== "void" && pct > 0 ? h("div", { style: "margin-top:16px" }, h("div", { class: "progress", role: "img", "aria-label": `${pct}% paid` }, h("span", { style: `width:${pct}%` }))) : null,
-        h("dl", { class: "kv", style: "margin-top:16px" },
+        h("dl", { class: "kv trade-facts" },
           h("dt", {}, "Number"), h("dd", {}, d.reference),
           h("dt", {}, "Issued"), h("dd", {}, longDate(d.issued_on)),
           h("dt", {}, "Due"), h("dd", {}, longDate(d.due_on)),
@@ -5349,7 +5432,7 @@ function tradeDoc(t, section, no) {
           h("button", { class: "btn primary", type: "button", onclick: () => payDialog(t, d) }, t.payVerb),
           d.paid === 0 ? moreButton([[`Void ${t.one}`, () => voidDialog(t, d), "danger"]], `${t.One} ${d.reference}`) : null) : null)),
       h("section", { class: "card", "aria-labelledby": "h-lines" },
-        h("header", {}, h("h2", { id: "h-lines" }, "Lines")),
+        h("header", {}, h("h2", { id: "h-lines" }, "Line items")),
         table({
           columns: [
             { label: "Description", cell: (l) => [l.description, h("span", { class: "sub" }, `${l.account} · ${l.account_title}`)] },
@@ -5372,6 +5455,41 @@ function tradeDoc(t, section, no) {
           rows: d.payments,
         }) : h("p", { class: "quiet-empty" }, d.status === "void" ? "This document was voided." : `No payments yet. When money is ${t.payDone}, record it here.`)),
     ];
+    if (!all) return [back, ...content];
+    const docs = all.filter((item) => (!party || String(item.party_id) === party) &&
+      (!filter || (filter === "open" ? item.owed > 0 && item.status !== "void" : item.status === filter)));
+    if (!docs.some((item) => item.no === d.no)) docs.unshift(d);
+    if (!tradeReturn || tradeReturn.href !== listHref || tradeReturn.company !== state.company || tradeReturn.month !== state.month) tradeReturn = { href: listHref, no, company: state.company, month: state.month };
+    const context = tradeReturn;
+    const filterName = { open: "Open", overdue: "Past due", paid: "Paid" }[filter];
+    const heading = filterName ? `${filterName} ${t.one}s` : t.Title;
+    const list = h("nav", { class: "trade-pane card", "aria-labelledby": "trade-pane-title", onclick: (e) => {
+      const records = e.target.closest(".trade-pane-records");
+      if (records && e.target.closest("a")) {
+        context.paneTop = records.scrollTop;
+        context.paneFocus = e.detail === 0;
+      }
+    } },
+      h("header", {}, h("h2", { id: "trade-pane-title" }, heading), h("a", { href: listHref }, "Back to list")),
+      h("ul", { class: "trade-pane-records" }, docs.map((item) => h("li", {},
+        h("a", { href: link([route.section, String(item.no)], scope), "aria-current": item.no === d.no ? "page" : null },
+          h("span", { class: "trade-pane-party" }, party ? item.reference : item.party),
+          h("span", { class: "num" }, dollars(item.owed > 0 && item.status !== "void" ? item.owed : item.total)),
+          h("span", { class: "trade-pane-reference" }, party ? shortDate(item.issued_on, state.month.slice(0, 4)) : `${item.reference} · ${shortDate(item.issued_on, state.month.slice(0, 4))}`),
+          docBadge(item.status))))));
+    requestAnimationFrame(() => {
+      const records = list.querySelector(".trade-pane-records");
+      const current = list.querySelector('[aria-current="page"]');
+      if (!list.isConnected || !records || !current || !records.clientHeight) return;
+      records.scrollTop = context.paneTop ?? 0;
+      const offset = current.getBoundingClientRect().top - records.getBoundingClientRect().top;
+      if (offset < 0 || offset + current.offsetHeight > records.clientHeight) records.scrollTop += offset - records.clientHeight / 3;
+      if (context.paneFocus) {
+        context.paneFocus = false;
+        current.focus({ preventScroll: true });
+      }
+    });
+    return [back, h("div", { class: "trade-workspace" }, list, h("article", { class: "trade-detail", "aria-label": title }, content))];
   });
 }
 
