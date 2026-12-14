@@ -2035,6 +2035,98 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .trade-pane-records .badge { justify-self: end; }
 }
 
+/* Workspace groups share an alignment edge, with spaced sections on narrow screens. */
+.settings-workspace, .business-workspace, .expense-workspace, .bank-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: start;
+  min-width: 0;
+}
+:is(.settings-workspace, .business-workspace, .expense-workspace, .bank-workspace) > * { min-width: 0; }
+.report-bar > .chips { align-items: center; }
+.trade-summary .trade-facts dd, .receipt-facts .kv dd, .channel-detail dd { line-height: 1.45; }
+.trade-summary .trade-facts dd:not(.num), .receipt-facts .kv dd:not(.num), .channel-detail dd:not(.num) {
+  text-align: start;
+}
+.dialog .receipt-sheet > .receipt-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s2);
+  align-items: start;
+}
+.receipt-header h2 { grid-column: 1; overflow-wrap: anywhere; }
+.receipt-header p { grid-column: 1 / -1; }
+.receipt-header > .badge, .receipt-header > .st { grid-area: 1 / 2; align-self: center; }
+.receipt-facts .kv { grid-template-columns: 6rem minmax(0, 1fr); }
+.receipt-facts .kv dd { overflow-wrap: anywhere; }
+.receipt-facts .kv .num { text-align: start; }
+.trade-summary .trade-facts .num { text-align: end; }
+.channel-detail { grid-template-columns: minmax(0, 1fr) max-content; }
+
+@media screen and (max-width: 860px) {
+  .report-bar { gap: var(--s2); }
+  .report-bar > .chips a { min-height: 40px; }
+  .report-bar .utabs a { min-height: 44px; }
+  .receipt-paper { padding: var(--s3); }
+  .receipt-paper img { max-height: min(46dvh, 380px); }
+  .trade-summary .trade-facts, .receipt-facts .kv { column-gap: var(--s3); }
+  .trade-summary .trade-facts dd { text-align: end; }
+}
+
+@media screen and (min-width: 1050px) {
+  .report-bar { flex-direction: row; justify-content: space-between; align-items: center; gap: var(--s4); }
+  .report-bar > .utabs { min-width: 0; }
+  .settings-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+  .settings-workspace > .me { grid-column: 1 / -1; }
+  .business-workspace, .bank-workspace { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s5); }
+  .bank-workspace > :only-child { grid-column: 1 / -1; }
+}
+
+@media screen and (min-width: 1200px) {
+  .expense-workspace { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s5); }
+  .expense-workspace th, .expense-workspace td { padding-inline: var(--s2); }
+  .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
+  .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
+  .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
+  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: var(--s6);
+  }
+  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :is(.k, .vrow, .n) { grid-column: 1; }
+  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > .hstrip {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin-top: 0;
+    padding-inline-start: var(--s6);
+    border-inline-start: 1px solid var(--divider);
+  }
+  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+}
+
+.receipt-body:not(:has(.receipt-paper)) { grid-template-columns: minmax(0, 1fr); }
+.panel > header > div { min-width: 0; }
+.panel > header h2 { overflow-wrap: anywhere; }
+.panel > header .sheetclose { flex: none; }
+@media screen and (min-width: 1300px) {
+  .settings-workspace { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .settings-workspace .menu a { gap: var(--s2); }
+  .settings-workspace .menu .mnote { white-space: normal; text-align: end; }
+}
+@media screen and (max-width: 680px) {
+  .panel { top: 0; bottom: 0; border-radius: 0; }
+  .panel > header {
+    border-radius: 0;
+    padding-top: calc(var(--s3) + env(safe-area-inset-top));
+    align-items: flex-start;
+  }
+  .panel > header::before { display: none; }
+  .panel > header .sheetclose { min-height: 44px; }
+  .panel .sec:last-child { margin-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); }
+}
+
 </style>
 </head>
 <body>
@@ -3582,19 +3674,20 @@ function reconciliation(route) {
           metric("Cash in your accounts", cash.reduce((n, x) => n + x.ledger_balance, 0),
             `In the books ${asOf(to) < to ? "today" : "on " + shortDate(asOf(to))}`, "hero", null, null,
             { side: cards.length ? [dollars(owed), `owed on ${cards.length === 1 ? "the card" : "cards"}`] : null, foot: reconTimeline(bank, st, toMatch) })),
-        h("section", { class: "card", "aria-labelledby": "h-ra" }, h("header", {}, h("h2", { id: "h-ra" }, "Accounts", h("span", { class: "count" }, String(bank.accounts.length)))),
-          rowList(bank.accounts.map((x) => {
-            const thru = st.thru(x), late = !thru || thru < st.expected, ok = !x.unmatched && !late;
-            return {
-              href: link(["reconciliation", x.code]), lead: accountTile(x), title: shortAccount(x.title).replace(/\s*••\d+$/, ""), cls: "acct",
-              sub: [h("span", { class: "rs-line" }, `${x.institution}${x.mask ? " ••" + x.mask : ""}`),
-                ok ? h("span", { class: "rs-line okline" }, icon(TICK_PATH), "Reconciled through " + shortDate(thru))
-                  : h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
-              amount: repeats(x) ? null : h("span", { class: "num" }, dollars(x.ledger_balance)),
-              flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
-            };
-          }))),
-        statements(bank.reconciliations, bank.accounts),
+        h("div", { class: "bank-workspace" },
+          h("section", { class: "card", "aria-labelledby": "h-ra" }, h("header", {}, h("h2", { id: "h-ra" }, "Accounts", h("span", { class: "count" }, String(bank.accounts.length)))),
+            rowList(bank.accounts.map((x) => {
+              const thru = st.thru(x), late = !thru || thru < st.expected, ok = !x.unmatched && !late;
+              return {
+                href: link(["reconciliation", x.code]), lead: accountTile(x), title: shortAccount(x.title).replace(/\s*••\d+$/, ""), cls: "acct",
+                sub: [h("span", { class: "rs-line" }, `${x.institution}${x.mask ? " ••" + x.mask : ""}`),
+                  ok ? h("span", { class: "rs-line okline" }, icon(TICK_PATH), "Reconciled through " + shortDate(thru))
+                    : h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
+                amount: repeats(x) ? null : h("span", { class: "num" }, dollars(x.ledger_balance)),
+                flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
+              };
+            }))),
+          statements(bank.reconciliations, bank.accounts)),
         h("section", { class: "card", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
             const acc = bank.accounts.find((x) => x.code === i.account) || { title: i.account };
@@ -4402,10 +4495,11 @@ function settings(route) {
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
     };
     if (!page) {
-      return [accountCard(), ...SETTINGS_PAGES.map(([group, items]) => h("section", { class: "card setmenu", "aria-label": group },
+      return h("div", { class: "settings-workspace" }, accountCard(),
+        ...SETTINGS_PAGES.map(([group, items]) => h("section", { class: "card setmenu", "aria-label": group },
         h("h2", { class: "overline" }, group),
         h("ul", { class: "menu" }, items.map((it) => (it.id === "backup" && state.me.signin_on && !isOwner()) ? null : h("li", {},
-          h("a", { href: link(["settings", it.id]) }, tile(it.icon, it.tone), h("span", { class: "grow" }, it.label), notes[it.id] ? h("span", { class: "mnote" }, notes[it.id]) : null, icon(CHEVRON)))))))].filter(Boolean);
+          h("a", { href: link(["settings", it.id]) }, tile(it.icon, it.tone), h("span", { class: "grow" }, it.label), notes[it.id] ? h("span", { class: "mnote" }, notes[it.id]) : null, icon(CHEVRON))))))));
     }
     const back = backTo(link(["settings"]), "Settings");
     const body = {
@@ -4443,7 +4537,7 @@ function settings(route) {
         s.audit.length ? activityList(s.audit.slice(0, 40))
           : empty("Nothing yet", "Every posting, close, match and decision is recorded here and can't be edited.")),
     }[page.id];
-    return [back, body()].flat().filter(Boolean);
+    return [back, page.id === "business" ? h("div", { class: "business-workspace" }, body()) : body()].flat().filter(Boolean);
   });
 }
 
@@ -5789,7 +5883,7 @@ function expenses() {
       t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
-    return [summary, waitingCard, categories, list];
+    return [summary, waitingCard && categories ? h("div", { class: "expense-workspace" }, waitingCard, categories) : waitingCard || categories, list];
   });
 }
 
@@ -5808,9 +5902,10 @@ async function purchaseSheet(r) {
       : h("a", { class: "btn", href: `data:${rc.content_type};base64,${rc.data}`, download: rc.file_name }, "Open the PDF"),
     rc.text != null || rc.content_type.startsWith("image/") ? null : h("figcaption", { class: "muted small" }, rc.file_name)) : null;
   openDialog((close) => h("form", { method: "dialog", class: "receipt-sheet" },
-    h("header", {}, h("h2", {}, r.payee), h("p", { class: "muted small" }, [longDate(r.date), whatOf(r)].join(" · ")),
-      // "Under $75" is said in full in the sheet's own sentence below, so the header leaves it out.
-      r.status === "not-needed" ? null : h("div", {}, receiptBadge(r.status))),
+    h("header", { class: "receipt-header" },
+      h("h2", {}, r.payee),
+      h("p", { class: "muted small" }, [longDate(r.date), whatOf(r)].join(" · ")),
+      r.status === "not-needed" ? null : receiptBadge(r.status)),
     h("div", { class: "receipt-body" },
       picture,
       h("div", { class: "receipt-facts" },
