@@ -1849,6 +1849,9 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .top h1 { font-size: clamp(1.625rem, 2.5vw, 2.125rem); font-weight: 650; line-height: 1.13; letter-spacing: -0.038em; }
   .subbar { padding-bottom: var(--s5); }
   .period { border-radius: var(--r-sm); box-shadow: var(--shadow-xs); }
+  .subbar .period { margin-left: auto; }
+  /* The trailing spacer only helps a row that scrolls; on a wide screen it leaves a one-sided gap after the last tab or chip. */
+  .chips:not(.scrolls)::after, .utabs:not(.scrolls)::after { content: none; }
   .ov-fig { font-size: clamp(2.3rem, 3.5vw, 3rem); }
   .dialog header h2 { font-size: 1.4375rem; }
 }
@@ -1982,9 +1985,12 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 }
 
 @media screen and (min-width: 1060px) {
-  .ledger-card { display: grid; grid-template-columns: 1fr minmax(0, 1.6fr); }
-  .ledger-card > header { padding-right: var(--s3); }
-  .ledger-card > .filters { border-top: 0; padding-block: var(--s2); align-self: center; }
+  /* One toolbar row: the title, then search and status filling the middle, then New at the far right. */
+  .ledger-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .ledger-card > header { display: contents; }
+  .ledger-card > header > h2 { grid-column: 1; grid-row: 1; padding: var(--s4) var(--s5); }
+  .ledger-card > header > .btn { grid-column: 3; grid-row: 1; margin-right: var(--s5); }
+  .ledger-card > .filters { grid-column: 2; grid-row: 1; border-top: 0; padding: var(--s3) 0 var(--s3) var(--s4); max-width: 560px; width: 100%; justify-self: end; margin-right: var(--s3); }
   .ledger-card > :not(header, .filters) { grid-column: 1 / -1; }
   .ledger-card > .entries { border-top: 1px solid var(--divider); }
   .ledger-card .entries > .card-note { padding-block: var(--s2); }
@@ -5118,7 +5124,7 @@ function groupsOf(accounts, open) {
       table({ stack: true, columns: [
         { label: "Number", cell: (a) => a.code },
         { label: "Name", wide: true, cell: (a) => [h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, a.title), a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null] },
-        { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
+        inUse < rows.length && { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
         { label: kind === "revenue" || kind === "expense" ? "This year" : "Balance", num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
       ], rows })));
   }
@@ -5525,7 +5531,7 @@ function connectionsCard(con) {
         { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
         { label: "Feeds", phone: false, cell: (k) => k.channel ? "Pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || "" },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
-        { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
+        con.connections.some((k) => k.state === "needs-keys" || k.state === "paused") && { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
         { label: "", phone: false, cell: (k) => actions(k) },
       ],
       rows: con.connections, phoneAmount: (k) => actions(k),
