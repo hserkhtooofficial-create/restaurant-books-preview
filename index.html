@@ -1309,7 +1309,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 600px) {
   .on-phone { display: inline; }
   .on-wide { display: none; }
-  .report-bar .utabs { gap: var(--s3); justify-content: space-between; }
+  .report-bar .utabs { gap: var(--s5); justify-content: flex-start; }
   .report-bar .utabs::after { content: none; }
 }
 .plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
@@ -2081,6 +2081,9 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .settings-workspace > .me { grid-column: 1 / -1; }
   .business-workspace, .bank-workspace { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s5); }
   .bank-workspace > :only-child { grid-column: 1 / -1; }
+  /* Accounts and statements side by side end level; imports run the full width under them. */
+  .bank-workspace { align-items: stretch; }
+  .bank-workspace > .bank-imports { grid-column: 1 / -1; }
 }
 
 @media screen and (min-width: 1200px) {
@@ -2255,28 +2258,52 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   }
   .trade-tabs .utabs a[aria-current="page"] { background: var(--surface); box-shadow: var(--shadow-xs); color: var(--accent); }
   .trade-tabs .utabs a:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
-  .trade-disclosure { margin-top: var(--s2); border-top: 1px solid var(--divider); }
-  .trade-disclosure .hstrip { margin-top: 0; }
-  .metric:has(> .trade-disclosure) .rtl { margin-top: 0; padding-top: var(--s3); }
 }
 
-@media screen and (min-width: 1200px) {
-  main > .metrics > .metric.hero:has(> .trade-disclosure) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    column-gap: var(--s6);
-  }
-  main > .metrics > .metric.hero:has(> .trade-disclosure) > :is(.k, .vrow, .n) { grid-column: 1; }
-  main > .metrics > .metric.hero > .trade-disclosure {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    align-self: center;
-    padding-inline-start: var(--s6);
-    border-inline-start: 1px solid var(--divider);
-  }
-  main > .metrics > .metric.hero > .trade-disclosure .hstrip { margin-top: 0; }
-  main > .metrics > .metric.hero:has(> .trade-disclosure) > .rtl { grid-column: 1 / -1; }
+/* Phone: the section tabs keep a little room at the right edge, also on a 375-wide phone. */
+@media (max-width: 600px) {
+  .utabs { gap: var(--s4); }
+  .utabs a { font-size: 0.9375rem; }
 }
+
+/* A button that reads as a link inside a sentence. */
+.inline-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.inline-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.inline-link:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 2px; }
+
+/* Design pass: amounts on phone lists take one width, so a name wraps the same way on every row. */
+@media (max-width: 600px) {
+  .plist > li > .pa:has(.num) { min-width: 5.6em; text-align: right; }
+}
+
+/* Design pass: a top card's longer breakdown folds under its bar on a phone (partsStrip), one pattern on every page. */
+@media screen and (max-width: 680px) {
+  .hstrip.folds .hs-toggle { min-height: 40px; margin-top: var(--s1); color: var(--hero-muted); font-weight: 500; }
+  .hstrip.folds .hs-toggle svg { color: var(--faint); transition: transform 0.15s ease; }
+  .hstrip.folds .hs-key { margin-top: 0; }
+  .hstrip.folds + .rtl, .metric.hero:has(> .hstrip.folds) > .rtl { margin-top: var(--s1); }
+}
+
+/* Desktop pass: list cards read title, filters, then the action at the far right, on one line. */
+@media screen and (min-width: 1120px) {
+  .trade-list { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+  .trade-list > header { display: contents; }
+  .trade-list > header > h2 { grid-column: 1; grid-row: 1; align-self: center; padding: var(--s4) var(--s4) var(--s4) var(--s5); }
+  .trade-list > header > :not(h2) { grid-column: 3; grid-row: 1; align-self: center; margin-right: var(--s5); }
+  .trade-list > .chiprow { grid-column: 2; grid-row: 1; border: 0; padding: var(--s3) var(--s2); }
+}
+/* Column names once, above the month headings, not under the first month's heading. */
+.month-group.colhead + .month-group { border-top: 0; }
+.month-group.colhead table { margin: 0; }
+@media (min-width: 861px) { .month-group:not(.colhead) thead { display: none; } }
+@media (max-width: 860px) { .month-group.colhead { display: none; } }
+
+/* Desktop pass: the profit and loss's share-of-sales column, and the Excel card's button at the far right. */
+.sheet .share { color: var(--faint); width: 8.5em; }
+.sheet tr.total .share, .sheet tr.grand .share, .sheet tr.subtotal .share { color: var(--muted); }
+@media (max-width: 860px) { .sheet .share { display: none; } }
+.card.export .export-row .grow { flex: 1 1 auto; }
+@media (min-width: 861px) { .sheet.with-share tr.subtotal td .muted { display: none; } }
 
 </style>
 </head>
@@ -2624,9 +2651,9 @@ const SECTIONS = [
   { id: "reconciliation", tone: "teal", label: "Banking and reconciliation", short: "Banking", icon: "M3 10l9-6 9 6|M5 10v8|M10 10v8|M14 10v8|M19 10v8|M3 21h18" },
   { id: "transactions", tone: "slate", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
   { id: "reports", tone: "indigo", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
-  { id: "sales", tone: "green", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
+  { id: "sales", tone: "green", label: "Sales and payouts", side: "Sales", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
   { id: "expenses", tone: "amber", label: "Expenses", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
-  { id: "year-end", tone: "indigo", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
+  { id: "year-end", tone: "indigo", label: "Year-end and workbook", side: "Year-end", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
   { id: "settings", tone: "slate", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
 ];
 
@@ -2662,7 +2689,7 @@ function shownSections() { return SECTIONS.filter((s) => !s.sells || sellsOverCo
 function drawNav(section) {
   const nav = document.getElementById("nav");
   nav.replaceChildren(...shownSections().map((s) =>
-    h("a", { href: link([s.id]), "data-section": s.id, "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
+    h("a", { href: link([s.id]), "data-section": s.id, "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.side || (s.id === "overview" ? s.label : s.short) || s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
   const tabs = document.getElementById("tabs");
   const main = shownSections().filter((s) => s.short);
   const inMore = !main.some((s) => s.id === section);
@@ -3117,7 +3144,7 @@ function overviewHero(d, asOfDay, reconciled) {
     d.sales_by?.some((line) => line.amount > 0) ? mobileDisclosure("overview-breakdown", `${word} breakdown`,
       h("section", { class: "overview-mix", "aria-label": `${word} breakdown` },
         h("h3", {}, `${word} breakdown`),
-        partsStrip(d.sales_by, { single: true, max: 4, label: `${word} before deductions`, less: lessLabel(d.sales_by) }),
+        partsStrip(d.sales_by, { single: true, max: 4, toggle: false, label: `${word} before deductions`, less: lessLabel(d.sales_by) }),
         has && pCosts != null && pNet != null ? h("dl", { class: "overview-comparison" },
           h("dt", {}, `${pspan} costs`), h("dd", {}, was(pCosts)),
           h("dt", {}, `${pspan} ${pNet < 0 ? "loss" : "net"}`), h("dd", {}, was(pNet))) : null), "overview-disclosure") : null,
@@ -3137,6 +3164,7 @@ function lessLabel(items) {
  *  `o.keepOrder`; past three, everything after the second biggest folds into "Other". `o.rows` gives each part a line with
  *  its share and amount (for long names); otherwise the key is two short columns, name over amount, like the aging strip.
  *  `o.amounts === false` leaves amounts out of the key, for parts whose amounts already show elsewhere on the page. */
+let partsStripSeq = 0;
 function partsStrip(items, o = {}) {
   let parts = items.filter((l) => l.amount > 0);
   if (!o.keepOrder) parts = parts.slice().sort((a, b) => b.amount - a.amount);
@@ -3154,10 +3182,17 @@ function partsStrip(items, o = {}) {
   // A figure already on the card (the headline, or the one on its right) is not printed again: its line keeps its share.
   const onCard = new Set(o.shown || []);
   const amt = (l) => (onCard.has(l.amount) ? null : dollars(l.amount));
-  return h("div", { class: "hstrip mix" },
+  // On a phone a key of three or more lines sits behind one toggle under the bar, so the card shows its two figures and
+  // the bar's shape, and the detail is a tap away. A two-line key is short enough to stay. Desktop always shows the key.
+  const fold = o.toggle !== false && shown.length + (less ? 1 : 0) >= 3;
+  const keyId = fold ? `hs-key-${++partsStripSeq}` : null;
+  return h("div", { class: "hstrip mix" + (fold ? " folds" : "") },
     h("div", { class: "hs-bar", role: "img", "aria-label": `${o.label || "Split"}: ` + shown.map((l, i) => `${l.title} ${dollars(l.amount)}`).join(", ") },
       shown.map((l, i) => h("span", { class: tone(l, i), style: `flex-grow:${l.amount}` }))),
-    h("ul", { class: "hs-key rows" }, shown.map((l, i) => h("li", {},
+    fold ? h("button", { class: "disclosure-toggle hs-toggle", type: "button", "aria-expanded": "false", "aria-controls": keyId,
+      onclick: (e) => { const b = e.currentTarget; b.setAttribute("aria-expanded", String(b.getAttribute("aria-expanded") !== "true")); } },
+      h("span", {}, o.toggle || "Breakdown"), icon("M6 9l6 6 6-6")) : null,
+    h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, shown.map((l, i) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
       h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" }, amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
@@ -3891,13 +3926,13 @@ function reconciliation(route) {
                 flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
               };
             }))),
-          statements(bank.reconciliations, bank.accounts)),
-        h("section", { class: "card", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
+          statements(bank.reconciliations, bank.accounts),
+        h("section", { class: "card bank-imports", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
             const acc = bank.accounts.find((x) => x.code === i.account) || { title: i.account };
             return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)}${i.rows_read > i.rows_new ? ` · ${i.rows_read - i.rows_new} already in` : ""}`,
               amount: h("span", { class: "num" }, `${i.rows_new} new`) };
-          })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new.")),
+          })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new."))),
       ];
     }
     const a = bank.accounts.find((x) => x.code === account);
@@ -4358,10 +4393,14 @@ function reportPeriod(which) {
 /** What each period chip on Reports reads: the actual month, quarter or year it covers, not a generic word. */
 function periodChipNames() {
   // Short names that fit a phone in one row; the pill above the page gives each one's exact dates.
-  const quarter = (reportPeriod("quarter").label.match(/^Quarter (\d)/) || [])[1];
+  // The quarter says its months ("Oct–Dec"), since "Q2" means nothing without knowing when the year starts.
+  const short = (ym) => monthName(ym).slice(0, 3);
+  const qStart = reportPeriod("quarter").from.slice(0, 7);
+  // In a quarter's first month the quarter so far is that month, so its chip would only repeat the month's.
+  const quarter = qStart === state.month ? null : `${short(qStart)}–${short(state.month)}`;
   const year = reportPeriod("ytd").label.replace(/ to date$/, "");
   const sofar = () => h("span", { class: "on-wide" }, " so far");
-  return { month: monthName(state.month).split(" ")[0], quarter: [`Q${quarter}`, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
+  return { month: monthName(state.month).split(" ")[0], quarter: quarter && [quarter, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
 }
 /** A card under each report that saves the whole year as one Excel workbook, for an accountant or a tax preparer. */
 function exportCard() {
@@ -4417,7 +4456,7 @@ function exportDialog(chosen) {
   });
 }
 /** Costs on the profit and loss: direct costs (the 5000s in every starter chart) first, then gross profit, then running costs. */
-function costLines(r, lines) {
+function costLines(r, lines, shareCell = () => null) {
   const direct = r.expenses.filter((f) => /^5/.test(f.code));
   if (!direct.length) return [lines("Costs", r.expenses, r.total_expenses, "Total costs")];
   const running = r.expenses.filter((f) => !/^5/.test(f.code));
@@ -4426,7 +4465,7 @@ function costLines(r, lines) {
   const share = r.total_revenue > 0 ? `${Math.round((gross / r.total_revenue) * 100)}% of ${sellsOverCounter() ? "sales" : "income"}` : "";
   return [
     lines(sellsOverCounter() ? "Cost of sales" : "Direct costs", direct, sum(direct), sellsOverCounter() ? "Total cost of sales" : "Total direct costs"),
-    h("tr", { class: "subtotal" }, h("td", {}, "Gross profit", h("span", { class: "muted small" }, share)), h("td", { class: "num" + (gross < 0 ? " loss" : "") }, amount(gross))),
+    h("tr", { class: "subtotal" }, h("td", {}, "Gross profit", h("span", { class: "muted small" }, share)), h("td", { class: "num" + (gross < 0 ? " loss" : "") }, amount(gross)), shareCell(gross)),
     lines("Running costs", running, sum(running), "Total running costs"),
   ];
 }
@@ -4476,7 +4515,7 @@ function reports(route) {
     h("div", { class: "utabs", role: "navigation", "aria-label": "Report" }, Object.entries(names).map(([k, name]) => h("a", { href: link(["reports", k], keep), "aria-current": k === kind ? "page" : null, "aria-label": name }, tabName(k, name)))),
     // A balance sheet or trial balance is a picture on one day, so it offers days, not spans of time.
     h("div", { class: "chips", role: "navigation", "aria-label": pointInTime ? "As of" : "Period" },
-      (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]))
+      (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]).filter(([, name]) => name))
         .map(([k, name]) => h("a", { href: link(["reports", kind], k === "month" ? {} : { period: k }), "aria-current": k === which ? "page" : null }, name))));
   const scope = h("p", { class: "muted small" }, "Posted entries only; drafts are never counted. Open any line to see the entries behind it.");
   // "Checking (First Mountain Bank ••4821)" reads as the account, then its bank in a quiet line, so a name never runs to three lines.
@@ -4484,19 +4523,26 @@ function reports(route) {
     const m = /^(.+?) \(([^()]+)\)$/.exec(f.title || "");
     return [h("a", { class: "rowlink", href: link(["reports", "account", f.code], keep) }, m ? m[1] : f.title), m ? h("span", { class: "sub" }, m[2].replace(/^./, (c) => c.toUpperCase())) : null];
   };
+  // On the profit and loss a wide screen adds each line's share of sales, as accounting packages do ("% of income").
+  // The phone keeps one column of figures. Null on every other report.
+  let share = null;
+  const shareCell = (n) => (share ? h("td", { class: "num share" }, share(n)) : null);
+  const span = () => (share ? "3" : "2");
   const lines = (title, list, total, totalLabel) => [
-    h("tr", { class: "section" }, h("td", { colspan: "2" }, title)),
-    list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)))) : h("tr", {}, h("td", { colspan: "2", class: "muted" }, "Nothing in this period")),
-    h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total))),
+    h("tr", { class: "section" }, h("td", { colspan: span() }, title)),
+    list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), shareCell(f.amount))) : h("tr", {}, h("td", { colspan: span(), class: "muted" }, "Nothing in this period")),
+    h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), shareCell(total)),
   ];
-  const sheet = (rows) => h("div", { class: "table-wrap sheet" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, "Amount"))), h("tbody", {}, rows)));
+  const sheet = (rows) => h("div", { class: "table-wrap sheet" + (share ? " with-share" : "") }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, "Amount"), share ? h("th", { scope: "col", class: "num share" }, `% of ${sellsOverCounter() ? "sales" : "income"}`) : null)), h("tbody", {}, rows)));
   const params = { company: state.company, from, to };
   if (kind === "income") {
-    screen("the report", () => Promise.all([api("/api/report/income", params), which === "month" ? api("/api/overview", { company: state.company, ...range() }).catch(() => null) : null]), ([r, ov]) => [tabs, reportHero(r, label, ov), h("section", { class: "card" }, sheet([
+    screen("the report", () => Promise.all([api("/api/report/income", params), which === "month" ? api("/api/overview", { company: state.company, ...range() }).catch(() => null) : null]), ([r, ov]) => {
+      share = r.total_revenue > 0 ? (n) => { const p = Math.round((n / r.total_revenue) * 1000) / 10; return (p < 0 ? "−" : "") + Math.abs(p).toFixed(1) + "%"; } : null;
+      return [tabs, reportHero(r, label, ov), h("section", { class: "card" }, sheet([
       sellsOverCounter() ? lines("Sales", r.revenue, r.total_revenue, "Total sales") : lines("Income", r.revenue, r.total_revenue, "Total income"),
-      ...costLines(r, lines),
-      h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" + (r.net_income < 0 ? " loss" : "") }, amount(r.net_income))),
-    ])), scope, exportCard()]);
+      ...costLines(r, lines, shareCell),
+      h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" + (r.net_income < 0 ? " loss" : "") }, amount(r.net_income)), shareCell(r.net_income)),
+    ])), scope, exportCard()]; });
   } else if (kind === "balance") {
     screen("the report", () => api("/api/report/balance", params), (r) => {
       const ties = r.total_assets === r.total_liabilities + r.total_equity;
@@ -4757,11 +4803,12 @@ function decisionSheet(d) {
     h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Close"))));
 }
 /** A long list in groups by month, newest first: the latest few months, then a button for the earlier ones. */
-function byMonth(rows, dateOf, draw, noun, first = 3, reveal = null) {
-  // Sparse lists (one customer's invoices, a few a year) group by year, so no heading stands over a single row.
+function byMonth(rows, dateOf, draw, noun, first = 3, reveal = null, years = false) {
+  // The main Invoices and Bills lists both group by month, so the two read alike. One customer's or supplier's
+  // page (years = true) groups by year when it is sparse, so no heading stands over a single row.
   const sorted = rows.slice().sort((a, b) => (dateOf(b) || "").localeCompare(dateOf(a) || ""));
   const months = new Set(sorted.map((r) => (dateOf(r) || "").slice(0, 7))).size;
-  const len = months > 3 && sorted.length / months < 2 ? 4 : 7;
+  const len = years && months > 3 && sorted.length / months < 2 ? 4 : 7;
   const groups = [];
   for (const r of sorted) {
     const ym = (dateOf(r) || "").slice(0, len);
@@ -4775,6 +4822,9 @@ function byMonth(rows, dateOf, draw, noun, first = 3, reveal = null) {
     const rest = groups.slice(n), restRows = rest.reduce((a, g) => a + g.rows.length, 0);
     box.replaceChildren(...groups.slice(0, n).map(part),
       rest.length ? h("button", { class: "more-row", type: "button", onclick: () => show(n + 6) }, `Show earlier ${len === 4 ? "years" : "months"} (${restRows} more ${noun})`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+    // On a wide screen the column names stand once above every month, not under the first month's heading.
+    const head = box.querySelector(".month-group thead");
+    if (head) box.prepend(h("div", { class: "month-group colhead" }, h("table", { class: head.parentElement.className }, head.cloneNode(true))));
   };
   const revealGroup = reveal ? groups.findIndex((group) => group.rows.some(reveal)) : -1;
   show(groups.length <= first + 1 ? groups.length : Math.max(first, revealGroup + 1));
@@ -5571,7 +5621,7 @@ function agingStrip(docs, day) {
     const late = d.due_on ? daysBetween(d.due_on, day) : 0;
     parts[late <= 0 ? (late >= -7 ? 0 : 1) : late <= 30 ? 2 : late <= 60 ? 3 : 4][1] += d.owed;
   }
-  return partsStrip(parts.map(([title, amount, tone]) => ({ title, amount, tone })), { keepOrder: true, max: 5, label: "By due date" });
+  return partsStrip(parts.map(([title, amount, tone]) => ({ title, amount, tone })), { keepOrder: true, max: 5, label: "By due date", toggle: "Due date breakdown" });
 }
 // Keep the originating row reachable when a detail view replaces its list on a phone.
 let tradeReturn = null;
@@ -5605,7 +5655,7 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: mobileDisclosure("trade-aging", "Due date breakdown", agingStrip(live, asOf(to)), "trade-disclosure"),
+      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "bad"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)),
         // The amounts are in the key; the line says how far behind the oldest one is.
         foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
           late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
@@ -5619,7 +5669,7 @@ function trade(route) {
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
           // The total on the left, how many owe on the right, and the biggest ones in the key.
           { side: owing.length ? [`${owing.length} of ${people.length}`, `${t.party}s`] : null,
-            below: owing.length > 1 ? mobileDisclosure("trade-parties", `By ${t.party}`, partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}` }), "trade-disclosure") : null,
+            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}`, toggle: `By ${t.party}` }) : null,
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
@@ -5679,7 +5729,7 @@ function trade(route) {
             : h("span", { class: "num" + (d.status === "void" ? " muted" : "") }, money(d.total)),
           rowHref: detailHref,
           rowActivate: (d) => openRecord(d.no),
-        }), `${t.one}s`, 3, backRow ? (d) => d.no === backRow.no : null) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
+        }), `${t.one}s`, 3, backRow ? (d) => d.no === backRow.no : null, !!who) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
           docs.length ? null : h("button", { class: "btn primary", type: "button", onclick: () => docDialog(t, people, allDocs) }, `New ${t.one}`)));
     if (backRow) {
       tradeReturn = null;
@@ -5814,6 +5864,17 @@ async function companySettings() {
 }
 
 async function docDialog(t, people, docs = []) {
+  // The due date fills in from the chosen customer's or supplier's terms and the date, until it is typed over.
+  const fillDue = (e) => {
+    const form = e.target.form, due = form && form.elements.due_on;
+    if (!due || due.dataset.typed) return;
+    const who = people.find((p) => String(p.id) === form.elements.party.value), on = form.elements.issued_on.value;
+    if (!who || !on) return;
+    const d = new Date(`${on}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + (who.terms_days || 0));
+    due.value = d.toISOString().slice(0, 10);
+    due.toggleAttribute("data-empty", false);
+  };
   if (!people.length) { partyDialog(t); return; }
   let settings;
   try { settings = await companySettings(); } catch (err) { say(err.message); return; }
@@ -5874,11 +5935,11 @@ async function docDialog(t, people, docs = []) {
       h("div", { class: "choices entry-workspace" },
         h("section", { class: "entry-details", "aria-labelledby": "document-details-title" },
           h("h3", { id: "document-details-title" }, `${t.One} details`),
-          field(t.Party, h("select", { name: "party", required: true }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
+          field(t.Party, h("select", { name: "party", required: true, onchange: fillDue }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
           field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" })),
           h("div", { class: "row2 pair" },
-            field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
-            field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms."))),
+            field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today(), oninput: fillDue })),
+            field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => { e.target.dataset.typed = "1"; e.target.toggleAttribute("data-empty", !e.target.value); } })))),
         h("section", { class: "entry-editor", "aria-labelledby": "document-lines-title" },
           h("h3", { id: "document-lines-title" }, "Line items"),
           h("div", { class: "entry-lines" }, lines),
@@ -5982,9 +6043,10 @@ function yearEnd() {
           h("div", { class: "year-closed" },
             h("span", { class: "tick-round", "aria-hidden": "true" }, icon("M5 12.5l4.5 4.5L19 7.5")),
             h("p", {}, `Closed by ${c.by} on ${longDate(c.at.slice(0, 10))}. ${moved} ${y.retained_account || "retained earnings"} in `,
-              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), `, and all ${y.months_total} months are locked.`)),
-          h("footer", { class: "year-actions" }, workbook,
-            owner && y === lastClosed ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen") : null));
+              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), `, and all ${y.months_total} months are locked.`,
+              // Reopening is rare, so it is a link in the note, and every year's footer holds the same one button.
+              owner && y === lastClosed ? [" ", h("button", { class: "inline-link", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year")] : null)),
+          h("footer", { class: "year-actions" }, workbook));
       }
       const done = y.checks.filter((k) => k.done).length;
       const summary = y.status === "current"
