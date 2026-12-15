@@ -5106,6 +5106,17 @@ async function companySettings() {
 }
 
 async function docDialog(t, people, docs = []) {
+  // The due date fills in from the chosen customer's or supplier's terms and the date, until it is typed over.
+  const fillDue = (e) => {
+    const form = e.target.form, due = form && form.elements.due_on;
+    if (!due || due.dataset.typed) return;
+    const who = people.find((p) => String(p.id) === form.elements.party.value), on = form.elements.issued_on.value;
+    if (!who || !on) return;
+    const d = new Date(`${on}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + (who.terms_days || 0));
+    due.value = d.toISOString().slice(0, 10);
+    due.toggleAttribute("data-empty", false);
+  };
   if (!people.length) { partyDialog(t); return; }
   let settings;
   try { settings = await companySettings(); } catch (err) { say(err.message); return; }
@@ -5165,11 +5176,11 @@ async function docDialog(t, people, docs = []) {
       h("header", {}, h("h2", {}, t.kind === "invoice" ? "New invoice" : "New bill"), h("p", { class: "muted small" }, t.kind === "invoice" ? "Issuing it records the sale and what the customer owes. It can't be edited afterwards, only voided while unpaid." : "Entering it records the cost and what you owe. It can't be edited afterwards, only voided while unpaid.")),
       h("div", { class: "choices" },
         h("div", { class: "row2" },
-          field(t.Party, h("select", { name: "party", required: true }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
+          field(t.Party, h("select", { name: "party", required: true, onchange: fillDue }, h("option", { value: "", selected: true, disabled: true }, `Choose a ${t.party}`), people.map((p) => h("option", { value: p.id }, p.name)))),
           field(t.ref, h("input", { name: "reference", required: true, value: suggested, maxlength: 40, autocomplete: "off" }), t.refHint)),
         h("div", { class: "row2 pair" },
-          field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today() })),
-          field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => e.target.toggleAttribute("data-empty", !e.target.value) }), "Blank uses their terms.")),
+          field("Date", h("input", { name: "issued_on", type: "date", required: true, value: today(), oninput: fillDue })),
+          field("Due", h("input", { name: "due_on", type: "date", "data-empty": "", oninput: (e) => { e.target.dataset.typed = "1"; e.target.toggleAttribute("data-empty", !e.target.value); } }))),
         lines,
         h("button", { class: "btn quiet addline", type: "button", onclick: addLine }, icon("M12 5v14|M5 12h14"), "Add a line"),
         t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales: it is owed to the tax office.") : null,
