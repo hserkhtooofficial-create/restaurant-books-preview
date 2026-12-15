@@ -1629,6 +1629,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* A key that gives shares only (the amounts are in the list under it): the share is the row's value, at the right edge. */
 .hs-key.rows li:not(:has(.hv)) { grid-template-columns: 8px minmax(0, 1fr) auto; }
 .hs-key.rows li:not(:has(.hv)) .hp { color: var(--hero-text); font-size: 0.8125rem; font-weight: 600; }
+/* Every line shares one set of columns, so the percents and amounts line up down the key whatever their widths. */
+@supports (grid-template-columns: subgrid) {
+  .hs-key.rows { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .hs-key.rows li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .hs-key.rows li:not(:has(.hv)) { grid-template-columns: subgrid; }
+  .hs-key.rows li:not(:has(.hv)) .hp { grid-column: 3 / -1; }
+}
 /* A file picker reads as a drop area with the app's own button, not the browser's grey control. */
 .field input[type="file"] { padding: var(--s3); min-height: 64px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); color: var(--muted); font-size: var(--f-table); cursor: pointer; }
 .field input[type="file"]::file-selector-button { margin-right: var(--s3); min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm); border: 1px solid var(--accent-line, var(--line-strong)); background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
