@@ -2305,6 +2305,12 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 .card.export .export-row .grow { flex: 1 1 auto; }
 @media (min-width: 861px) { .sheet.with-share tr.subtotal td .muted { display: none; } }
 
+/* A closed year's month-by-month chart, folded on a phone. */
+@media (max-width: 680px) {
+  .card.year .year-months > .disclosure-toggle { padding: 0 var(--s4); min-height: 48px; color: var(--text); font-weight: 500; border-bottom: 1px solid var(--line); }
+  .card.year .year-months > .disclosure-toggle svg { color: var(--faint); }
+}
+
 </style>
 </head>
 <body>
@@ -4506,6 +4512,8 @@ function reports(route) {
   if (kind === "account") return accountActivity(route.parts[2], which);
   const names = { income: "Profit and loss", balance: "Balance sheet", trial: "Trial balance", ...(chargesSalesTax() || kind === "sales-tax" ? { "sales-tax": "Sales tax" } : {}) };
   // On a phone the strip has to fit in one row, so the first report goes by the name accountants use for it.
+  // An address for a report that isn't there (a mistyped link, or sales tax on a business that charges none) opens the profit and loss.
+  if (!names[kind]) { history.replaceState(null, "", link(["reports"])); return reports({ ...route, parts: ["reports"] }); }
   const tabName = (k, name) => k === "income" ? [h("span", { class: "on-wide" }, name), h("span", { class: "on-phone", "aria-hidden": "true" }, "P&L")] : name;
   const keep = which === "month" ? {} : { period: which };
   // Only a month's report is moved with the month pill; a quarter or a year says its own dates instead.
@@ -6040,7 +6048,8 @@ function yearEnd() {
         const moved = y.net_income < 0 ? `${dollars(-y.net_income)} loss taken from` : `${dollars(y.net_income)} profit moved to`;
         return h("section", { class: "card year" }, head,
           yearFigures(y, false),
-          chart,
+          // A closed year's months are history: on a phone they wait behind a tap, so the years read as a short list of results.
+          mobileDisclosure(`year-months-${y.label}`, "Month by month", chart, "year-months"),
           h("div", { class: "year-closed" },
             h("span", { class: "tick-round", "aria-hidden": "true" }, icon("M5 12.5l4.5 4.5L19 7.5")),
             h("p", {}, `Closed by ${c.by} on ${longDate(c.at.slice(0, 10))}. ${moved} ${y.retained_account || "retained earnings"} in `,
