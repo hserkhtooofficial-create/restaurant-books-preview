@@ -1937,6 +1937,8 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 .overview-workspace { display: grid; gap: var(--s4); min-width: 0; }
 .overview-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); grid-column: 1 / -1; min-width: 0; }
 .overview-balances .metric { height: 100%; }
+/* Until the two-column layout, the sales card takes the full width, so no empty column opens beside it. */
+@media screen and (max-width: 1119px) { .overview-workspace .metrics > .metric.ov { grid-column: 1 / -1; } }
 @media screen and (min-width: 1120px) {
   .overview-workspace {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
