@@ -2641,9 +2641,9 @@ const SECTIONS = [
   { id: "reconciliation", tone: "teal", label: "Banking and reconciliation", short: "Banking", icon: "M3 10l9-6 9 6|M5 10v8|M10 10v8|M14 10v8|M19 10v8|M3 21h18" },
   { id: "transactions", tone: "slate", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
   { id: "reports", tone: "indigo", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
-  { id: "sales", tone: "green", label: "Sales and payouts", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
+  { id: "sales", tone: "green", label: "Sales and payouts", side: "Sales", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
   { id: "expenses", tone: "amber", label: "Expenses", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
-  { id: "year-end", tone: "indigo", label: "Year-end and workbook", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
+  { id: "year-end", tone: "indigo", label: "Year-end and workbook", side: "Year-end", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
   { id: "settings", tone: "slate", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
 ];
 
@@ -2679,7 +2679,7 @@ function shownSections() { return SECTIONS.filter((s) => !s.sells || sellsOverCo
 function drawNav(section) {
   const nav = document.getElementById("nav");
   nav.replaceChildren(...shownSections().map((s) =>
-    h("a", { href: link([s.id]), "data-section": s.id, "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
+    h("a", { href: link([s.id]), "data-section": s.id, "aria-current": s.id === section ? "page" : null }, icon(s.icon), h("span", {}, s.side || (s.id === "overview" ? s.label : s.short) || s.label), s.soon ? h("span", { class: "soon" }, "Soon") : null)));
   const tabs = document.getElementById("tabs");
   const main = shownSections().filter((s) => s.short);
   const inMore = !main.some((s) => s.id === section);
