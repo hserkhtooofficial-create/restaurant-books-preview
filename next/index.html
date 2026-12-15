@@ -1707,6 +1707,17 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 /* Short notes of two or three lines read best with lines of even length, so none ends on a stub like "of sales." */
 .caption, .card-note, .rtl-status > span { text-wrap: pretty; }
 
+/* Phone: the section tabs keep a little room at the right edge, also on a 375-wide phone. */
+@media (max-width: 600px) {
+  .utabs { gap: var(--s4); }
+  .utabs a { font-size: 0.9375rem; }
+}
+
+/* A button that reads as a link inside a sentence. */
+.inline-link { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.inline-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.inline-link:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 2px; }
+
 </style>
 </head>
 <body>
@@ -3708,10 +3719,13 @@ function reportPeriod(which) {
 /** What each period chip on Reports reads: the actual month, quarter or year it covers, not a generic word. */
 function periodChipNames() {
   // Short names that fit a phone in one row; the pill above the page gives each one's exact dates.
-  const quarter = (reportPeriod("quarter").label.match(/^Quarter (\d)/) || [])[1];
+  // The quarter says its months ("Oct to Dec"), since "Q2" means nothing without knowing when the year starts.
+  const short = (ym) => monthName(ym).slice(0, 3);
+  const qStart = reportPeriod("quarter").from.slice(0, 7);
+  const quarter = qStart === state.month ? short(qStart) : `${short(qStart)} to ${short(state.month)}`;
   const year = reportPeriod("ytd").label.replace(/ to date$/, "");
   const sofar = () => h("span", { class: "on-wide" }, " so far");
-  return { month: monthName(state.month).split(" ")[0], quarter: [`Q${quarter}`, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
+  return { month: monthName(state.month).split(" ")[0], quarter: [quarter, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
 }
 /** A card under each report that saves the whole year as one Excel workbook, for an accountant or a tax preparer. */
 function exportCard() {
@@ -4106,11 +4120,12 @@ function decisionSheet(d) {
     h("footer", {}, h("button", { class: "btn", type: "button", onclick: close }, "Close"))));
 }
 /** A long list in groups by month, newest first: the latest few months, then a button for the earlier ones. */
-function byMonth(rows, dateOf, draw, noun, first = 3) {
-  // Sparse lists (one customer's invoices, a few a year) group by year, so no heading stands over a single row.
+function byMonth(rows, dateOf, draw, noun, first = 3, years = false) {
+  // The main Invoices and Bills lists both group by month, so the two read alike. One customer's or supplier's
+  // page (years = true) groups by year when it is sparse, so no heading stands over a single row.
   const sorted = rows.slice().sort((a, b) => (dateOf(b) || "").localeCompare(dateOf(a) || ""));
   const months = new Set(sorted.map((r) => (dateOf(r) || "").slice(0, 7))).size;
-  const len = months > 3 && sorted.length / months < 2 ? 4 : 7;
+  const len = years && months > 3 && sorted.length / months < 2 ? 4 : 7;
   const groups = [];
   for (const r of sorted) {
     const ym = (dateOf(r) || "").slice(0, len);
@@ -5011,7 +5026,7 @@ function trade(route) {
             ? h("span", { class: "num" }, money(d.owed), d.owed !== d.total ? h("span", { class: "sub" }, `of ${dollars(d.total)}`) : null)
             : h("span", { class: "num" + (d.status === "void" ? " muted" : "") }, money(d.total)),
           rowHref: (d) => link([route.section, String(d.no)]),
-        }), `${t.one}s`) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
+        }), `${t.one}s`, 3, !!who) : empty(docs.length ? `No ${t.one}s here` : `No ${t.one}s yet`, docs.length ? "Try another filter." : `${t.One}s you enter appear here with what is still owed on each.`,
           docs.length ? null : h("button", { class: "btn primary", type: "button", onclick: () => docDialog(t, people, allDocs) }, `New ${t.one}`)))];
   });
 }
@@ -5255,9 +5270,10 @@ function yearEnd() {
           h("div", { class: "year-closed" },
             h("span", { class: "tick-round", "aria-hidden": "true" }, icon("M5 12.5l4.5 4.5L19 7.5")),
             h("p", {}, `Closed by ${c.by} on ${longDate(c.at.slice(0, 10))}. ${moved} ${y.retained_account || "retained earnings"} in `,
-              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), `, and all ${y.months_total} months are locked.`)),
-          h("footer", { class: "year-actions" }, workbook,
-            owner && y === lastClosed ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen") : null));
+              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), `, and all ${y.months_total} months are locked.`,
+              // Reopening is rare, so it is a link in the note, and every year's footer holds the same one button.
+              owner && y === lastClosed ? [" ", h("button", { class: "inline-link", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year")] : null)),
+          h("footer", { class: "year-actions" }, workbook));
       }
       const done = y.checks.filter((k) => k.done).length;
       const summary = y.status === "current"
