@@ -2081,6 +2081,9 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .settings-workspace > .me { grid-column: 1 / -1; }
   .business-workspace, .bank-workspace { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s5); }
   .bank-workspace > :only-child { grid-column: 1 / -1; }
+  /* Accounts and statements side by side end level; imports run the full width under them. */
+  .bank-workspace { align-items: stretch; }
+  .bank-workspace > .bank-imports { grid-column: 1 / -1; }
 }
 
 @media screen and (min-width: 1200px) {
@@ -3916,13 +3919,13 @@ function reconciliation(route) {
                 flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
               };
             }))),
-          statements(bank.reconciliations, bank.accounts)),
-        h("section", { class: "card", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
+          statements(bank.reconciliations, bank.accounts),
+        h("section", { class: "card bank-imports", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
             const acc = bank.accounts.find((x) => x.code === i.account) || { title: i.account };
             return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)}${i.rows_read > i.rows_new ? ` · ${i.rows_read - i.rows_new} already in` : ""}`,
               amount: h("span", { class: "num" }, `${i.rows_new} new`) };
-          })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new.")),
+          })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new."))),
       ];
     }
     const a = bank.accounts.find((x) => x.code === account);
