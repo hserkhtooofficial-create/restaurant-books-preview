@@ -1482,7 +1482,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Long phone lists: the first eight rows, then "Show all". */
 .phone-row { display: none; }
 @media (max-width: 860px) {
-  .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+9) { display: none; }
+  .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+6) { display: none; }
   .table-wrap.clip .phone-row { display: flex; }
 }
 /* An empty date shows its mm/dd/yyyy as a quiet hint, like any other placeholder. */
@@ -5377,11 +5377,12 @@ function sales(route) {
         h("header", {}, h("h2", { id: "h-ch" }, "Sales channels", chs.length ? h("span", { class: "count" }, String(chs.length)) : null)),
         chs.length ? [
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
-          // One row a channel: its sales this month on the right, and under them what it still holds.
-          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: h("span", { class: `channel-mark ${channelTone(c.id)}`, "aria-hidden": "true" }), title: c.title,
+          // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
+          // printed twice; the row opens the channel's own page with its sales by day.
+          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
-            amount: h("span", { class: "num" }, dollars(c.net_sales)),
-            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
+            amount: c.holding ? h("span", { class: "num" }, dollars(c.holding)) : null,
+            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") })))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       connectionsCard(con),
     ];
@@ -5389,7 +5390,7 @@ function sales(route) {
 }
 
 /** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
-function phoneClip(wrap, count, noun, keep = 8) {
+function phoneClip(wrap, count, noun, keep = 5) {
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
   const list = wrap.querySelector("ul.plist:not(.ptotal)");
   if (!list) return wrap;
