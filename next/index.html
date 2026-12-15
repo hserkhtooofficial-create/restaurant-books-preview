@@ -2281,6 +2281,20 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .hstrip.folds + .rtl, .metric.hero:has(> .hstrip.folds) > .rtl { margin-top: var(--s1); }
 }
 
+/* Desktop pass: list cards read title, filters, then the action at the far right, on one line. */
+@media screen and (min-width: 1120px) {
+  .trade-list { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+  .trade-list > header { display: contents; }
+  .trade-list > header > h2 { grid-column: 1; grid-row: 1; align-self: center; padding: var(--s4) var(--s4) var(--s4) var(--s5); }
+  .trade-list > header > :not(h2) { grid-column: 3; grid-row: 1; align-self: center; margin-right: var(--s5); }
+  .trade-list > .chiprow { grid-column: 2; grid-row: 1; border: 0; padding: var(--s3) var(--s2); }
+}
+/* Column names once, above the month headings, not under the first month's heading. */
+.month-group.colhead + .month-group { border-top: 0; }
+.month-group.colhead table { margin: 0; }
+@media (min-width: 861px) { .month-group:not(.colhead) thead { display: none; } }
+@media (max-width: 860px) { .month-group.colhead { display: none; } }
+
 </style>
 </head>
 <body>
@@ -4791,6 +4805,9 @@ function byMonth(rows, dateOf, draw, noun, first = 3, reveal = null, years = fal
     const rest = groups.slice(n), restRows = rest.reduce((a, g) => a + g.rows.length, 0);
     box.replaceChildren(...groups.slice(0, n).map(part),
       rest.length ? h("button", { class: "more-row", type: "button", onclick: () => show(n + 6) }, `Show earlier ${len === 4 ? "years" : "months"} (${restRows} more ${noun})`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+    // On a wide screen the column names stand once above every month, not under the first month's heading.
+    const head = box.querySelector(".month-group thead");
+    if (head) box.prepend(h("div", { class: "month-group colhead" }, h("table", { class: head.parentElement.className }, head.cloneNode(true))));
   };
   const revealGroup = reveal ? groups.findIndex((group) => group.rows.some(reveal)) : -1;
   show(groups.length <= first + 1 ? groups.length : Math.max(first, revealGroup + 1));
