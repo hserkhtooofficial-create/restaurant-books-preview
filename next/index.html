@@ -1484,6 +1484,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 860px) {
   .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+6) { display: none; }
   .table-wrap.clip .phone-row { display: flex; }
+  .rowclip.clip ul.rows > li:nth-child(n+11) { display: none; }
+  .rowclip.clip .phone-row { display: flex; }
 }
 /* An empty date shows its mm/dd/yyyy as a quiet hint, like any other placeholder. */
 .field input[type="date"][data-empty]::-webkit-datetime-edit { color: var(--faint); }
@@ -3993,7 +3995,8 @@ function reconciliation(route) {
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on every account, bank or card, so the two read the same way.
-        txns.length ? [rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)])),
+        // A phone shows the first days and a Show all row, so a busy month doesn't run on for screens.
+        txns.length ? [phoneClip(h("div", { class: "rowclip" }, rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
@@ -5400,7 +5403,7 @@ function sales(route) {
 /** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
 function phoneClip(wrap, count, noun, keep = 5) {
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
-  const list = wrap.querySelector("ul.plist:not(.ptotal)");
+  const list = wrap.querySelector("ul.plist:not(.ptotal), ul.rows");
   if (!list) return wrap;
   wrap.classList.add("clip");
   const more = h("button", { class: "more-row phone-row", type: "button", onclick: () => { wrap.classList.remove("clip"); more.remove(); } },
