@@ -2298,6 +2298,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 @media (min-width: 861px) { .month-group:not(.colhead) thead { display: none; } }
 @media (max-width: 860px) { .month-group.colhead { display: none; } }
 
+/* Desktop pass: the profit and loss's share-of-sales column, and the Excel card's button at the far right. */
+.sheet .share { color: var(--faint); width: 8.5em; }
+.sheet tr.total .share, .sheet tr.grand .share, .sheet tr.subtotal .share { color: var(--muted); }
+@media (max-width: 860px) { .sheet .share { display: none; } }
+.card.export .export-row .grow { flex: 1 1 auto; }
+@media (min-width: 861px) { .sheet.with-share tr.subtotal td .muted { display: none; } }
+
 </style>
 </head>
 <body>
@@ -4449,7 +4456,7 @@ function exportDialog(chosen) {
   });
 }
 /** Costs on the profit and loss: direct costs (the 5000s in every starter chart) first, then gross profit, then running costs. */
-function costLines(r, lines) {
+function costLines(r, lines, shareCell = () => null) {
   const direct = r.expenses.filter((f) => /^5/.test(f.code));
   if (!direct.length) return [lines("Costs", r.expenses, r.total_expenses, "Total costs")];
   const running = r.expenses.filter((f) => !/^5/.test(f.code));
@@ -4458,7 +4465,7 @@ function costLines(r, lines) {
   const share = r.total_revenue > 0 ? `${Math.round((gross / r.total_revenue) * 100)}% of ${sellsOverCounter() ? "sales" : "income"}` : "";
   return [
     lines(sellsOverCounter() ? "Cost of sales" : "Direct costs", direct, sum(direct), sellsOverCounter() ? "Total cost of sales" : "Total direct costs"),
-    h("tr", { class: "subtotal" }, h("td", {}, "Gross profit", h("span", { class: "muted small" }, share)), h("td", { class: "num" + (gross < 0 ? " loss" : "") }, amount(gross))),
+    h("tr", { class: "subtotal" }, h("td", {}, "Gross profit", h("span", { class: "muted small" }, share)), h("td", { class: "num" + (gross < 0 ? " loss" : "") }, amount(gross)), shareCell(gross)),
     lines("Running costs", running, sum(running), "Total running costs"),
   ];
 }
@@ -4516,19 +4523,26 @@ function reports(route) {
     const m = /^(.+?) \(([^()]+)\)$/.exec(f.title || "");
     return [h("a", { class: "rowlink", href: link(["reports", "account", f.code], keep) }, m ? m[1] : f.title), m ? h("span", { class: "sub" }, m[2].replace(/^./, (c) => c.toUpperCase())) : null];
   };
+  // On the profit and loss a wide screen adds each line's share of sales, as accounting packages do ("% of income").
+  // The phone keeps one column of figures. Null on every other report.
+  let share = null;
+  const shareCell = (n) => (share ? h("td", { class: "num share" }, share(n)) : null);
+  const span = () => (share ? "3" : "2");
   const lines = (title, list, total, totalLabel) => [
-    h("tr", { class: "section" }, h("td", { colspan: "2" }, title)),
-    list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)))) : h("tr", {}, h("td", { colspan: "2", class: "muted" }, "Nothing in this period")),
-    h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total))),
+    h("tr", { class: "section" }, h("td", { colspan: span() }, title)),
+    list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), shareCell(f.amount))) : h("tr", {}, h("td", { colspan: span(), class: "muted" }, "Nothing in this period")),
+    h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), shareCell(total)),
   ];
-  const sheet = (rows) => h("div", { class: "table-wrap sheet" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, "Amount"))), h("tbody", {}, rows)));
+  const sheet = (rows) => h("div", { class: "table-wrap sheet" + (share ? " with-share" : "") }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, "Amount"), share ? h("th", { scope: "col", class: "num share" }, `% of ${sellsOverCounter() ? "sales" : "income"}`) : null)), h("tbody", {}, rows)));
   const params = { company: state.company, from, to };
   if (kind === "income") {
-    screen("the report", () => Promise.all([api("/api/report/income", params), which === "month" ? api("/api/overview", { company: state.company, ...range() }).catch(() => null) : null]), ([r, ov]) => [tabs, reportHero(r, label, ov), h("section", { class: "card" }, sheet([
+    screen("the report", () => Promise.all([api("/api/report/income", params), which === "month" ? api("/api/overview", { company: state.company, ...range() }).catch(() => null) : null]), ([r, ov]) => {
+      share = r.total_revenue > 0 ? (n) => { const p = Math.round((n / r.total_revenue) * 1000) / 10; return (p < 0 ? "−" : "") + Math.abs(p).toFixed(1) + "%"; } : null;
+      return [tabs, reportHero(r, label, ov), h("section", { class: "card" }, sheet([
       sellsOverCounter() ? lines("Sales", r.revenue, r.total_revenue, "Total sales") : lines("Income", r.revenue, r.total_revenue, "Total income"),
-      ...costLines(r, lines),
-      h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" + (r.net_income < 0 ? " loss" : "") }, amount(r.net_income))),
-    ])), scope, exportCard()]);
+      ...costLines(r, lines, shareCell),
+      h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" + (r.net_income < 0 ? " loss" : "") }, amount(r.net_income)), shareCell(r.net_income)),
+    ])), scope, exportCard()]; });
   } else if (kind === "balance") {
     screen("the report", () => api("/api/report/balance", params), (r) => {
       const ties = r.total_assets === r.total_liabilities + r.total_equity;
