@@ -3522,9 +3522,15 @@ function originTile(origin) {
   return tile("M4 20h4L19 9l-4-4L4 16z|M13 7l4 4", "slate");
 }
 /** The accounts an entry touches, as a short line: the first two and how many more. */
-function touched(list) {
+function touched(list, keep = 2) {
   const names = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
-  return names.length <= 2 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} · ${names.length - 2} more`;
+  return names.length <= keep ? names.join(" · ") : `${names.slice(0, keep).join(" · ")} · ${names.length - keep} more`;
+}
+/** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
+function touchedLine(list) {
+  const nb = (t) => t.replace(/ ••/g, "\u00a0••");
+  const wide = nb(touched(list)), phone = nb(touched(list, 1));
+  return wide === phone ? wide : [h("span", { class: "on-wide" }, wide), h("span", { class: "on-phone" }, phone)];
 }
 function transactions(route) {
   const { from, to } = range();
@@ -3544,7 +3550,7 @@ function transactions(route) {
       for (const v of rows) { const last = days[days.length - 1]; if (last && last.date === v.date) last.rows.push(v); else days.push({ date: v.date, rows: [v] }); }
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
         rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
-          title: v.narration || "(no description)", sub: touched(v.accounts).replace(/ ••/g, "\u00a0••"),
+          title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))]))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
         q || st ? h("a", { class: "btn", href: link(["transactions"]) }, "Clear filters") : null)]));
       more.replaceChildren(rows.length < d.count ? h("button", { class: "btn", type: "button", onclick: async (e) => {
