@@ -3719,11 +3719,11 @@ function reportPeriod(which) {
 /** What each period chip on Reports reads: the actual month, quarter or year it covers, not a generic word. */
 function periodChipNames() {
   // Short names that fit a phone in one row; the pill above the page gives each one's exact dates.
-  // The quarter says its months ("Oct to Dec"), since "Q2" means nothing without knowing when the year starts.
+  // The quarter says its months ("Oct–Dec"), since "Q2" means nothing without knowing when the year starts.
   const short = (ym) => monthName(ym).slice(0, 3);
   const qStart = reportPeriod("quarter").from.slice(0, 7);
   // In a quarter's first month the quarter so far is that month, so its chip would only repeat the month's.
-  const quarter = qStart === state.month ? null : `${short(qStart)} to ${short(state.month)}`;
+  const quarter = qStart === state.month ? null : `${short(qStart)}–${short(state.month)}`;
   const year = reportPeriod("ytd").label.replace(/ to date$/, "");
   const sofar = () => h("span", { class: "on-wide" }, " so far");
   return { month: monthName(state.month).split(" ")[0], quarter: quarter && [quarter, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
