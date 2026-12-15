@@ -1312,7 +1312,7 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 600px) {
   .on-phone { display: inline; }
   .on-wide { display: none; }
-  .report-bar .utabs { gap: var(--s3); justify-content: space-between; }
+  .report-bar .utabs { gap: var(--s5); justify-content: flex-start; }
   .report-bar .utabs::after { content: none; }
 }
 .plist > li > .ps .pal { font-size: var(--f-xs); font-weight: 400; color: var(--muted); letter-spacing: 0; margin: 0; }
@@ -3722,10 +3722,11 @@ function periodChipNames() {
   // The quarter says its months ("Oct to Dec"), since "Q2" means nothing without knowing when the year starts.
   const short = (ym) => monthName(ym).slice(0, 3);
   const qStart = reportPeriod("quarter").from.slice(0, 7);
-  const quarter = qStart === state.month ? short(qStart) : `${short(qStart)} to ${short(state.month)}`;
+  // In a quarter's first month the quarter so far is that month, so its chip would only repeat the month's.
+  const quarter = qStart === state.month ? null : `${short(qStart)} to ${short(state.month)}`;
   const year = reportPeriod("ytd").label.replace(/ to date$/, "");
   const sofar = () => h("span", { class: "on-wide" }, " so far");
-  return { month: monthName(state.month).split(" ")[0], quarter: [quarter, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
+  return { month: monthName(state.month).split(" ")[0], quarter: quarter && [quarter, sofar()], ytd: [year, sofar()], lastyear: reportPeriod("lastyear").label };
 }
 /** A card under each report that saves the whole year as one Excel workbook, for an accountant or a tax preparer. */
 function exportCard() {
@@ -3840,7 +3841,7 @@ function reports(route) {
     h("div", { class: "utabs", role: "navigation", "aria-label": "Report" }, Object.entries(names).map(([k, name]) => h("a", { href: link(["reports", k], keep), "aria-current": k === kind ? "page" : null, "aria-label": name }, tabName(k, name)))),
     // A balance sheet or trial balance is a picture on one day, so it offers days, not spans of time.
     h("div", { class: "chips", role: "navigation", "aria-label": pointInTime ? "As of" : "Period" },
-      (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]))
+      (pointInTime ? [["month", shortDate(asOf(range().to))], ["lastyear", `End of ${reportPeriod("lastyear").label}`]] : REPORT_PERIODS.map(([k]) => [k, periodChipNames()[k]]).filter(([, name]) => name))
         .map(([k, name]) => h("a", { href: link(["reports", kind], k === "month" ? {} : { period: k }), "aria-current": k === which ? "page" : null }, name))));
   const scope = h("p", { class: "muted small" }, "Posted entries only; drafts are never counted. Open any line to see the entries behind it.");
   // "Checking (First Mountain Bank ••4821)" reads as the account, then its bank in a quiet line, so a name never runs to three lines.
