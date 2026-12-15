@@ -2313,6 +2313,12 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .card.year .year-months > .disclosure-toggle svg { color: var(--faint); }
 }
 
+/* An entry's description is what it was, so it gets up to two lines rather than losing its name to an ellipsis;
+   the accounts line under it stays one line. */
+@media (max-width: 860px) {
+  .entries .rows .row .rn { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: pretty; }
+}
+
 </style>
 </head>
 <body>
