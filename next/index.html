@@ -1532,7 +1532,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hstrip .t-m0 { background: var(--accent); }
 .hstrip .t-m1 { background: #7a9cf0; }
 .hstrip .t-m2 { background: #bfd0f8; }
-@media (prefers-color-scheme: dark) { .hstrip .t-m1 { background: #5b7fd8; } .hstrip .t-m2 { background: #34497a; } }
+/* A fourth part (the trial balance's key runs to four) takes a quiet slate, so it reads apart from the blues. */
+.hstrip .t-m3 { background: #a7b0c0; }
+@media (prefers-color-scheme: dark) { .hstrip .t-m1 { background: #5b7fd8; } .hstrip .t-m2 { background: #34497a; } .hstrip .t-m3 { background: #5a6476; } }
 .hs-key.rows { grid-template-columns: 1fr; gap: 0; margin-top: var(--s2); }
 .hs-key.rows li { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; min-height: 30px; }
 .hs-key.rows li + li { border-top: 1px solid var(--divider); }
@@ -1990,7 +1992,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .ledger-card > header { display: contents; }
   .ledger-card > header > h2 { grid-column: 1; grid-row: 1; padding: var(--s4) var(--s5); }
   .ledger-card > header > .btn { grid-column: 3; grid-row: 1; margin-right: var(--s5); }
-  .ledger-card > .filters { grid-column: 2; grid-row: 1; border-top: 0; padding: var(--s3) 0 var(--s3) var(--s4); max-width: 560px; width: 100%; justify-self: end; margin-right: var(--s3); }
+  .ledger-card > .filters { grid-column: 2; grid-row: 1; border-top: 0; border-bottom: 0; padding: var(--s3) 0 var(--s3) var(--s4); max-width: 560px; width: 100%; justify-self: end; margin-right: var(--s3); }
   .ledger-card > :not(header, .filters) { grid-column: 1 / -1; }
   .ledger-card > .entries { border-top: 1px solid var(--divider); }
   .ledger-card .entries > .card-note { padding-block: var(--s2); }
@@ -2191,6 +2193,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .metric.hero.ov .hstrip .t-m0 { background: #a7c9ff; }
   .metric.hero.ov .hstrip .t-m1 { background: #72a0ea; }
   .metric.hero.ov .hstrip .t-m2 { background: #718bb3; }
+  .metric.hero.ov .hstrip .t-m3 { background: #55688a; }
   .metric.hero.ov .disclosure-toggle:focus-visible { outline-color: var(--hero-muted); }
 
   .disclosure-toggle {
