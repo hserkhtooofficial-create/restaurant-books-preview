@@ -2109,13 +2109,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
   .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
   .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     column-gap: var(--s6);
   }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :is(.k, .vrow, .n) { grid-column: 1; }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > .hstrip {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :is(.k, .vrow, .n) { grid-column: 1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > .hstrip {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: center;
@@ -2123,7 +2123,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
     padding-inline-start: var(--s6);
     border-inline-start: 1px solid var(--divider);
   }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
 }
 
 .receipt-body:not(:has(.receipt-paper)) { grid-template-columns: minmax(0, 1fr); }
