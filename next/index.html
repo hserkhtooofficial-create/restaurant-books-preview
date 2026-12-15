@@ -3300,7 +3300,7 @@ function overview() {
           // The list is what needs doing now, whichever month is shown; a past month says so, so a later statement in it doesn't
           // read as part of that month.
           h("header", {}, h("h2", { id: "h-attention" }, "Needs attention", d.attention.length ? h("span", { class: "count" }, String(d.attention.length)) : null),
-            to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today())}`) : null),
+            to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today(), state.month.slice(0, 4))}`) : null),
           queue)),
       d.trend && d.trend.some((m) => m.revenue || m.expenses) ? h("section", { class: "card", "aria-labelledby": "h-trend" },
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
