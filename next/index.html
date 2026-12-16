@@ -2585,6 +2585,26 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .due-open { color: var(--ink); }
 .due-soon { color: var(--warn); font-weight: 500; }
 
+/* A band of small figures in one card: equal cells with hairlines between them on a computer, rows on a phone. */
+.statband { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); padding: 0; }
+.sb-cell { padding: var(--s4) var(--s5); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.sb-cell + .sb-cell { border-left: 1px solid var(--divider); }
+.sb-k { font-size: var(--f-sm); color: var(--muted); }
+.sb-v { font: 600 1.25rem/1.4 var(--font-display); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+.sb-v::before { content: "$"; margin-right: 1px; }
+.sb-v .c { color: var(--muted); }
+.sb-v.neg { color: var(--bad); }
+.sb-v.neg::before { content: "−$"; }
+.sb-n { font-size: var(--f-sm); color: var(--faint); }
+@media (max-width: 860px) {
+  .statband { grid-template-columns: 1fr; }
+  .sb-cell { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k v" "n v"; align-items: center; column-gap: var(--s3); padding: var(--s3) var(--s4); }
+  .sb-cell + .sb-cell { border-left: 0; border-top: 1px solid var(--divider); }
+  .sb-k { grid-area: k; color: var(--ink); font-weight: 500; font-size: var(--f-base); }
+  .sb-v { grid-area: v; font-size: 1.0625rem; }
+  .sb-n { grid-area: n; }
+}
+
 </style>
 </head>
 <body>
@@ -3755,7 +3775,12 @@ function heroFacts(pairs) {
 }
 /** The one tile for figures that sit together under a page's headline: the same card as every other tile, two to a row on a phone. */
 function stats(items) {
-  return h("div", { class: "metrics" }, items.filter(Boolean).map(([label, cents, note, chip]) => metric(label, cents, note, null, null, null, { chip })));
+  // One card cut into equal cells with hairlines between them, so two or three small figures fill the width evenly instead
+  // of sitting in the left corner of separate half-empty tiles. A phone stacks them as rows, the figure on the right.
+  const list = items.filter(Boolean);
+  return h("div", { class: "card statband", style: `--n:${list.length}` }, list.map(([label, cents, note]) =>
+    h("div", { class: "sb-cell" }, h("div", { class: "sb-k" }, label), h("div", { class: "sb-v" + (cents < 0 ? " neg" : "") }, figure(cents)),
+      note ? h("div", { class: "sb-n" }, note) : null)));
 }
 /** Builds an SVG element. */
 function svgEl(tag, attrs, ...kids) {
@@ -5891,8 +5916,9 @@ function sales(route) {
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
             below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }) })) : null,
-      // What waits to be paid out is in the channel list below, channel by channel, so it isn't a third tile here.
-      chs.length ? stats([["Paid out", sum("paid_out"), "With tax and tips"], ["Fees", sum("costs"), "Taken by the services"]]) : null,
+      // Where the month's channel money went: fees kept, paid to the bank, and still held. The list below splits the last by channel.
+      chs.length ? stats([["Fees", sum("costs"), "Kept by the services"], ["Paid out", sum("paid_out"), "To your bank, with tax and tips"],
+        sum("holding") ? ["Waiting to pay out", sum("holding"), asOf(to) < to ? "Held by the services today" : "Held at month end"] : null]) : null,
       chs.some((c) => c.trend && c.trend.some((m) => m.sales)) ? h("section", { class: "card", "aria-labelledby": "h-strend" },
         h("header", {}, h("h2", { id: "h-strend" }, "Sales by channel"), h("span", { class: "muted small" }, monthsCovered(chs[0].trend.map((m) => m.month)))),
         channelChart(chs)) : null,
@@ -5900,8 +5926,7 @@ function sales(route) {
         h("header", {}, h("h2", { id: "h-ch" }, "Sales channels", chs.length ? h("span", { class: "count" }, String(chs.length)) : null),
           chs.length ? h("a", { href: link(["settings", "connections"]) }, "Connections") : null),
         chs.length ? [
-          h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees." +
-            (sum("holding") ? ` ${dollars(sum("holding"))} ${asOf(to) < to ? "is" : "was"} still waiting to be paid out${asOf(to) < to ? "" : " at month end"}.` : "")),
+          h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
           // printed twice; the row opens the channel's own page with its sales by day.
           rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
