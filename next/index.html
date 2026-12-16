@@ -2749,6 +2749,16 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .acct-card > .inout dd { text-align: left; margin: 4px 0 0; font-size: var(--f-md, 1rem); font-weight: 600; color: var(--text); }
 .acct-card > .inout dd.in { color: var(--ok); }
 @media (max-width: 860px) { .acct-card > .inout > div { padding: var(--s3) var(--s4); } }
+/* Trial balance: the account number in its own column on a computer, as in the chart of accounts. */
+.tbc { display: flex; gap: var(--s2); }
+@media (min-width: 861px) {
+  .tbn { grid-template-columns: 52px minmax(0, 1fr) minmax(160px, 42%); }
+  .tbn > .tbc { display: contents; }
+  .tbn > .tbc > .tbno { grid-column: 1; grid-row: 1; color: var(--text); font-size: var(--f-base); font-variant-numeric: tabular-nums; }
+  .tbn > .tbt { grid-column: 2; grid-row: 1; }
+  .tbn > .tbc > .tbb { grid-column: 2; grid-row: 2; font-size: var(--f-sm); color: var(--muted); }
+  .tbn > .sharebar { grid-column: 3; }
+}
 
 </style>
 </head>
@@ -4117,7 +4127,7 @@ function accountPicker(accounts, name, chosen) {
     h("option", { value: "", selected: !chosen, disabled: true }, "Choose an account"),
     order.map((k) => [k, accounts.filter((a) => a.class === k)]).filter(([, list]) => list.length).map(([k, list]) =>
       h("optgroup", { label: k === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[k] },
-        list.map((a) => h("option", { value: a.code, selected: a.code === chosen ? true : null }, `${a.code} · ${a.title}`)))));
+        list.map((a) => h("option", { value: a.code, selected: a.code === chosen ? true : null }, `${a.code}  ${a.title}`)))));
 }
 function entryHeader(close, title, intro) {
   return h("header", { class: "entry-header" },
@@ -4970,7 +4980,7 @@ async function matchDialog(account, t) {
       refresh(`${t.description} is matched to ${picked.size === 1 ? "its entry" : picked.size + " entries"}.`);
     });
     const narration = h("input", { name: "narration", value: t.description.toLowerCase().replace(/^./, (c) => c.toUpperCase()), autocomplete: "off" });
-    const other = h("select", { name: "other" }, h("option", { value: "" }, "Choose an account…"), chart.filter((x) => x.code !== account).map((x) => h("option", { value: x.code }, `${x.code} · ${x.title}`)));
+    const other = h("select", { name: "other" }, h("option", { value: "" }, "Choose an account…"), chart.filter((x) => x.code !== account).map((x) => h("option", { value: x.code }, `${x.code}  ${x.title}`)));
     const recordBtn = h("button", { class: "btn", type: "button" }, "Record and match");
     recordBtn.onclick = () => run(recordBtn, "Record and match", async () => {
       if (!other.value) throw new Error("Choose the account this belongs in.");
@@ -5249,7 +5259,8 @@ function reports(route) {
           // As on the balance sheet: "Checking (First Mountain Bank ••4821)" is the account's name, its bank goes beside its number.
           (() => { const m = /^(.+?) \(([^()]+)\)$/.exec(x.title || "");
             return h("span", { class: "tbn", role: "cell" }, h("span", { class: "tbt" }, m ? m[1] : x.title),
-              h("span", { class: "tbc" }, m ? `${x.code} · ${m[2].replace(/^./, (c) => c.toUpperCase())}` : x.code),
+              // The number gets its own column on a computer, as in the chart of accounts; on a phone it leads the second line.
+              h("span", { class: "tbc" }, h("span", { class: "tbno" }, x.code), m ? h("span", { class: "tbb" }, m[2].replace(/^./, (c) => c.toUpperCase())) : null),
               x.debit ? shareBar(x.debit, r.debits, "all debits") : shareBar(x.credit || 0, r.credits, "all credits")); })(),
           h("span", { role: "cell", class: "num" }, x.debit ? [h("span", { class: "tbv" }, dollars(x.debit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Debit")] : ""), h("span", { role: "cell", class: "num" }, x.credit ? [h("span", { class: "tbv" }, dollars(x.credit)), h("span", { class: "tbk", "aria-hidden": "true" }, "Credit")] : ""))]),
         h("div", { class: "tbf", role: "row" }, h("span", { role: "cell" }, "Total"), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.debits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total debits")), h("span", { role: "cell", class: "num" }, h("span", { class: "tbv" }, dollars(r.credits)), h("span", { class: "tbk", "aria-hidden": "true" }, "Total credits"))))
