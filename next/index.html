@@ -2570,7 +2570,7 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 
 /* Overview's last pair at a mid-width window: even halves, so the month-close steps keep to one line each and the two
    cards end at about the same height instead of leaving a tall blank under the bank accounts. */
-@media (min-width: 861px) and (max-width: 1179px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 861px) and (max-width: 1179px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .grid.two.ov-tail td .sub { white-space: normal; text-wrap: pretty; } }
 
 </style>
 </head>
