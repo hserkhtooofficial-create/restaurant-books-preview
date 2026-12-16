@@ -2659,6 +2659,18 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .ledger-card table.ledger td.c-fill { width: 56%; }
 .ledger-card table.ledger td.c-acc { width: 44%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* Recent activity on a computer: quiet day labels instead of grey bands, and who and when as two set columns. */
+.rx.who > .actor { display: none; }
+@media (min-width: 861px) {
+  .activity .rows .rday { background: none; border-bottom: 0; padding: 20px var(--s5) 6px; color: var(--ink); font-size: var(--f-sm); }
+  .activity .rows .rday:first-child { padding-top: 14px; }
+  .activity .rows > li.rday + li > .row { box-shadow: none; background-image: none; }
+  .activity .rx.who { flex-direction: row; align-items: center; gap: var(--s6); }
+  .activity .rx.who > .actor { display: inline-flex; align-items: center; gap: 10px; width: 200px; color: var(--text); font-size: var(--f-sm); }
+  .activity .rx.who > .actor > .avatar { width: 26px; height: 26px; font-size: 0.66rem; flex: none; }
+  .activity .rx.who > span:last-child { min-width: 150px; text-align: right; color: var(--muted); font-size: var(--f-sm); }
+}
+
 </style>
 </head>
 <body>
@@ -4277,7 +4289,15 @@ function activityTile(action) {
   return tile("M4 7h16|M4 12h16|M4 17h10", "slate");
 }
 /** The activity log in days: a heading for each day, then each change with its time and who made it. */
-function activityList(items) {
+function activityList(items, limit) {
+  // A long record opens on its newest events; the rest is one tap away.
+  if (limit && items.length > limit + 5) {
+    const box = h("div", { class: "activity" });
+    const draw = (all) => box.replaceChildren(activityList(all ? items : items.slice(0, limit)),
+      all ? "" : h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${items.length - limit} earlier events`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))));
+    draw(false);
+    return box;
+  }
   const dayOf = (iso) => { try { const z = (company() || {}).time_zone; return new Date(iso).toLocaleDateString("en-CA", z ? { timeZone: z } : {}); } catch (e) { return String(iso).slice(0, 10); } };
   const out = [];
   let last = "";
@@ -4294,7 +4314,7 @@ function activityList(items) {
     out.push({ cls: "stack", lead: activityTile(a.action), title,
       sub: who || sub ? h("span", {}, who, sub ? h("span", { class: "also" }, sub) : null) : null,
       // A phone keeps only the time the batch ended, so a long range doesn't squeeze the title onto two lines.
-      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null,
+      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only actor" }, avatar(a.actor), a.actor) : null,
         span ? h("span", {}, ...(span.includes(" to ") ? [h("span", { class: "wide-only" }, span.split(" to ")[0] + " to "), span.split(" to ")[1]] : [span])) : null) });
   }
   return rowList(out);
@@ -5392,7 +5412,7 @@ function settings(route) {
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
-        s.audit.length ? activityList(s.audit.slice(0, 40))
+        s.audit.length ? h("div", { class: "activity" }, activityList(s.audit.slice(0, 40), 14))
           : empty("Nothing yet", "Every posting, close, match and decision is recorded here and can't be edited.")),
     }[page.id];
     return [back, page.id === "business" ? h("div", { class: "business-workspace" }, body()) : body()].flat().filter(Boolean);
