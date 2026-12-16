@@ -2730,6 +2730,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media (min-width: 861px) {
   .rows .row.dec > .rm { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: var(--s6); align-items: center; }
   .rows .row.dec > .rm > .rs { margin-top: 0; color: var(--text); }
+  .rows .row.stack.dec > .rm { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .rows .row.stack.dec .rn { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; }
+  .rows .row.stack.dec .rs { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; }
+}
+@media (min-width: 861px) {
+  .rows .row.dec.keyed > .rm { grid-template-columns: 220px minmax(0, 1fr); }
+  .rows .row.dec.keyed > .rm > .rs { color: var(--muted); }
+  .rows .row.stack.dec { min-height: 56px; }
 }
 
 </style>
@@ -5596,7 +5604,7 @@ function backupHistory(list) {
       try { d = new Date(a.at).toLocaleDateString("en-CA", z ? { timeZone: z } : {}); } catch (e) { /* keep the stored day */ }
       const ago = Math.round((Date.parse(today()) - Date.parse(d)) / 86400000);
       // A saved copy, not a button: an archive box, with who and when under the day on every screen.
-      return { cls: "stack", lead: tile("M4 5h16v4H4z|M5 9v10h14V9|M10 13h4", i === 0 ? "green" : "slate"), title: longDate(d),
+      return { cls: "stack dec keyed", lead: tile("M4 5h16v4H4z|M5 9v10h14V9|M10 13h4", i === 0 ? "green" : "slate"), title: longDate(d),
         sub: a.actor ? `By ${a.actor} at ${when(a.at, true)}` : when(a.at, true),
         flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago < 14 ? `${ago} days ago` : ago < 45 ? `${Math.round(ago / 7)} weeks ago` : `${Math.round(ago / 30.44)} months ago`) }; })));
 }
@@ -6278,6 +6286,8 @@ function connectionsCard(con) {
           into(k) ? h("span", { class: "phone-only" }, ", " + into(k).charAt(0).toLowerCase() + into(k).slice(1)) : null)) },
         // The service's own column already names a bank or card, so this one says where its lines go in the books.
         { label: "Feeds", phone: false, cell: (k) => into(k) },
+        // On a computer the last day brought in fills the row's middle, so the table carries no blank band.
+        { label: "Brought in through", phone: false, cell: (k) => k.synced_through ? shortDate(k.synced_through) : h("span", { class: "muted" }, "Nothing yet") },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
         con.connections.some((k) => k.state === "needs-keys" || k.state === "paused") && { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
         { label: "", phone: false, cell: (k) => actions(k) },
@@ -6303,11 +6313,12 @@ function connectionsHero(list) {
       : [true, lagging ? "Every feed is up to date" : latest ? `Everything is in through ${shortDate(latest)}` : "Nothing waiting to come in"];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    side: lagging ? [shortDate(oldest.synced_through), `latest from ${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}`]
+    side: lagging ? [shortDate(oldest.synced_through), `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")} is furthest behind`]
       : [String(feeds.length), feeds.length === 1 ? "bank or card feed" : "bank and card feeds"],
     below: heroFacts([
-      sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
-      feeds.length ? ["Bank and card feeds", feeds.map((k) => shortAccount(k.target || k.name).replace(/ ••/g, "\u00a0••")).join(", ")] : null]),
+      // Counts, not names: the table below already names each one.
+      sales.length ? ["Sales and delivery", `${sales.length} ${sales.length === 1 ? "service" : "services"}`] : null,
+      feeds.length ? ["Bank and card feeds", `${feeds.length} ${feeds.length === 1 ? "account" : "accounts"}`] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
 
