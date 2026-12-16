@@ -2885,6 +2885,15 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
 .plist .ps .small.due-soon { color: var(--warn); font-weight: 500; }
 
+/* A two-line key under a full-width strip (861 to 1199px): the two lines sit side by side across the card, so the
+   figures end where the strip ends instead of stopping halfway with an empty half beside them. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) {
+    max-width: none; grid-template-columns: 8px minmax(0, 1fr) auto auto var(--s6) 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) > li { grid-column: 1 / span 4; grid-template-columns: subgrid; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) > li:nth-child(2) { grid-column: 6 / span 4; grid-row: 1; border-top: 0; }
+}
+
 </style>
 </head>
 <body>
