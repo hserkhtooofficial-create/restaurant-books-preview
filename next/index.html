@@ -2823,6 +2823,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* Same bar shape and amber as the Months page's headline bars. */
 .yt-bar { height: 6px; border-radius: 999px; }
 .yt-due .yt-bar, .yt-due .yt-sw { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
+/* Early in a year only a few months show, so their bars grow wider and the chart reads full rather than as thin sticks in wide gaps. */
+@media (min-width: 861px) {
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.a,
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.b { width: 30%; max-width: 34px; }
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.a:not(:has(+ .bar)) { width: 40%; max-width: 44px; }
+}
 
 </style>
 </head>
