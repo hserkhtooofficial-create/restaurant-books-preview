@@ -3034,6 +3034,9 @@ td:not(.num) > .st { justify-content: flex-start; }
   .rows .row.entry .rv > .num.nc { color: var(--ink); font-weight: 500; }
   .rows .row.entry .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+@media (max-width: 860px) {
+  .card.receipts .plist > li > .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 
 </style>
 </head>
@@ -6152,12 +6155,13 @@ function accountsHero(accounts) {
 function worthHero(owns, owes, check, title = "What the business owns") {
   if (!owns && !owes) return null;
   const stake = owns - owes;
-  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1", onCard: true }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
+  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
     { keepOrder: true, single: true, label: "What the business owns", of: "what it owns" }) : null;
   const foot = stake < 0 ? statusLine(false, `It owes ${dollars(-stake)} more than it owns`)
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
   return h("div", { class: "metrics" }, metric(title, owns, null, "hero", null, null, {
-    side: [dollars(owes), strip ? marked("t-m1", "it owes") : "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
+    // With the split under it, both halves carry their amounts in the key, so the figure isn't printed twice beside it.
+    side: strip ? null : [dollars(owes), "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
 }
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
