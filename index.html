@@ -3059,6 +3059,16 @@ td:not(.num) > .st { justify-content: flex-start; }
 /* A row whose detail is its value (an account's name) reads in the body colour, not as a note. */
 .rows .row.val .rs { color: var(--text); }
 @container rows (min-width: 760px) { .rows .row.val .rs { font-size: var(--f-base); } }
+/* 861–1199: the two columns of Where the money went are narrow, so each category's share moves under its amount and the
+   name keeps one line. */
+@media (min-width: 861px) and (max-width: 1199px) {
+  .expense-workspace .cat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t v" "n s"; column-gap: var(--s3); align-items: baseline; }
+  .expense-workspace .cat-row .grow { display: contents; }
+  .expense-workspace .cat-row .cat-t { grid-area: t; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-workspace .cat-row .cat-n { grid-area: n; }
+  .expense-workspace .cat-row .num { grid-area: v; text-align: right; }
+  .expense-workspace .cat-row .share { grid-area: s; margin-left: 0; min-width: 0; text-align: right; }
+}
 
 </style>
 </head>
@@ -3992,8 +4002,8 @@ function partsStrip(items, o = {}) {
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
       // The card's own figure is not repeated: its line reads as one phrase in the figure column, so no line ends empty.
-            // Every line keeps its share in the same column, so the lines read evenly; the card's own figure says "of sales" where an amount would repeat it.
-      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `of ${o.of || "the total"}`) : amt(l)))),
+            // The card's own figure is not repeated: its line reads "10% of sales" in the amount column, as one phrase.
+      h("span", { class: "hp" }, o.pct === false || l.onCard ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `${pct(i)} of ${o.of || "the total"}`) : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
@@ -5582,11 +5592,11 @@ function reports(route) {
     screen("the report", () => Promise.all([api("/api/report/balance", params), priorOf("/api/report/balance")]), ([r, p]) => {
       prior = p;
       const ties = r.total_assets === r.total_liabilities + r.total_equity;
-      return [tabs, worthHero(r.total_assets, r.total_liabilities, ties), work(h("section", { class: "card" }, sheet([
+      return [tabs, worthHero(r.total_assets, r.total_liabilities, ties, undefined, p ? [r.total_assets - p.total_assets, `since ${prevHead}`] : null), work(h("section", { class: "card" }, sheet([
         lines("What the business owns", pair(r.assets, p && p.assets), r.total_assets, "Total assets"),
         lines("What the business owes", pair(r.liabilities, p && p.liabilities), r.total_liabilities, "Total liabilities"),
         h("tr", { class: "section" }, h("td", { colspan: span() }, "Owner's stake")),
-        pair(r.equity, p && p.equity).map((f) => h("tr", {}, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), cmpCells(f.amount, f.prev))),
+        pair(r.equity, p && p.equity).map((f) => h("tr", f.code ? { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } } : {}, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), cmpCells(f.amount, f.prev))),
         r.earlier_years_profit || (p && p.earlier_years_profit) ? h("tr", {}, h("td", {}, "Profit of earlier years, not yet closed"), h("td", { class: "num" }, amount(r.earlier_years_profit || 0)), cmpCells(r.earlier_years_profit || 0, p && p.earlier_years_profit)) : null,
         r.this_year_profit || (p && p.this_year_profit) ? h("tr", {}, h("td", {}, `Profit this financial year, since ${longDate(r.year_starts_on)}`), h("td", { class: "num" }, amount(r.this_year_profit || 0)), cmpCells(r.this_year_profit || 0, p && p.this_year_profit)) : null,
         h("tr", { class: "total" }, h("td", {}, "Total equity"), h("td", { class: "num" }, amount(r.total_equity)), cmpCells(r.total_equity, p && p.total_equity)),
@@ -6191,7 +6201,7 @@ function accountsHero(accounts) {
 }
 /** What the business owns, what it owes beside it, and a strip of who has a claim on what it owns: others, or the owner.
  *  The balance sheet adds a line that says whether its two sides agree. */
-function worthHero(owns, owes, check, title = "What the business owns") {
+function worthHero(owns, owes, check, title = "What the business owns", change = null) {
   if (!owns && !owes) return null;
   const stake = owns - owes;
   const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
@@ -6200,7 +6210,8 @@ function worthHero(owns, owes, check, title = "What the business owns") {
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
   return h("div", { class: "metrics" }, metric(title, owns, null, "hero", null, null, {
     // With the split under it, both halves carry their amounts in the key, so the figure isn't printed twice beside it.
-    side: strip ? null : [dollars(owes), "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
+    // The right side then says how far what it owns moved since the column it is compared with, a figure the key doesn't hold.
+    side: strip ? (change ? [(change[0] < 0 ? "−" : "+") + dollars(Math.abs(change[0])), change[1]] : null) : [dollars(owes), "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
 }
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
