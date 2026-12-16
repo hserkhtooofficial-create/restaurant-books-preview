@@ -3128,6 +3128,33 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .plist > li > .ps { justify-content: flex-end; text-align: right; }
 }
 
+/* Pass 30: a list row has one shape on a phone, so every row in a list is the same height: the name and the amount on the
+   first line, the grey detail and the status on the second. The name never wraps; a name too long for its line ends in an
+   ellipsis, and the full name is on the item's own page. The figures in a report end on the same edge as the card above
+   them: the month-before columns a phone hides were taking the last cell's inset away from the amount. */
+@media (max-width: 860px) {
+  .plist > li > .pt, .plist > li > .pt > .who > span:last-child, .plist > li > .pt .rowlink, .plist > li > .pt .who .linkish.rowlink,
+  .rows .rn { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; overflow-wrap: normal; }
+  .plist > li > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  /* A pill is a little taller than the grey line beside it; it overhangs the line instead of making its row taller. */
+  .plist > li > .ps .badge, .rows .rv .badge { margin-block: -3px; }
+  .table-wrap.sheet td.num:not(.cmp):not(.share), .table-wrap.sheet th.num:not(.cmp):not(.share) { padding-right: var(--s4); }
+  .plist > li > .pt .who .linkish.rowlink { max-width: 100%; text-align: left; }
+  .cat-row > .share { display: none; }
+  .cat-row .cat-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Pass 30, wide screen: the two purchase tables on Expenses share their column widths, so Paid from, Amount and Receipt
+   start on the same lines in both cards. */
+@media (min-width: 861px) {
+  .card.receipts table { table-layout: fixed; width: 100%; }
+  .card.receipts th:nth-child(2) { width: 30%; }
+  .card.receipts th:nth-child(3) { width: 9.5rem; }
+  .card.receipts th:nth-child(4) { width: 8.5rem; }
+}
+/* Pass 30, wide screen: the top card's content starts and ends on the same lines as the table under it (20px in from the
+   card's edge), so the headline figure, the key and the table's first column share one left edge. */
+@media (min-width: 861px) { .metric.hero { padding-inline: var(--s5); } }
+
 </style>
 </head>
 <body>
@@ -4206,7 +4233,7 @@ function overview() {
             columns: [
               { label: "Account", cell: (a) => [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
                 // The bank's figure shows only when it differs from the books, so one figure is never printed twice in a row.
-                h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through ? `Bank on ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to), state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet",
+                h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through && a.bank_through < asOf(to) ? `Bank on ${shortDate(a.bank_through, state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet",
                   // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
                   a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].filter(Boolean).join(", ").replace(/^r/, "R"))], wide: true },
               // The column says which day its balances are for, so they never read as disagreeing with Banking's figures for today.
@@ -4216,8 +4243,8 @@ function overview() {
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
           // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
           d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
-            h("div", {}, h("dt", {}, `Money in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("dd", { class: "num in" }, dollars(d.money_in))),
-            h("div", {}, h("dt", {}, `Money out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
+            h("div", {}, h("dt", {}, `Money in, `, h("span", { class: "desk-only" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("span", { class: "phone-only" }, MONTHS[Number(state.month.slice(5, 7)) - 1].slice(0, 3))), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Money out, `, h("span", { class: "desk-only" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("span", { class: "phone-only" }, MONTHS[Number(state.month.slice(5, 7)) - 1].slice(0, 3))), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
@@ -7603,10 +7630,11 @@ function expenses() {
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, "Paid without a bill, by cost account")),
-      h("ul", { class: "cat-bars", style: `--rows:${Math.ceil(e.by_category.length / 2)}` }, e.by_category.map((c) => h("li", {},
-        h("div", { class: "cat-row" }, h("span", { class: "grow" }, h("span", { class: "cat-t" }, c.title), c.count ? h("span", { class: "muted small cat-n" }, plural(c.count, "purchase")) : null),
-          h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)))),
-        h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (t.amount || 1)))}%` })))))) : null;
+      h("ul", { class: "cat-bars", style: `--rows:${Math.ceil(e.by_category.length / 2)}` }, e.by_category.map((c) => { const pct = ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)); return h("li", {},
+        // On a phone the share joins the grey line under the name, so the name has the first line up to the amount and never wraps.
+        h("div", { class: "cat-row" }, h("span", { class: "grow" }, h("span", { class: "cat-t" }, c.title), c.count ? h("span", { class: "muted small cat-n" }, plural(c.count, "purchase"), h("span", { class: "phone-only" }, " · " + pct)) : null),
+          h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, pct)),
+        h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (t.amount || 1)))}%` }))); }))) : null;
     // A purchase already listed under Waiting for you is not listed again; the month's total still counts it.
     const key = (r) => `${r.date}|${r.payee}|${r.amount}`, waits = new Set(waiting.map(key));
     const rest = e.rows.filter((r) => !waits.has(key(r))), above = e.rows.length - rest.length;
