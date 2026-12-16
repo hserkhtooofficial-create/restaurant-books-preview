@@ -3352,6 +3352,43 @@ a.card-link svg { transform: translateX(4px); }
 /* pass 41: a menu row's chevron ends on the content edge, under "Sign out" and the card header controls, as every other row arrow does */
 .menu a > svg:last-child { transform: translateX(5px); }
 
+/* Transactions: the accounts' own column on a wide computer; under the description from 861 to 1279, so rows stay two even lines. */
+.ledger-card table.ledger .cw2 > .clip { white-space: normal; overflow: visible; }
+.ledger-card table.ledger .mid-acc { display: none; }
+@media screen and (min-width: 861px) and (max-width: 1279px) {
+  .ledger-card table.ledger :is(th, td).c-acc { display: none; }
+  .ledger-card table.ledger .mid-acc { display: block; white-space: normal; overflow: visible; font-size: var(--f-sm); margin-top: 2px; }
+}
+/* Invoices and bills by month on a narrower computer: the two amount columns keep room for a four-figure amount. */
+@media screen and (min-width: 861px) and (max-width: 1279px) {
+  .month-group th:nth-child(2), .month-group td:nth-child(2) { width: 21%; }
+  .month-group th:nth-child(3), .month-group td:nth-child(3) { width: 17%; }
+  .month-group th:nth-child(4), .month-group td:nth-child(4) { width: 19%; }
+}
+/* Reports on a narrower computer hide the Change column, so the month-before column becomes the last one and takes its inset. */
+@media screen and (min-width: 861px) and (max-width: 1179px) {
+  .sheet :is(td, th).cmp:has(+ .cmp.chg) { padding-right: var(--s5); }
+}
+/* Business details on a phone: the name, the avatar and the facts take the same 16px inset as every other card's rows. */
+@media screen and (max-width: 860px) {
+  .bizhead { padding: var(--s4) var(--s4) var(--s4); }
+  .setkv dt { padding-left: var(--s4); }
+  .setkv dd { padding-right: var(--s4); }
+}
+/* These books: the first row's top line sits on the header's own line, so the two read as one. */
+.bookfacts { margin-top: -1px; }
+/* The "…" button is see-through now, so on a phone its dots, not its round box, end on the Connect button's right edge. */
+@media (max-width: 860px) {
+  .plist > li > .pa:has(> .btn.icon.more) { right: calc(var(--s4) - 13px); }
+}
+/* Sheets (More, Businesses): each divider starts where the row's words start, after the tile or the initials. */
+.dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s5) - 46px) 1px; }
+.dialog .sheetlist .menu li + li > :has(> .initial), .dialog .sheetlist .menu li + li > .pick:has(> svg:first-child) { background-size: calc(100% - var(--s5) - 40px) 1px; }
+@media (max-width: 860px) {
+  .dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s4) - 46px) 1px; }
+  .dialog .sheetlist .menu li + li > :has(> .initial), .dialog .sheetlist .menu li + li > .pick:has(> svg:first-child) { background-size: calc(100% - var(--s4) - 40px) 1px; }
+}
+
 </style>
 </head>
 <body>
@@ -4726,7 +4763,8 @@ function transactions(route) {
         deskTable([
           // Like the phone's day headings: the date shows once, on the first entry of its day.
           { label: "Date", cls: "c-date", cell: (v, i) => i && rowsShown[i - 1].date === v.date ? "" : shortDate(v.date, state.month.slice(0, 4)) },
-          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, ""))) },
+          // On a narrower computer the accounts sit under the description, so each entry keeps two even lines and the amount its room.
+          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "cw2" }, h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, "")), h("span", { class: "cw2-sub mid-acc" }, touched(v.accounts).replace(/ ••/g, "\u00a0••")))) },
           { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
