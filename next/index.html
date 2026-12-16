@@ -3169,6 +3169,19 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .tb > .tbr { column-gap: 10px; }
 }
 
+/* Pass 33: a page with no month pill and no caption (Year-end, Settings) keeps the same gap under its title as every other page. */
+@media (min-width: 861px) {
+  .body:has(> .subbar .period:empty):has(> .subbar .context:empty) > .top { padding-bottom: var(--s6); }
+}
+/* A status line that wraps keeps its dot beside the first line, not halfway down the two. */
+.rtl-status { align-items: flex-start; }
+.rtl-status > span:nth-child(2) { padding-block: 2px; }
+.rtl-status > .rtl-go { align-self: center; }
+/* Three stacked figures on a phone follow the list row: the figure sits on the label's line, the note goes under the label. */
+@media (max-width: 860px) {
+  .metrics:not(:has(> .hero)):has(> .metric:nth-child(3):last-child) > .metric { grid-template-areas: "k v" "n ."; align-items: baseline; }
+}
+
 </style>
 </head>
 <body>
