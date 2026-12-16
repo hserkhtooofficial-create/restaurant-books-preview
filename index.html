@@ -1916,7 +1916,6 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 
 @media screen and (max-width: 860px) {
   .dialog .entry-form > .entry-workspace { gap: var(--s4); }
-  .entry-workspace > .entry-details > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .entry-details + .entry-editor { border-top: 1px solid var(--divider); padding-top: var(--s4); }
   .entry-workspace .document-extras { border-top: 1px solid var(--divider); padding-top: var(--s4); }
   .entry-details .row2.pair { align-items: start; }
@@ -2914,6 +2913,132 @@ td:not(.num) > .st { justify-content: flex-start; }
   .rows .row.stack.dec .rs { grid-column: 1 !important; grid-row: 2 !important; color: var(--muted); }
 }
 
+/* Pass 21. On a wide Overview the attention card ends level with the sales card beside it, so the two columns share one
+   bottom edge instead of stepping by a few pixels. */
+@media screen and (min-width: 1120px) {
+  .overview-workspace > [aria-labelledby="h-attention"] { align-self: stretch; }
+}
+/* Pass 21. A long table on a computer can fold to its first rows with a "Show all" row under it, as a phone list does. */
+.desk-row { display: none; }
+@media (min-width: 861px) {
+  .table-wrap.dclip tbody > tr.dfold { display: none; }
+  .table-wrap.dclip .desk-row { display: flex; border-radius: 0; }
+  /* A sales channel's two tables sit side by side with one bottom edge; the shorter one keeps its rows at the top. */
+  .channel-activity { align-items: stretch; }
+  .channel-activity > .card { display: flex; flex-direction: column; }
+}
+/* Pass 21. Overview's New on a computer: a menu that drops from the button, not a sheet in the middle of the screen. */
+.popmenu { position: fixed; z-index: 60; min-width: 220px; padding: var(--s1); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 32px -12px rgb(15 23 42 / 0.28), 0 2px 6px rgb(15 23 42 / 0.06); display: grid; gap: 2px; }
+.popmenu > button { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 44px; padding: var(--s1) var(--s3) var(--s1) var(--s2); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-size: var(--f-sm); font-weight: 500; text-align: left; cursor: pointer; }
+.popmenu > button:hover, .popmenu > button:focus-visible { background: var(--hover); outline: none; }
+.popmenu > button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .popmenu { animation: popin 120ms ease-out; } @keyframes popin { from { opacity: 0; transform: translateY(-4px); } } }
+/* Pass 21. Backup and Months on a wide screen: the summary card on the left, its list on the right, so no row stretches
+   a full page wide with a blank band in its middle. A narrower screen stacks them as before. */
+.split-workspace { display: grid; gap: var(--s4); }
+@media (min-width: 1200px) {
+  .split-workspace { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); align-items: start; gap: var(--s5); }
+  .split-workspace > :first-child { position: sticky; top: var(--s5); }
+  .split-workspace .card.export .export-row { flex-direction: column; align-items: stretch; gap: var(--s4); padding: var(--s5); }
+  .split-workspace .card.export .export-row .grow { gap: var(--s2); }
+  .split-workspace .backup-actions { flex-direction: column; align-items: stretch; }
+  .split-workspace .backup-actions .btn { width: 100%; justify-content: center; }
+  .split-workspace > .metric.hero { margin: 0; }
+}
+/* Pass 21. The month under way is blue wherever a month strip shows it: Months and closing now matches Business details. */
+.close-strip .open .rtl-bar { background: color-mix(in srgb, var(--accent) 70%, var(--fill)); }
+/* Pass 21. On a computer a top card's second figure stands right beside the headline, after a hairline, and reads left
+   to right with it, rather than floating at the far edge of a wide card. A phone's card is narrow, so it keeps the right edge. */
+@media screen and (min-width: 861px) {
+  .metric.hero:not(.ov) > .vrow { justify-content: flex-start; gap: var(--s6); }
+  .metric.hero:not(.ov) > .vrow > .ov-cmp { align-items: flex-start; text-align: left; padding: 2px 0 6px var(--s6); border-left: 1px solid var(--divider); }
+  .metric.hero:not(.ov) > .vrow > .vcol { flex: 0 1 auto; }
+}
+/* Pass 21: a card's own steps sit in its foot, so a page's buttons always belong to something. */
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); border-top: 1px solid var(--line); background: var(--bg-soft, transparent); }
+@media (max-width: 860px) { .card-actions { flex-direction: column; align-items: stretch; padding: var(--s3) var(--s4); } .card-actions .btn { width: 100%; justify-content: center; } }
+.cellflag { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+@media (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
+  .acct-split .card-actions { flex-direction: column; align-items: stretch; }
+  .acct-split .card-actions .btn { width: 100%; justify-content: center; }
+}
+@media (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); }
+  .acct-split .cellwho { min-width: 0; }
+  .acct-split .cellwho > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+}
+/* A row whose right side holds only a short flag sets it on the row's centre line, beside the name, not at the top. */
+.rows .row > .rv { align-self: center; }
+@media (min-width: 861px) { .rows .row.stack.dec > .rv { align-self: center !important; justify-content: center; } }
+/* A row's More button is quiet until pointed at: a bare dots icon, its 40px target kept. */
+.btn.icon.more { background: transparent; color: var(--muted); }
+.btn.icon.more:hover, .btn.icon.more:focus-visible { background: var(--fill); color: var(--text); }
+/* Year-end has no month picker, so no month of its charts is marked as the one in view. */
+.card.year .col.now { background: none; }
+.card.year .col.now .ml { color: inherit; font-weight: inherit; }
+.year-head-r { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; justify-content: flex-end; }
+.year-closed { align-items: center; }
+.year-closed p { flex: 1 1 auto; }
+.year-closed > .btn { flex: none; margin-left: auto; }
+@media (max-width: 860px) { .year-closed { flex-wrap: wrap; } .year-closed > .btn { width: 100%; justify-content: center; } }
+.card.year .cols > .col.now > .ml { color: var(--faint); font-weight: 400; }
+.card.year .cols > .col:not(.later) > .ml { color: var(--muted); }
+/* Entry sheets on a computer: a close button in the corner, both panels on white, and the details stacked one field to a row. */
+.entry-header .entry-x { display: none; }
+@media screen and (min-width: 681px) {
+  .dialog .entry-form > .entry-header { position: relative; padding-right: calc(var(--s5) + 40px); }
+  .entry-header .entry-x { display: inline-flex; position: absolute; right: var(--s3); top: 50%; transform: translateY(-50%); width: 40px; height: 40px; min-height: 40px; }
+}
+@media screen and (min-width: 1024px) {
+  .entry-workspace > .entry-details { background: var(--surface); border-color: var(--line); }
+  .entry-details .row2.pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (min-width: 1200px) {
+  .people-workspace { align-items: stretch; }
+  .people-workspace > .card { display: flex; flex-direction: column; }
+  .people-workspace > .card > .rows { flex: 1 1 auto; display: grid; grid-auto-rows: 1fr; }
+  .people-workspace > .card > .rows > li { display: flex; }
+  .people-workspace > .card > .rows > li > .row { flex: 1 1 auto; }
+}
+/* Owner's decisions at full width: question and answer take equal halves, so a short answer never wraps beside a long question. */
+@media screen and (min-width: 1200px) { .rows .row.stack.dec:not(.keyed) > .rm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media screen and (min-width: 1200px) { .people-workspace > .card > header { min-height: 64px; box-sizing: border-box; } }
+/* Checking at full width: the statements column is wide enough for its closing balances, and it stays in view while the
+   transactions beside it scroll. */
+@media screen and (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(360px, 400px) minmax(0, 1fr); align-items: start; }
+  .acct-split > :first-child { position: sticky; top: var(--s5); }
+  .acct-split .cellwho > span:last-child { max-width: 240px; }
+}
+@media screen and (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(320px, 350px) minmax(0, 1fr); }
+  .acct-split > section:last-child table { table-layout: fixed; width: 100%; }
+  .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 72px; }
+  .acct-split > section:last-child th:last-child, .acct-split > section:last-child td:last-child { width: 120px; }
+  .acct-split > section:last-child td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-split .cellwho > span:last-child { max-width: none; }
+}
+@media screen and (min-width: 1200px) { .acct-split .cellwho { max-width: 100%; } .acct-split .cellwho > span:last-child { min-width: 0; } }
+/* Expenses on a phone: each purchase's grey line stays one line, so the rows keep one height; the New expense button stands
+   under the top card. */
+@media (max-width: 860px) {
+  .card.receipts .plist .who > span { min-width: 0; }
+  .card.receipts .plist .who .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone-add { display: flex; margin: calc(-1 * var(--s1, 4px)) 0 0; }
+  .phone-add .btn { flex: 1 1 auto; justify-content: center; }
+}
+/* Transactions on a phone: an entry that moves no bank money shows its size in the same ink as the others, without a sign,
+   and every entry's title keeps one line beside its tile. */
+@media (max-width: 860px) {
+  .rows .row.entry .rv > .num.nc { color: var(--ink); font-weight: 500; }
+  .rows .row.entry .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 860px) {
+  .card.receipts .plist > li > .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media screen and (min-width: 1200px) { .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 96px; } .acct-split > :first-child table { table-layout: fixed; width: 100%; } .acct-split > :first-child th:first-child, .acct-split > :first-child td:first-child { width: 31%; } .acct-split > :first-child th:last-child, .acct-split > :first-child td:last-child { width: 36%; padding-right: var(--s4, 16px); } .acct-split > :first-child td { white-space: nowrap; } }
+
 </style>
 </head>
 <body>
@@ -3270,15 +3395,15 @@ function company() { return state.companies.find((c) => c.id === state.company);
 function range() { return monthRange(state.month); }
 
 const SECTIONS = [
-  { id: "overview", tone: "blue", label: "Overview", short: "Home", icon: "M3 11l9-8 9 8|M5 10v10h14V10" },
+  { id: "overview", tone: "blue", label: "Overview", short: "Overview", icon: "M3 11l9-8 9 8|M5 10v10h14V10" },
   { id: "invoices", tone: "blue", label: "Invoices and customers", short: "Invoices", icon: "M7 3h10l3 3v15H4V3h3|M8 9h8|M8 13h8|M8 17h5" },
   { id: "bills", tone: "amber", label: "Bills and suppliers", short: "Bills", icon: "M6 3h12v18l-3-2-3 2-3-2-3 2z|M9 8h6|M9 12h6" },
   { id: "reconciliation", tone: "teal", label: "Banking and reconciliation", short: "Banking", icon: "M3 10l9-6 9 6|M5 10v8|M10 10v8|M14 10v8|M19 10v8|M3 21h18" },
   { id: "transactions", tone: "slate", label: "Transactions", icon: "M4 6h16|M4 12h16|M4 18h10" },
   { id: "reports", tone: "indigo", label: "Reports", icon: "M5 20V10|M12 20V4|M19 20v-7" },
-  { id: "sales", tone: "green", label: "Sales and payouts", side: "Sales", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
+  { id: "sales", tone: "green", label: "Sales", sells: true, icon: "M4 19V5|M4 19h16|M8 15l4-5 3 3 5-7" },
   { id: "expenses", tone: "amber", label: "Expenses", icon: "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16" },
-  { id: "year-end", tone: "indigo", label: "Year-end and workbook", side: "Year-end", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
+  { id: "year-end", tone: "indigo", label: "Year-end", icon: "M5 4h14v16H5z|M5 9h14|M10 9v11" },
   { id: "settings", tone: "slate", label: "Settings", icon: "M4 7h9|M17 7h3|M15 4.5v5|M4 17h3|M11 17h9|M9 14.5v5" },
 ];
 
@@ -3846,7 +3971,8 @@ function partsStrip(items, o = {}) {
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
       // The card's own figure is not repeated: its line reads as one phrase in the figure column, so no line ends empty.
-      h("span", { class: "hp" }, o.pct === false || l.onCard ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `${pct(i)} of ${o.of || "the total"}`) : amt(l)))),
+            // Every line keeps its share in the same column, so the lines read evenly; the card's own figure says "of sales" where an amount would repeat it.
+      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `of ${o.of || "the total"}`) : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
@@ -3877,14 +4003,38 @@ function overviewCreateMenu() {
       alert(error.message);
     }
   }
-  openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
-    h("header", {}, h("h2", {}, "New")),
-    h("ul", { class: "menu" }, [
+  const picks = [
       ["Invoice", SECTIONS[1], () => startDocument(TRADE.invoices)],
       ["Bill", SECTIONS[2], () => startDocument(TRADE.bills)],
       ["Journal entry", SECTIONS.find((s) => s.id === "transactions"), journalDialog],
       ["Expense", SECTIONS.find((s) => s.id === "expenses"), expenseDialog],
-    ].map(([label, section, action]) => h("li", {}, h("button", {
+  ];
+  // On a computer the choices drop down from the button itself, like any desktop menu; a phone gets the sheet from below.
+  const button = document.querySelector(".overview-create");
+  if (button && matchMedia("(min-width: 861px)").matches) {
+    const old = document.querySelector(".popmenu");
+    if (old) { old.remove(); button.setAttribute("aria-expanded", "false"); return; }
+    const box = button.getBoundingClientRect();
+    const shut = () => { menu.remove(); button.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key, true); };
+    const away = (e) => { if (!menu.contains(e.target) && !button.contains(e.target)) shut(); };
+    const key = (e) => {
+      const items = [...menu.querySelectorAll("button")], at = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); shut(); button.focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+      else if (e.key === "Tab") shut();
+    };
+    const menu = h("div", { class: "popmenu", role: "menu", "aria-label": "New", style: `top:${Math.round(box.bottom + 6)}px;right:${Math.round(innerWidth - box.right)}px` },
+      picks.map(([label, section, action]) => h("button", { type: "button", role: "menuitem", onclick: () => { shut(); action(); } }, tile(section.icon, section.tone), h("span", {}, label))));
+    document.body.append(menu);
+    button.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", key, true);
+    menu.querySelector("button").focus();
+    return;
+  }
+  openDialog((close) => h("form", { method: "dialog", class: "sheetlist" },
+    h("header", {}, h("h2", {}, "New")),
+    h("ul", { class: "menu" }, picks.map(([label, section, action]) => h("li", {}, h("button", {
       type: "button", class: "pick", onclick: () => { close(); action(); },
     }, tile(section.icon, section.tone), h("span", { class: "grow" }, label), icon(CHEVRON)))))));
 }
@@ -3892,7 +4042,7 @@ function overviewCreateMenu() {
 function overview() {
   const { from, to } = range();
   frame("Overview", monthName(state.month), true, viewOnly() ? null :
-    h("button", { type: "button", class: "btn primary overview-create", "aria-haspopup": "dialog", onclick: overviewCreateMenu },
+    h("button", { type: "button", class: "btn primary overview-create", "aria-haspopup": "menu", "aria-expanded": "false", onclick: overviewCreateMenu },
       icon("M12 5v14|M5 12h14"), "New"));
   screen("the overview", () => api("/api/overview", { company: state.company, from, to }), (d) => {
     const reconciledAll = d.accounts.length > 0 && d.accounts.every((a) => (a.reconciled_through || "") >= to);
@@ -3966,14 +4116,15 @@ function overview() {
                 h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `Bank ${dollars(a.bank_balance)}`) : "No statements yet",
                   // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
                   a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].filter(Boolean).join(", ").replace(/^r/, "R"))], wide: true },
-              { label: "In the books", num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
+              // The column says which day its balances are for, so they never read as disagreeing with Banking's figures for today.
+              { label: `In the books, ${shortDate(asOf(to), state.month.slice(0, 4))}`, num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
             ],
             rows: d.accounts,
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
           // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
           d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
-            h("div", {}, h("dt", {}, `Came in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
-            h("div", {}, h("dt", {}, `Went out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
+            h("div", {}, h("dt", {}, `Money in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Money out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
@@ -4211,7 +4362,8 @@ function touched(list, keep = 2) {
 /** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
 function touchedLine(list) {
   const nb = (t) => t.replace(/ ••/g, "\u00a0••");
-  const wide = nb(touched(list)), phone = nb(touched(list, 1));
+  // A phone names the first account and says how many others, in words: "Checking ••4821 and 2 others".
+  const wide = nb(touched(list)), phone = nb(((t) => t.replace(/, (\d+) more$/, (_, n) => ` and ${n} other${n === "1" ? "" : "s"}`))(touched(list, 1)));
   return wide === phone ? wide : [h("span", { class: "on-wide" }, wide), h("span", { class: "on-phone" }, phone)];
 }
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
@@ -4251,7 +4403,7 @@ function transactions(route) {
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
           (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
-        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no),
+        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin), cls: "entry",
           title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: entryAmount(v), flag: entryState(v) }))]))),
           rest ? h("button", { class: "more-row", type: "button", onclick: () => { limit = 0; draw(); } }, `Show ${rest} more ${rest === 1 ? "entry" : "entries"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
@@ -4265,7 +4417,7 @@ function transactions(route) {
     };
     draw();
     const card = h("section", { class: "card ledger-card", "aria-labelledby": "h-entries" },
-      h("header", {}, h("h2", { id: "h-entries" }, "Entries"), viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => journalDialog() }, icon("M12 5v14|M5 12h14"), "New")),
+      h("header", {}, h("h2", { id: "h-entries" }, "Entries"), viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => journalDialog() }, icon("M12 5v14|M5 12h14"), "New entry")),
       h("div", { class: "filters searchrow" },
         h("label", { class: "field grow", for: "f-q" }, h("span", { class: "visually-hidden" }, "Search"), search),
         h("label", { class: "field" }, h("span", { class: "visually-hidden" }, "Status"), h("select", { onchange: (e) => setFilter({ state: e.target.value }) },
@@ -4296,7 +4448,9 @@ function accountPicker(accounts, name, chosen) {
 function entryHeader(close, title, intro) {
   return h("header", { class: "entry-header" },
     h("button", { class: "btn quiet entry-cancel", type: "button", onclick: close }, "Cancel"),
-    h("h2", {}, title), intro ? h("p", { class: "muted small" }, intro) : null);
+    h("h2", {}, title), intro ? h("p", { class: "muted small" }, intro) : null,
+    // A computer closes the sheet from its corner, as any window; a phone keeps Cancel at the top left.
+    h("button", { class: "btn icon quiet entry-x", type: "button", "aria-label": "Close", onclick: close }, icon("M6 6l12 12|M18 6L6 18")));
 }
 
 /** A sheet's footer with a second way to save: Cancel, a quiet choice, and the main one. */
@@ -4724,20 +4878,22 @@ function reconciliation(route) {
             // to match make the line amber.
             foot: h("div", { class: "rtl" }, statusLine(!a.unmatched, a.unmatched ? (diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote)
               : diff ? `${dollars(Math.abs(diff))} in ${card ? "charges not on the statement" : "checks and deposits not at the bank"} yet` : diffNote)) })),
-      viewOnly() ? null : h("div", { class: "actions pageactions" },
+      // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
+      (waiting = waiting.filter((t) => t.date < from || t.date > to)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
+        h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
+        h("p", { class: "card-note" }, `From ${waiting.every((t) => t.date > to) ? "later" : waiting.every((t) => t.date < from) ? "earlier" : "other"} months: these came from the bank but aren't in the books yet. Record or match each one before ${waiting.every((t) => t.date > to) ? "that month's" : "the"} statement can be reconciled.`),
+        rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
+      // The statement steps sit in the Statements card's foot, beside the list they act on; on a wide screen that card and
+      // the month's transactions share the width instead of each stretching across it.
+      h("div", { class: "split-workspace acct-split" },
+      statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true, viewOnly() ? null : h("div", { class: "card-actions" },
         // A statement already started is the next step, named by its date; a month already reconciled needs no loud button.
         ((openSt, monthDone) => openSt
           ? h("a", { class: "btn primary", href: link(["reconciliation", account, String(openSt.recon_id)]) }, `Continue the ${shortDate(openSt.statement_end)} statement`)
           : h("button", { class: "btn" + (monthDone ? "" : " primary"), type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"))(
           bank.reconciliations.find((r) => r.account === account && r.status !== "complete"),
           bank.reconciliations.some((r) => r.account === account && r.status === "complete" && r.statement_end.slice(0, 7) === state.month)),
-        h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
-      // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
-      (waiting = waiting.filter((t) => t.date < from || t.date > to)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
-        h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
-        h("p", { class: "card-note" }, `From ${waiting.every((t) => t.date > to) ? "later" : waiting.every((t) => t.date < from) ? "earlier" : "other"} months: these came from the bank but aren't in the books yet. Record or match each one before ${waiting.every((t) => t.date > to) ? "that month's" : "the"} statement can be reconciled.`),
-        rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
-      statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
+        h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement"))),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on a busy account.
@@ -4745,24 +4901,25 @@ function reconciliation(route) {
         // A quiet account (most days one line, as on a card) puts each date in its row instead: a band over every row reads as
         // a stack of headings.
         txns.length ? [((cols) => {
-            // A computer shows the first 25 lines and a Show all row, as a phone does, so a busy month doesn't run on.
+            // A computer shows the first 12 lines and a Show all row, so the table ends near the statements beside it, as a phone does, so a busy month doesn't run on.
             const box = h("div", { class: "wide-only" });
-            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, 25), (t) => line(t).href),
-              !all && txns.length > 25 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
-            draw(txns.length <= 30);
+            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, 12), (t) => line(t).href),
+              !all && txns.length > 12 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            draw(txns.length <= 16);
             return box;
           })([
             { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
             { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
             // A line still to match says so once, in its status; its detail is only what the bank told us about it.
-            { label: "Detail", cls: "c-acc", cell: (t) => t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "" },
-            txns.some((t) => line(t).flag) ? { label: "Status", cls: "c-st", cell: (t) => line(t).flag } : null,
+            // A line still to match carries its badge in the detail cell, so a status column isn't left blank on every other row.
+            { label: "Detail", cls: "c-acc", cell: (t) => { const f = line(t).flag, d = t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "";
+              return f ? h("span", { class: "cellflag" }, f, d ? h("span", {}, d) : null) : d; } },
             { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(", ") }; })
           : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9)),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
-          : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
+          : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here."))),
     ];
   });
 }
@@ -4893,7 +5050,22 @@ function reconTimeline(bank, st, toMatch) {
       months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
     h("div", { class: "rtl" }, statusLine(msg[1] === "ok", msg[0], first ? link(["reconciliation", first.code]) : null))];
 }
-function statements(list, accounts, one) {
+// Each decision row gets a mark for what it is about, so a list of policies does not read as one repeated icon.
+function decisionTile(d) {
+  const t = `${d.topic || ""} ${d.question || ""}`.toLowerCase();
+  const pick = [
+    [/equipment|asset|wok/, "M4 7h16v12H4z|M8 7V5h8v2|M4 12h16", "blue"],
+    [/deliver|doordash|uber|commission/, "M3 7h11v9H3z|M14 10h4l3 3v3h-7|M7 19a1.5 1.5 0 1 0 0-.01|M17 19a1.5 1.5 0 1 0 0-.01", "teal"],
+    [/meal|food/, "M7 3v8a2 2 0 0 0 4 0V3|M9 11v10|M17 3c-2 2-2 6 0 8v10", "amber"],
+    [/tip|payroll|paycheck/, "M12 3v18|M16 7.5c0-1.9-1.8-3-4-3s-4 1.1-4 3s1.8 2.6 4 3s4 1.1 4 3s-1.8 3-4 3s-4-1.1-4-3", "green"],
+    [/retainer|income/, "M4 6h16v12H4z|M4 10h16|M8 14h3", "indigo"],
+    [/reimburs|travel|print/, "M6 3h9l4 4v14H6z|M14 3v5h5|M9 13h6|M9 17h4", "slate"],
+    [/software|plan|subscription/, "M4 5h16v11H4z|M9 20h6|M12 16v4", "blue"],
+  ].find(([re]) => re.test(t));
+  return pick ? tile(pick[1], pick[2]) : tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate");
+}
+
+function statements(list, accounts, one, acts) {
   const title = (code) => shortAccount((accounts.find((a) => a.code === code) || {}).title || code);
   return h("section", { class: "card", "aria-labelledby": "h-st" }, h("header", {}, h("h2", { id: "h-st" }, one ? "Statements" : "Recent statements")),
     list.length ? shortTable({
@@ -4906,7 +5078,8 @@ function statements(list, accounts, one) {
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("next", "In progress") },
         { label: "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
-    }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
+    }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."),
+    acts || null);
 }
 
 function reconDetail(account, id) {
@@ -5669,7 +5842,7 @@ function settings(route) {
     const years = s.years.filter((y) => y.starts_on <= today());
     const open = s.periods.filter((p) => p.starts_on <= today() && p.status !== "closed").length;
     const notes = {
-      business: "", people: people ? `${people.people.filter((p) => p.active).length} with access` : state.me.signin_on ? "" : "Off",
+      business: "", people: people ? ((n, off) => `${n} with access` + (off ? `, ${off} off` : ""))(people.people.filter((p) => p.active).length, people.people.filter((p) => !p.active).length) : state.me.signin_on ? "" : "Off",
       connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
       accounts: `${s.accounts.filter((a) => a.used !== false).length} accounts`, decisions: `${s.decisions.length} in effect`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
@@ -5703,15 +5876,18 @@ function settings(route) {
           current ? yearTrack(current, s.periods) : null,
         ];
       },
-      people: () => h("div", { class: "people-workspace" }, accessCard(people), h("div", { class: "people-side" }, rolesCard(people), signinCard(people))),
+      // The people and the roles they hold sit side by side at one height; how sign-in works runs under both, its three
+      // points in a row.
+      people: () => [h("div", { class: "people-workspace" }, accessCard(people), rolesCard(people)), signinCard(people)],
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
-      backup: () => [backupCard(s.backup), backupHistory(s.backups)],
-      months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
+      // On a wide screen the summary card stands to the left of its list, so the list's rows stay a readable width.
+      backup: () => h("div", { class: "split-workspace" }, backupCard(s.backup), backupHistory(s.backups)),
+      months: () => h("div", { class: "split-workspace" }, monthsCard(s.periods.filter((p) => p.starts_on <= today()))),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => [h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ cls: "stack dec", onclick: () => decisionSheet(d), title: d.question,
-          lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"),
+          lead: decisionTile(d),
           // The question with its answer under it; when it took effect at the row's end. Who decided is on its sheet.
           // On a phone the date moves under the answer, so the question keeps the row's width and the row its chevron.
           sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line phone-only" }, `Since ${shortDate(d.effective_on)}`)],
@@ -5725,8 +5901,9 @@ function settings(route) {
           ["M12 3l7 3v6c0 4.5-3 7.5-7 9c-4-1.5-7-4.5-7-9V6z", "indigo", "Changed only by the owner", "A new answer starts on its own date. Closed months keep the answer they were filed with."],
         ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2)))))) : null,
       ],
-      activity: () => h("section", { class: "card" },
-        h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
+      activity: () => h("section", { class: "card", "aria-labelledby": "h-activity" },
+        h("header", {}, h("h2", { id: "h-activity" }, "Changes to the books")),
+        h("p", { class: "card-note" }, "Every change, newest first. This record can't be edited."),
         s.audit.length ? h("div", { class: "activity" }, activityList(s.audit.slice(0, 40), 14))
           : empty("Nothing yet", "Every posting, close, match and decision is recorded here and can't be edited.")),
     }[page.id];
@@ -5790,7 +5967,7 @@ function backupCard(last) {
         h("p", { class: "muted small" }, "One file holds every business, entry, receipt and person. Keep a copy somewhere other than this device, such as a USB drive or your cloud storage."),
         h("div", { class: "backup-last" }, note)),
       h("div", { class: "backup-actions" },
-        h("button", { class: "btn", type: "button", onclick: downloadBackup }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Download a backup"),
+        h("button", { class: "btn primary", type: "button", onclick: downloadBackup }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Download a backup"),
         h("button", { class: "btn quiet", type: "button", onclick: restoreDialog }, "Restore…"))));
 }
 /** Each copy taken, newest first, from the record of changes: when, and who took it. */
@@ -5955,7 +6132,7 @@ function monthsHero(periods) {
   return h("div", { class: "metrics" },
     metric("Books closed through", last ? monthName(last) : "No month yet", null, "hero", null, null, {
       side: [String(periods.filter((p) => p.status === "closed").length), "months closed"],
-      foot: [h("ol", { class: "rtl-months solo", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
+      foot: [h("ol", { class: "rtl-months solo close-strip", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
           months.map((m) => h("li", { class: state(m) }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
         h("div", { class: "rtl" }, statusLine(msg[1], msg[0], waiting.length ? link(["overview"]) : null))] }));
 }
@@ -5967,10 +6144,9 @@ function accountsHero(accounts) {
   const used = accounts.filter((a) => a.used !== false), idle = accounts.length - used.length;
   const names = { asset: "Owns", liability: "Owes", equity: "Owner's stake", revenue: sellsOverCounter() ? "Sales" : "Income", expense: "Costs" };
   const kinds = Object.keys(names).map((k, i) => ({ title: names[k], amount: used.filter((a) => a.class === k).length, tone: `t-m${i}` }));
-  const strip = partsStrip(kinds, { keepOrder: true, max: 5, toggle: false, pct: false, label: "Accounts by kind", fmt: (n) => String(n) });
-  // The groups right under this card are the strip's key: each heading carries its piece's colour and count, so the
-  // kinds and their counts are said once, not in a key here and again in the list.
-  if (strip) strip.querySelector(".hs-key")?.remove();
+  // The strip keeps its key, so the card's right side says how the accounts split by kind; a phone folds the five lines
+  // behind one toggle.
+  const strip = partsStrip(kinds, { keepOrder: true, max: 5, pct: false, toggle: "By kind", label: "Accounts by kind", fmt: (n) => `${n} account${n === 1 ? "" : "s"}` });
   return h("div", { class: "metrics" }, metric("Accounts in use", String(used.length), null, "hero", null, null, {
     side: [String(idle), "with no entries yet"], below: strip,
     foot: h("div", { class: "rtl" }, statusLine(true, "Every entry posts to one of these accounts")) }));
@@ -5980,18 +6156,19 @@ function accountsHero(accounts) {
 function worthHero(owns, owes, check, title = "What the business owns") {
   if (!owns && !owes) return null;
   const stake = owns - owes;
-  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1", onCard: true }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
+  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
     { keepOrder: true, single: true, label: "What the business owns", of: "what it owns" }) : null;
   const foot = stake < 0 ? statusLine(false, `It owes ${dollars(-stake)} more than it owns`)
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
   return h("div", { class: "metrics" }, metric(title, owns, null, "hero", null, null, {
-    side: [dollars(owes), strip ? marked("t-m1", "owed to others") : "owed to others"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
+    // With the split under it, both halves carry their amounts in the key, so the figure isn't printed twice beside it.
+    side: strip ? null : [dollars(owes), "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
 }
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
   const section = h("section", { class: "card", "aria-labelledby": "h-accounts" },
     h("header", {}, h("h2", { id: "h-accounts" }, "All accounts"),
-      viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => addAccountDialog(accounts) }, icon("M12 5v14|M5 12h14"), "Add")));
+      viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => addAccountDialog(accounts) }, icon("M12 5v14|M5 12h14"), "Add account")));
   if (!accounts.length) { section.append(empty("No accounts yet", "Add the starter chart of accounts, then adjust it to fit the business.")); return section; }
   // Accounts that have never had an entry stay out of the way until asked for, so each business sees its own chart.
   const unused = accounts.filter((a) => a.used === false && !a.role && !a.control);
@@ -6177,6 +6354,7 @@ function rolesCard(people) {
   const icons = { owner: ["M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z|M9 12l2 2 4-4", "indigo"], bookkeeper: ["M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z|M8 7h6|M8 11h6", "blue"], viewer: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", "slate"] };
   return h("section", { class: "card", "aria-labelledby": "h-roles" },
     h("header", {}, h("h2", { id: "h-roles" }, "What each role can do")),
+    h("p", { class: "card-note" }, "Each person holds one role. An owner can change it at any time."),
     rowList(Object.entries(ROLES).map(([k, [name, what]]) => {
       const n = people.people.filter((p) => p.active && p.role === k).length;
       return { lead: tile(icons[k][0], icons[k][1]), title: name, sub: what, flag: h("span", { class: "rx" }, n ? `${n} ${n === 1 ? "person" : "people"}` : "No one yet") };
@@ -6210,7 +6388,7 @@ function accessCard(people) {
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(", ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
+    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add person")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
@@ -6381,7 +6559,7 @@ function sales(route) {
   if (!sellsOverCounter()) { location.replace("#" + link(["overview"]).replace(/^#/, "")); return; }
   if (route.parts[1]) return salesChannel(route.parts[1]);
   const { from, to } = range();
-  frame("Sales and payouts", monthName(state.month));
+  frame("Sales", monthName(state.month));
   screen("sales", () => Promise.all([api("/api/channels", { company: state.company, from, to }), api("/api/connections", { company: state.company }),
     api("/api/overview", { company: state.company, from, to }).catch(() => null)]), ([chs, con, ov]) => {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
@@ -6403,15 +6581,24 @@ function sales(route) {
         channelChart(chs)) : null,
       h("section", { class: "card", "aria-labelledby": "h-ch" },
         h("header", {}, h("h2", { id: "h-ch" }, "Sales channels", chs.length ? h("span", { class: "count" }, String(chs.length)) : null),
-          chs.length ? h("a", { href: link(["settings", "connections"]) }, "Connections") : null),
+          chs.length ? h("a", { class: "btn", href: link(["settings", "connections"]) }, "Connected accounts") : null),
         chs.length ? [
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
           // printed twice; the row opens the channel's own page with its sales by day.
-          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
+          // A computer gives each channel's month a row of figures (its fees, what reached the bank and what it still holds),
+          // so the row's width carries facts the top card doesn't; a phone keeps the short list.
+          deskTable([
+            { label: "Channel", cls: "c-what", cell: (c) => nameTag(c.title,
+              h("span", { class: "sub" }, `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`)) },
+            { label: "Fees", num: true, cell: (c) => dollars(c.costs) },
+            { label: "Paid out", num: true, cell: (c) => dollars(c.paid_out) },
+            { label: "Still held", num: true, cell: (c) => c.holding ? dollars(c.holding) : h("span", { class: "muted" }, "All paid out") },
+          ], channelOrder(chs), (c) => link(["sales", c.id])),
+          narrowOnly(rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`,
             amount: c.holding ? h("span", { class: "num" }, dollars(c.holding)) : null,
-            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") })))]
+            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") }))))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       // The channels above are the connections that matter here; the full list, with banks and cards, is in Settings.
       chs.length ? null : connectionsCard(con),
@@ -6420,7 +6607,19 @@ function sales(route) {
 }
 
 /** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
-function phoneClip(wrap, count, noun, keep = 5) {
+function phoneClip(wrap, count, noun, keep = 5, deskKeep = 0) {
+  // A computer folds a long table too when asked (deskKeep rows), so a month of days doesn't run far below the card beside it.
+  if (deskKeep && count > deskKeep + 2 && wrap && wrap.querySelector) {
+    const grid = wrap.querySelector(":scope > table");
+    if (grid) {
+      wrap.classList.add("dclip");
+      wrap.style.setProperty("--dkeep", String(deskKeep));
+      grid.querySelectorAll("tbody > tr").forEach((tr, i) => { if (i >= deskKeep) tr.classList.add("dfold"); });
+      const more = h("button", { class: "more-row desk-row", type: "button", onclick: () => { wrap.classList.remove("dclip"); more.remove(); } },
+        `Show all ${count} ${noun}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
+      grid.after(more);
+    }
+  }
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
   const list = wrap.querySelector("ul.plist:not(.ptotal), ul.rows");
   if (!list || !list.parentNode) return wrap;
@@ -6432,7 +6631,7 @@ function phoneClip(wrap, count, noun, keep = 5) {
 }
 function salesChannel(id) {
   const { from, to } = range();
-  frame("Sales and payouts", monthName(state.month));
+  frame("Sales", monthName(state.month));
   screen("the channel", () => api("/api/channel", { company: state.company, id, from, to }), (c) => {
     frame(c.title, monthName(state.month));
     const live = (xs) => xs.filter((x) => !x.voided);
@@ -6484,8 +6683,10 @@ function salesChannel(id) {
               { label: "Paid out", num: true, primary: true, cell: (p) => amount(p.net_paid) },
             ],
             rows: c.payouts,
-            // No total row: the tiles above already give the month's payouts and fees.
-          }), c.payouts.length, "payouts") : empty("No payouts this month", "Payouts appear here once they are brought in.")),
+            // The month's totals close the table, so fees and paid out add up where they are read.
+            foot: payouts.length > 1 ? h("tr", { class: "total" }, h("td", {}, "Total"), h("td", { class: "num" }, money(total(payouts.map((p) => ({ f: fees(p) })), "f"))),
+              c.payouts.some((p) => p.voided) ? h("td", {}) : null, h("td", { class: "num" }, dollars(total(payouts, "net_paid")))) : null,
+          }), c.payouts.length, "payouts", 5, 12) : empty("No payouts this month", "Payouts appear here once they are brought in.")),
         h("section", { class: "card", "aria-labelledby": "h-days" },
           h("header", {}, h("h2", { id: "h-days" }, "Daily sales", h("span", { class: "count" }, `${days.length}`))),
           c.days.length ? phoneClip(table({
@@ -6507,7 +6708,12 @@ function salesChannel(id) {
               { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
             ],
             rows: c.days,
-          }), c.days.length, "days") : empty("No sales this month", "Daily sales appear here once they are brought in."))),
+            foot: days.length > 1 ? h("tr", { class: "total" }, h("td", {}, "Total"),
+              h("td", { class: "num" }, money(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))),
+              days.some((d) => d.tips) ? h("td", { class: "num" }, money(total(days, "tips"))) : null,
+              c.days.some((d) => d.voided) ? h("td", {}) : null,
+              h("td", { class: "num" }, dollars(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))) : null,
+          }), c.days.length, "days", 5, 7) : empty("No sales this month", "Daily sales appear here once they are brought in."))),
     ];
   });
 }
@@ -6553,19 +6759,17 @@ function connectionsHero(list) {
   const latest = on.map((k) => k.synced_through).filter(Boolean).sort().pop();
   const behind = on.filter((k) => k.synced_through && daysBetween(k.synced_through, today()) > 3);
   const off = list.length - on.length;
-  const oldest = on.filter((k) => k.synced_through).sort((a, b) => a.synced_through.localeCompare(b.synced_through))[0];
-  // The figure on the right is the day everything is in through: the oldest one when a feed is behind the rest.
-  const lagging = oldest && oldest.synced_through !== latest;
   const msg = off ? [false, `${off} ${off === 1 ? "is" : "are"} not bringing anything in`]
     : behind.length ? [false, `${behind.length === 1 ? shortAccount(behind[0].target || behind[0].name) + " has" : behind.length + " have"} nothing new for a few days`]
       : [true, latest ? "Every feed is up to date" : "Nothing waiting to come in"];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
+  // The right side splits the connections by kind, as the chart of accounts does; the table below names each one.
+  const strip = partsStrip([{ title: "Sales and delivery", amount: sales.length, tone: "t-m0" }, { title: "Bank and card feeds", amount: feeds.length, tone: "t-m2" }],
+    { keepOrder: true, pct: false, label: "Connections by kind", fmt: (n) => `${n}` });
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    // The right figure is a date, so it never repeats the counts in the strip below.
-    side: lagging ? [shortDate(oldest.synced_through), "every feed in through"]
-      : latest ? [shortDate(latest), "brought in through"] : null,
-    below: heroFacts([
-      // Counts, not names: the table below already names each one.
+    // The right figure is a date, so it never repeats the counts in the strip.
+    side: latest ? [shortDate(latest), "newest day brought in"] : null,
+    below: strip || heroFacts([
       sales.length ? ["Sales and delivery", `${sales.length} ${sales.length === 1 ? "service" : "services"}`] : null,
       feeds.length ? ["Bank and card feeds", `${feeds.length} ${feeds.length === 1 ? "account" : "accounts"}`] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
@@ -6726,7 +6930,7 @@ function trade(route) {
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
-          h("header", {}, h("h2", { id: "h-people" }, `All ${t.parties}`, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
+          h("header", {}, h("h2", { id: "h-people" }, `All ${t.parties}`, h("span", { class: "count" }, `${people.length}`)), add(`New ${t.party}`, () => partyDialog(t))),
           people.length ? table({ stack: true,
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(", "))), wide: true },
@@ -6762,14 +6966,15 @@ function trade(route) {
         const row = e.target.closest("[data-trade-no]");
         if (row) openRecord(Number(row.getAttribute("data-trade-no")));
       } },
-        h("header", {}, h("h2", { id: "h-docs" }, who ? t.Title : `All ${t.one}s`), add("New", () => docDialog(t, people, allDocs))),
+        h("header", {}, h("h2", { id: "h-docs" }, who ? t.Title : `All ${t.one}s`), add(`New ${t.one}`, () => docDialog(t, people, allDocs))),
         h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All"), chip("open", "Open", openN), late.length || filter === "overdue" ? chip("overdue", "Past due", late.length) : null, chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
         shown.length ? byMonth(shown, (d) => d.issued_on, (rows) => table({ stack: true,
           columns: [
             { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => {
               const date = shortDate(d.issued_on, state.month.slice(0, 4));
               const record = h("a", { href: detailHref(d), class: "rowlink trade-record", "data-trade-no": d.no }, who ? d.reference : d.party);
-              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference}, ${date}`);
+              // A phone's list is already grouped by month, so its grey line keeps the reference alone and the status beside it fits.
+              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : [d.reference, h("span", { class: "on-wide" }, `, ${date}`)]);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
             // A late one on a phone says how late in one pill ("9 days late"), so the row's amount keeps its place beside it.
@@ -6913,8 +7118,8 @@ function partyDialog(t) {
     title: `Add a ${t.party}`,
     fields: [
       field("Name", h("input", { name: "name", required: true, autocomplete: "organization", maxlength: 120 })),
-      field("Email", h("input", { name: "email", type: "email", autocomplete: "email", inputmode: "email" }), "Optional."),
-      field("Pays within (days)", h("input", { name: "terms_days", type: "number", min: 0, max: 365, value: 30, inputmode: "numeric" }), `Sets the due date of new ${t.one}s.`),
+      field("Email (optional)", h("input", { name: "email", type: "email", autocomplete: "email", inputmode: "email" })),
+      field("Payment terms, in days", h("input", { name: "terms_days", type: "number", min: 0, max: 365, value: 30, inputmode: "numeric" }), `A new ${t.one} is due this many days after its date.`),
     ],
     submitLabel: `Add ${t.party}`, busyLabel: "Adding…",
     onSubmit: async (data) => {
@@ -7012,7 +7217,7 @@ async function docDialog(t, people, docs = []) {
           h("div", { class: "entry-lines" }, lines),
           h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); lines.lastChild.querySelector("input").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
           h("div", { class: "document-extras" },
-            t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Optional. Excluded from sales.") : null,
+            t.taxed && chargesSalesTax() ? field("Sales tax charged (optional)", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales.") : null,
             field("Note (optional)", h("input", { name: "memo", maxlength: 200 })))),
         problem),
       // The running total sits with the button, so it stays in view while the lines are typed.
@@ -7100,14 +7305,16 @@ function yearEnd() {
     const lastClosed = years.find((y) => y.status === "closed");
     const firstOpenEnded = [...years].reverse().find((y) => y.status === "ended");
     return years.map((y) => {
+      // The year's workbook sits in its header beside the year's state, so no footer holds a lone button.
+      const workbook = h("button", { class: "btn sm", type: "button", "aria-label": `Download the ${y.label} workbook`, onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
       const head = h("header", {},
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
-        y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("neutral", "Closed") : badge("next", "Under way"));
-      const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
+        h("div", { class: "year-head-r" },
+          y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("neutral", "Closed") : badge("next", "Under way"), workbook));
       // A year under way charts only the months it has had, beside its checklist; the year's length is in the foot above.
       const upTo = today().slice(0, 7);
-      let slots = yearSlots(y);
-      if (y.status === "current") { slots = 1; while (slots < 12 && addMonths(y.starts_on.slice(0, 7), slots) <= upTo) slots++; }
+      // Every year charts its twelve months: one under way shows the months still to come as last year's outline.
+      const slots = yearSlots(y); void upTo;
       const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: slots }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
         // A month still to come shows last year's same month as an outline, so the rest of the year is not a blank band.
         const py = years[years.indexOf(y) + 1], pm = py && py.months.find((x) => x.month === addMonths(py.starts_on.slice(0, 7), i));
@@ -7122,10 +7329,9 @@ function yearEnd() {
           h("div", { class: "year-closed" },
             h("span", { class: "tick-round", "aria-hidden": "true" }, icon("M5 12.5l4.5 4.5L19 7.5")),
             h("p", {}, `Closed by ${c.by} on ${longDate(c.at.slice(0, 10))}. ${moved} ${y.retained_account || "retained earnings"} in `,
-              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), ".")),
-          // Reopening is rare and undoes a close, so it is a quiet button of its own in the footer, never a link inside a sentence.
-          h("footer", { class: "year-actions" }, workbook,
-            owner && y === lastClosed ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year") : null));
+              h("a", { href: withEntry(c.voucher_no) }, `entry ${c.voucher_no}`), "."),
+            // Reopening is rare and undoes a close: a bordered button on the line that says how the year was closed.
+            owner && y === lastClosed ? h("button", { class: "btn sm", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year") : null));
       }
       const done = y.checks.filter((k) => k.done).length;
       // The months closed so far are in the figures above the chart, so the steps' summary doesn't say them again.
@@ -7140,7 +7346,7 @@ function yearEnd() {
         h("div", { class: "year-split" + (chart ? "" : " solo") }, chart ? h("div", { class: "ys-chart" }, chart) : null,
           h("div", { class: "ys-check" }, h("h3", { class: "year-sub" }, y.status === "current" ? "Before it can close" : "Closing checklist"),
             checklist(y.checks, summary))),
-        h("footer", { class: "year-actions" }, workbook, close));
+        close ? h("footer", { class: "year-actions" }, close) : null);
     });
   });
 }
@@ -7225,7 +7431,8 @@ function expenses() {
     ];
     const waitingCard = waiting.length ? h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
-      h("p", { class: "card-note" }, "Receipts still open from the past year, newest first"),
+      h("p", { class: "card-note" }, ((n) => `Receipts still open from the past year, newest first` + (n ? `. ${n} of them ${n === 1 ? "is" : "are"} from ${monthName(state.month)}.` : "."))(
+        waiting.filter((r) => r.date.slice(0, 7) === state.month).length)),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, "Paid without a bill, by cost account")),
@@ -7238,11 +7445,14 @@ function expenses() {
     const rest = e.rows.filter((r) => !waits.has(key(r))), above = e.rows.length - rest.length;
     const list = h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
-        viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New")),
-      t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
+        viewOnly() ? null : h("button", { class: "btn primary sm wide-only", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense")),
+      t.count ? h("p", { class: "card-note" }, `Purchases of ${dollars(e.receipt_needed_from)} or more need a receipt; a smaller one can have one too` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
-    return [summary, waitingCard && categories ? h("div", { class: "expense-workspace" }, waitingCard, categories) : waitingCard || categories, list];
+    // On a phone the list that holds the New expense button is far down the page, so the button stands under the top card.
+    const phoneAdd = viewOnly() ? null : h("div", { class: "narrow-only phone-add" },
+      h("button", { class: "btn primary", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense"));
+    return [summary, phoneAdd, waitingCard && categories ? h("div", { class: "expense-workspace" }, waitingCard, categories) : waitingCard || categories, list];
   });
 }
 

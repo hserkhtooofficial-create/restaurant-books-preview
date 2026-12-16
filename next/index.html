@@ -3037,6 +3037,7 @@ td:not(.num) > .st { justify-content: flex-start; }
 @media (max-width: 860px) {
   .card.receipts .plist > li > .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+@media screen and (min-width: 1200px) { .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 96px; } .acct-split > :first-child table { table-layout: fixed; width: 100%; } .acct-split > :first-child th:first-child, .acct-split > :first-child td:first-child { width: 31%; } .acct-split > :first-child th:last-child, .acct-split > :first-child td:last-child { width: 36%; padding-right: var(--s4, 16px); } .acct-split > :first-child td { white-space: nowrap; } }
 
 </style>
 </head>
@@ -4122,8 +4123,8 @@ function overview() {
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
           // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
           d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
-            h("div", {}, h("dt", {}, `Into all accounts, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
-            h("div", {}, h("dt", {}, `Out of all accounts, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
+            h("div", {}, h("dt", {}, `Money in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Money out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
