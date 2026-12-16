@@ -2636,6 +2636,13 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   /* Where the money went, full width under the receipts: two columns of categories, so neither card ends short of the other. */
   .expense-workspace .cat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 4), auto); grid-auto-flow: column; column-gap: var(--s8); row-gap: 20px; padding-bottom: var(--s6); }
 }
+@media (min-width: 1200px) {
+  /* An open year: its months on the left, what stands between it and closing on the right, ending level. */
+  .year-split:not(.solo) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .year-split:not(.solo) > .ys-chart > .chart { border-top: 0; height: 100%; }
+  .year-split:not(.solo) > .ys-check { border-left: 1px solid var(--line); }
+  .year-split:not(.solo) .year-sub { border-top: 0; padding-top: var(--s5); }
+}
 
 </style>
 </head>
@@ -6658,7 +6665,11 @@ function yearEnd() {
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
         y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("neutral", "Closed") : badge("next", "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
-      const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: yearSlots(y) }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
+      // A year under way charts only the months it has had, beside its checklist; the year's length is in the foot above.
+      const upTo = today().slice(0, 7);
+      let slots = yearSlots(y);
+      if (y.status === "current") { slots = 1; while (slots < 12 && addMonths(y.starts_on.slice(0, 7), slots) <= upTo) slots++; }
+      const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: slots }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
         // A month still to come shows last year's same month as an outline, so the rest of the year is not a blank band.
         const py = years[years.indexOf(y) + 1], pm = py && py.months.find((x) => x.month === addMonths(py.starts_on.slice(0, 7), i));
         return m ? { month: ym, a: m.revenue, b: m.net_income } : { month: ym, a: null, b: null, ly: pm && pm.revenue > 0 ? pm.revenue : null }; }), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" }) : null;
@@ -6687,9 +6698,9 @@ function yearEnd() {
         ? h("button", { class: "btn primary", type: "button", disabled: !y.ready, onclick: () => closeYearDialog(y) }, `Close ${y.label}`) : null;
       return h("section", { class: "card year" }, head,
         yearFigures(y, y.status === "current"),
-        chart,
-        h("h3", { class: "year-sub" }, y.status === "current" ? "Before it can close" : "Closing checklist"),
-        checklist(y.checks, summary),
+        h("div", { class: "year-split" + (chart ? "" : " solo") }, chart ? h("div", { class: "ys-chart" }, chart) : null,
+          h("div", { class: "ys-check" }, h("h3", { class: "year-sub" }, y.status === "current" ? "Before it can close" : "Closing checklist"),
+            checklist(y.checks, summary))),
         h("footer", { class: "year-actions" }, workbook, close));
     });
   });
