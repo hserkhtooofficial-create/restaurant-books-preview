@@ -3930,7 +3930,7 @@ const ORIGINS = { sales: "From a day's sales", payout: "From a channel payout", 
 /** An entry's source as a small coloured icon: sales, bank, payroll, invoices and bills, or by hand. */
 function originTile(origin) {
   const o = String(origin || "");
-  if (/sales|payout/.test(o)) return tile("M6 7h12l-1 13H7z|M9 7a3 3 0 0 1 6 0", "green");
+  if (/sales|payout/.test(o)) return tile("M4 9l1.5-5h13L20 9|M4 9h16v1.5a2.67 2.67 0 0 1-5.33 0 2.67 2.67 0 0 1-5.34 0 2.67 2.67 0 0 1-5.33 0z|M5.5 13v7h13v-7|M10 20v-4h4v4", "green");
   if (/bank|recon/.test(o)) return tile(BANK_ICON, "blue");
   if (/pay(roll|check|run)|wage/.test(o)) return tile("M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1|M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", "indigo");
   if (/invoice|bill|payment|trade|tax/.test(o)) return tile("M7 3h10l3 3v15H4V3h3|M8 9h8|M8 13h8|M8 17h5", "teal");
