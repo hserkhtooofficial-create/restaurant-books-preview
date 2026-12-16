@@ -4043,7 +4043,7 @@ function plot(axis, months, column) {
         const part = !later && ym === today().slice(0, 7) && today() < monthRange(ym).to;
         const said = part ? `${label} (to ${shortDate(today())})` : label;
         return h("button", { type: "button", class: "col" + (ym === state.month ? " now" : "") + (later ? " later" : "") + (part ? " part" : ""), disabled: later || !(ym >= first && ym <= last), "aria-label": said, title: said, onclick: () => setMonth(ym) },
-          body, h("span", { class: "ml" }, MONTHS_SHORT[m - 1], part && months.length <= 4 ? h("span", { class: "mlp" }, `to ${Number(today().slice(8, 10))}`) : null));
+          body, h("span", { class: "ml" }, MONTHS_SHORT[m - 1], part && months.length <= 4 ? h("span", { class: "mlp" }, `1 to ${Number(today().slice(8, 10))}`) : null));
       }))));
 }
 /** Display channels by type and name. Their colors follow their IDs across businesses and screens. */
