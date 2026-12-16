@@ -2851,6 +2851,11 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media screen and (min-width: 1200px) { .people-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
 .people-side { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
 @media screen and (min-width: 1200px) { .people-side .how { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } }
+/* Transactions on a narrower computer (1024): the accounts take a second line rather than pushing the amount out of the card. */
+@media (min-width: 861px) and (max-width: 1279px) {
+  .ledger-card table.ledger td.c-acc { white-space: normal; text-wrap: pretty; }
+  .ledger-card table.ledger td.c-what { min-width: 180px; }
+}
 
 </style>
 </head>
