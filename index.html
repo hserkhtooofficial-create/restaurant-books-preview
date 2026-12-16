@@ -3286,6 +3286,29 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 /* Pass 39: a next due date already behind today reads as late, in the same red as the Past due column's story. */
 .due-late { color: var(--bad); font-weight: 500; }
 
+/* Pass 40: on a computer a month strip takes the card's right half, beside the figures, as every other top card's strip does,
+   so the top row is not two figures and an empty band. The phone keeps it under the figures. */
+@media screen and (min-width: 861px) {
+  main > .metrics > .metric.hero:has(> .rtl-strip) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: var(--s6); }
+  main > .metrics > .metric.hero:has(> .rtl-strip) > :is(.k, .vrow, .n) { grid-column: 1; }
+  main > .metrics > .metric.hero:has(> .rtl-strip) > .rtl-strip {
+    grid-column: 2; grid-row: 1 / span 3; align-self: center;
+    padding-inline-start: var(--s6); border-inline-start: 1px solid var(--divider);
+  }
+  main > .metrics > .metric.hero:has(> .rtl-strip) > .rtl-strip > .rtl-months.solo { margin-top: 0; }
+  main > .metrics > .metric.hero:has(> .rtl-strip) > :not(.k, .vrow, .n, .rtl-strip) { grid-column: 1 / -1; }
+}
+/* A row's "more" button ends on the content edge, the same line as the card header's button, not 8px inside it. */
+td:last-child:has(> .btn.icon.more) { text-align: right; }
+td:last-child > .btn.icon.more { margin-inline-end: -13px; }
+/* A row chevron's stroke ends about 5px inside its 16px box, so the glyph is moved onto the content edge the figures end on. */
+.rows .rc svg { transform: translateX(5px); }
+/* The same for the chevron at the end of a top card's status line, a tile's label and a card's link: the stroke ends on the edge. */
+.rtl-go svg, .metric .k .go svg { transform: translateX(5px); }
+a.card-link svg { transform: translateX(4px); }
+/* The year card's "Month by month" chevron ends on the content edge, like the figures above it. */
+.card.year .year-months > .disclosure-toggle svg { margin-inline-end: -3px; }
+
 </style>
 </head>
 <body>
@@ -5313,12 +5336,12 @@ function reconTimeline(bank, st, toMatch) {
     : behind.length ? [`${MONTHS[Number(st.expected.slice(5, 7)) - 1]} statement${bank.accounts.length > 1 ? "s" : ""} still to reconcile`, "warn"]
       : ["Every account matches its statements", "ok"];
   // The months are the card's strip, under the figures; the status line closes the card, as on every top card.
-  return [
+  return [h("div", { class: "rtl-strip" },
     h("ol", { class: "rtl-months solo", "aria-label": "Statements reconciled, by month: " + months.map((m, i) => `${monthName(m)} ${states[i] === "done" ? "reconciled" : states[i] === "started" ? "under way" : "not started"}`).join(", ") },
       months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
     // A key for the colours the strip uses, in the order they run, as the other top cards have.
     h("ul", { class: "rtl-key", "aria-hidden": "true" }, ["done", "started", "open"].filter((k) => states.includes(k))
-      .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Reconciled", started: "Under way", open: "Not started" }[k]))),
+      .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Reconciled", started: "Under way", open: "Not started" }[k])))),
     h("div", { class: "rtl" }, statusLine(msg[1] === "ok", msg[0], first ? link(["reconciliation", first.code]) : null))];
 }
 // Each decision row gets a mark for what it is about, so a list of policies does not read as one repeated icon.
@@ -6448,10 +6471,10 @@ function monthsHero(periods) {
   return h("div", { class: "metrics" },
     metric("Books closed through", last ? monthName(last) : "No month yet", null, "hero", null, null, {
       side: [String(periods.filter((p) => p.status === "closed").length), "months closed"],
-      foot: [h("ol", { class: "rtl-months solo close-strip", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
+      foot: [h("div", { class: "rtl-strip" }, h("ol", { class: "rtl-months solo close-strip", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
           months.map((m) => h("li", { class: state(m) }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
         h("ul", { class: "rtl-key close-key", "aria-hidden": "true" }, ["done", "started", "open"].filter((k) => months.some((m) => state(m) === k))
-          .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Closed", started: "To close", open: "Under way" }[k]))),
+          .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Closed", started: "To close", open: "Under way" }[k])))),
         h("div", { class: "rtl" }, statusLine(msg[1], msg[0], waiting.length ? link(["overview"]) : null))] }));
 }
 
