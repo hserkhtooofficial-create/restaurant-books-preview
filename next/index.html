@@ -5810,10 +5810,10 @@ function trade(route) {
           people.length ? table({ stack: true,
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
-              { label: "Email", phone: false, cell: (p) => p.email ? h("span", { class: "muted" }, p.email) : null },
+              { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
-              { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : null) },
+              { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
             ],
