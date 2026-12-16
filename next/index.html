@@ -3961,7 +3961,8 @@ function originTile(origin) {
   if (/pay(roll|check|run)|wage/.test(o)) return tile("M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1|M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", "indigo");
   if (/invoice|bill|payment|trade|tax/.test(o)) return tile("M7 3h10l3 3v15H4V3h3|M8 9h8|M8 13h8|M8 17h5", "teal");
   if (/close|opening|year/.test(o)) return tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", "amber");
-  return tile("M4 20h4L19 9l-4-4L4 16z|M13 7l4 4", "slate");
+  // An entry made by hand: an open ledger, not a pencil, since the tile marks where it came from and is not an edit button.
+  return tile("M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z|M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z", "slate");
 }
 /** The accounts an entry touches, as a short line: the first two and how many more. */
 function touched(list, keep = 2) {
