@@ -2491,6 +2491,22 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .business .label { font-size: var(--f-xs); font-weight: 500; }
 .mlist .myear { letter-spacing: 0; }
 @media print { .metric.hero { box-shadow: none; } }
+/* Settings on a wide screen: the group's name and what it is for on the left, its pages as one quiet list on the right, the
+   way a desktop settings page reads. Every row lines up the same whatever its description's length. */
+.settings-workspace .gdesc { display: none; }
+@media screen and (min-width: 861px) {
+  .settings-workspace > .setmenu:not(.me) { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s7); align-items: start; }
+  .settings-workspace > .setmenu:not(.me) > .overline { grid-column: 1; padding: var(--s4) 0 0; font-size: var(--f-base); color: var(--ink); }
+  .settings-workspace > .setmenu:not(.me) > .gdesc { display: block; grid-column: 1; margin: var(--s1) 0 0; font-size: var(--f-sm); line-height: 1.5; color: var(--muted); max-width: 32ch; }
+  .settings-workspace > .setmenu:not(.me) .menu { grid-column: 2; grid-row: 1 / span 2; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .settings-workspace > .setmenu:not(.me) .menu li + li > * { border-top: 1px solid var(--divider); }
+  .settings-workspace > .setmenu:not(.me) .menu a { display: flex; align-items: center; gap: var(--s4); min-height: 76px; height: auto; padding: var(--s4) var(--s5); background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .settings-workspace > .setmenu:not(.me) .menu a:hover { background-color: var(--hover); text-decoration: none; }
+  .settings-workspace > .setmenu:not(.me) .menu .grow { flex: 1 1 auto; padding-top: 0; }
+  .settings-workspace > .setmenu:not(.me) .menu .mdesc { margin-top: 2px; }
+  .settings-workspace > .setmenu:not(.me) .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); }
+  .settings-workspace > .setmenu:not(.me) .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); }
+}
 
 </style>
 </head>
@@ -5094,6 +5110,8 @@ const SETTINGS_PAGES = [
     { id: "activity", desc: "Every change, newest first", label: "Recent activity", icon: "M12 7v5l3 2|M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0", tone: "slate" },
   ]],
 ];
+/** On a wide screen each group's name stands to the left of its list, with one line on what the group is for. */
+const SETTINGS_GROUP_NOTE = { Business: "Who the books belong to, who can use them and where the figures come from.", Books: "How the books are kept: the accounts, the months and the choices behind them.", Records: "Copies of the books and a record of every change." };
 function settings(route) {
   const sub = route && route.parts ? route.parts[1] : null;
   const page = sub && SETTINGS_PAGES.flatMap(([, items]) => items).find((x) => x.id === sub);
@@ -5110,7 +5128,7 @@ function settings(route) {
     if (!page) {
       return h("div", { class: "settings-workspace" }, accountCard(),
         ...SETTINGS_PAGES.map(([group, items]) => h("section", { class: "card setmenu", "aria-label": group },
-        h("h2", { class: "overline" }, group),
+        h("h2", { class: "overline" }, group), h("p", { class: "gdesc" }, SETTINGS_GROUP_NOTE[group] || ""),
         h("ul", { class: "menu" }, items.map((it) => (it.id === "backup" && state.me.signin_on && !isOwner()) ? null : h("li", {},
           h("a", { href: link(["settings", it.id]) }, tile(it.icon, it.tone), h("span", { class: "grow" }, it.label, h("span", { class: "mdesc" }, it.desc)), notes[it.id] ? h("span", { class: "mnote" }, notes[it.id]) : null, icon(CHEVRON))))))));
     }
