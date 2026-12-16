@@ -2507,6 +2507,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .settings-workspace > .setmenu:not(.me) .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); }
   .settings-workspace > .setmenu:not(.me) .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); }
 }
+@media screen and (min-width: 861px) {
+  .settings-workspace > .setmenu.me { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s7); align-items: start; background: none; border: 0; border-radius: 0; overflow: visible; padding-top: 0; }
+  .settings-workspace > .setmenu.me > .overline { grid-column: 1; padding: var(--s4) 0 0; font-size: var(--f-base); color: var(--ink); }
+  .settings-workspace > .setmenu.me > .gdesc { display: block; grid-column: 1; margin: var(--s1) 0 0; font-size: var(--f-sm); line-height: 1.5; color: var(--muted); max-width: 32ch; }
+  .settings-workspace > .setmenu.me > .me-card { grid-column: 2; grid-row: 1 / span 2; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s4) var(--s5); }
+}
 
 </style>
 </head>
@@ -5586,7 +5592,7 @@ function accountCard() {
   if (!state.me.signin_on || !me) return null;
   const what = isOwner() ? (me.all_businesses && state.companies.length > 1 ? "Owner of every business here" : "Owner") : `${ROLES[me.role][0]}: ${ROLES[me.role][1].replace(/^./, (c) => c.toLowerCase())}`;
   return h("section", { class: "card setmenu me", "aria-labelledby": "h-me" },
-    h("h2", { class: "overline", id: "h-me" }, "Your account"),
+    h("h2", { class: "overline", id: "h-me" }, "Your account"), h("p", { class: "gdesc" }, "Who is signed in, and what they can do in these books."),
     h("div", { class: "me-card" },
       h("div", { class: "grow" }, nameTag(me.name, h("span", { class: "sub" }, h("span", {}, me.email), h("span", {}, what)))),
       h("span", { class: "actions" },
