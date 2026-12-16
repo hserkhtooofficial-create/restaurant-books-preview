@@ -3133,12 +3133,13 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
    ellipsis, and the full name is on the item's own page. The figures in a report end on the same edge as the card above
    them: the month-before columns a phone hides were taking the last cell's inset away from the amount. */
 @media (max-width: 860px) {
-  .plist > li > .pt, .plist > li > .pt > .who > span:last-child, .plist > li > .pt .rowlink, .plist > li > .pt .linkish.rowlink,
+  .plist > li > .pt, .plist > li > .pt > .who > span:last-child, .plist > li > .pt .rowlink, .plist > li > .pt .who .linkish.rowlink,
   .rows .rn { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; overflow-wrap: normal; }
   .plist > li > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   /* A pill is a little taller than the grey line beside it; it overhangs the line instead of making its row taller. */
   .plist > li > .ps .badge, .rows .rv .badge { margin-block: -3px; }
   .table-wrap.sheet td.num:not(.cmp):not(.share), .table-wrap.sheet th.num:not(.cmp):not(.share) { padding-right: var(--s4); }
+  .plist > li > .pt .who .linkish.rowlink { max-width: 100%; text-align: left; }
   .cat-row > .share { display: none; }
   .cat-row .cat-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
