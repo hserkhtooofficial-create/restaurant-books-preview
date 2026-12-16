@@ -3163,6 +3163,12 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .plist > li > .pt .who > .avatar { width: 30px; height: 30px; font-size: 0.6875rem; }
 }
 
+/* Pass 32: the trial balance rows on a phone use the same name and amount size as every other list. */
+@media (max-width: 860px) {
+  .tb > .tbr .tbt, .tb > .tbr .tbv { font-size: 0.9375rem; }
+  .tb > .tbr { column-gap: 10px; }
+}
+
 </style>
 </head>
 <body>
@@ -5214,7 +5220,8 @@ function statements(list, accounts, one, acts) {
       columns: [
         { label: "Period ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
-        // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
+        // On one account's page the account name would repeat on every row, so the phone's grey line names the figure instead.
+        one ? { label: "", phoneSub: true, cell: () => "Closing balance" } : null,
 
         // One rule across the lists: a settled row says so in plain grey words, and only a row that still needs you carries a coloured label.
         { label: "Status", cell: (r) => r.status === "complete" ? h("span", { class: "small muted" }, "Reconciled") : badge("next", "In progress") },
