@@ -2864,6 +2864,19 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(even) { grid-column: 1 / -1; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
 }
+/* A person's row on a phone with a status: the name has the first line; the detail, the status and the amount share the second
+   as three columns, so a long reference wraps inside its own column and the amount never drops to a line of its own. */
+@media (max-width: 860px) {
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1 / -1; grid-row: 1; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
+}
+/* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
+.plist .ps .small.due-soon { color: var(--warn); font-weight: 500; }
 
 </style>
 </head>
@@ -6713,7 +6726,10 @@ function trade(route) {
               const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference}, ${date}`);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
-            { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "small " + dueTone(d, to) }, dueText(d, to))) },
+            // A late one on a phone says how late in one pill ("9 days late"), so the row's amount keeps its place beside it.
+            { label: "Status", cell: (d) => { const n = daysBetween(asOf(to), d.due_on); const late = d.status === "overdue" && n < 0;
+              return h("span", { class: "st" }, late ? h("span", { class: "on-wide" }, docBadge(d.status)) : docBadge(d.status), h("span", { class: "small " + dueTone(d, to) + (late ? " on-wide" : "") }, dueText(d, to)),
+                late ? h("span", { class: "on-phone" }, badge("bad", `${-n} day${n === -1 ? "" : "s"} late`)) : null); } },
             { label: "Total", num: true, phone: false, cell: (d) => dollars(d.total) },
             { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" || d.owed === 0 ? h("span", { class: "muted" }, "—") : dollars(d.owed) },
           ],
