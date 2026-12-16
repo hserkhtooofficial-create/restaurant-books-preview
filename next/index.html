@@ -2829,6 +2829,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.b { width: 30%; max-width: 34px; }
   .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.a:not(:has(+ .bar)) { width: 40%; max-width: 44px; }
 }
+/* A row of three in a top card's key: each name sits right beside its figure, and the free width goes between the three, not inside each. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+    grid-template-columns: 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) .hk { white-space: nowrap; }
+}
 
 </style>
 </head>
