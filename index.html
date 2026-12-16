@@ -4414,7 +4414,7 @@ function overviewCreateMenu() {
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
       else if (e.key === "Tab") shut();
     };
-    const menu = h("div", { class: "popmenu", role: "menu", "aria-label": "New", style: `top:${Math.round(box.bottom + 6)}px;right:${Math.round(innerWidth - box.right)}px` },
+    const menu = h("div", { class: "popmenu", role: "menu", "aria-label": "New", style: `top:${Math.round(box.bottom + 6)}px;right:${Math.round(document.documentElement.clientWidth - box.right)}px` },
       picks.map(([label, section, action]) => h("button", { type: "button", role: "menuitem", onclick: () => { shut(); action(); } }, tile(section.icon, section.tone), h("span", {}, label))));
     document.body.append(menu);
     button.setAttribute("aria-expanded", "true");
@@ -5379,6 +5379,9 @@ function bankPayee(t) {
   if (isCheck && name !== `Check ${t.check_no}`) what = what ? `${what}, check ${t.check_no}` : `Check ${t.check_no}`;
   // "Payment of bill RMS-61679" is said shorter on a bank line, where every outgoing line is a payment.
   what = what.replace(/^Payment of bill\b/, "Bill");
+  // A check that pays a bill leads with the check, as the bank's statement does, and the bill's number follows it, so the
+  // detail stays one line beside the supplier's name: "Check 5165, RMS-62172".
+  what = what.replace(/^Bill (\S+), check (\d+)$/, "Check $2, $1");
   return { name, what, isCheck };
 }
 /** A card's spelling of a shop loses its store number and town, as the expenses list does: "Front Range Grocers #112 Aurora Co"
