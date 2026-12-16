@@ -5508,7 +5508,7 @@ function backupHistory(list) {
       const ago = Math.round((Date.parse(today()) - Date.parse(d)) / 86400000);
       return { lead: tile("M12 4v11|M7 10l5 5 5-5|M5 20h14", i === 0 ? "green" : "slate"), title: longDate(d),
         sub: a.actor ? `By ${a.actor} at ${when(a.at, true)}` : when(a.at, true),
-        flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago < 45 ? `${ago} days ago` : `${Math.round(ago / 30.44)} months ago`) }; })));
+        flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago < 14 ? `${ago} days ago` : ago < 45 ? `${Math.round(ago / 7)} weeks ago` : `${Math.round(ago / 30.44)} months ago`) }; })));
 }
 async function downloadBackup() {
   let response;
