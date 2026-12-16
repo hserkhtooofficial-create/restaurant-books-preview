@@ -817,7 +817,7 @@ tr.subtotal td .muted { font-weight: 400; margin-left: 6px; }
    and only the first month repeats the column names. */
 @media (min-width: 861px) {
   .month-group table { table-layout: fixed; width: 100%; }
-  .month-group th:nth-child(2), .month-group td:nth-child(2) { width: 30%; }
+  .month-group th:nth-child(2), .month-group td:nth-child(2) { width: 22%; }
   .month-group th:nth-child(3), .month-group td:nth-child(3),
   .month-group th:nth-child(4), .month-group td:nth-child(4) { width: 15%; }
   .month-group td:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -2580,6 +2580,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .year-sub { color: var(--ink); font-size: var(--f-base); font-weight: 600; }
 .badge.neutral { background: var(--sunken); color: var(--muted); }
 @media (max-width: 860px) { .sheet tr.was-only { display: none; } }
+
+/* Open items read in ink, settled ones in grey, and one due within a week in the warning colour. */
+.due-open { color: var(--ink); }
+.due-soon { color: var(--warn); font-weight: 500; }
 
 </style>
 </head>
@@ -6128,6 +6132,11 @@ function dueText(d, when) {
   const n = daysBetween(asOf(when), d.due_on);
   return n < 0 ? `Due ${shortDate(d.due_on)}` : n === 0 ? "Due today" : `Due in ${n} day${n === 1 ? "" : "s"}`;
 }
+// Settled ones fade back; an open one due within a week is marked, so what needs paying first stands out in the list.
+function dueTone(d, when) {
+  if (d.status !== "open" && d.status !== "part-paid") return "muted";
+  return daysBetween(asOf(when), d.due_on) <= 7 ? "due-soon" : "due-open";
+}
 /** The earlier of a date and today: balances "on Dec 31" read as today's while the month is still running. */
 function sourceOf(ref) {
   const [kind, ...rest] = ref.split(" ");
@@ -6249,7 +6258,7 @@ function trade(route) {
               const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference} · ${date}`);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
-            { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))) },
+            { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "small " + dueTone(d, to) }, dueText(d, to))) },
             { label: "Total", num: true, phone: false, cell: (d) => dollars(d.total) },
             { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" || d.owed === 0 ? h("span", { class: "muted" }, "—") : dollars(d.owed) },
           ],
