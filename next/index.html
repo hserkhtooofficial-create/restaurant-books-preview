@@ -6582,8 +6582,9 @@ function yearEnd() {
             owner && y === lastClosed ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year") : null));
       }
       const done = y.checks.filter((k) => k.done).length;
+      // The months closed so far are in the figures above the chart, so the steps' summary doesn't say them again.
       const summary = y.status === "current"
-        ? `${done} of ${y.checks.length} steps done. ${y.months_closed} of ${y.months_total} months are closed so far.`
+        ? `${done} of ${y.checks.length} steps done.`
         : y.ready ? (y.checks.every((k) => k.done) ? "Ready to close: every step is done." : "Ready to close. Reconciling the bank first is recommended, so the year's figures are final.")
         : `${done} of ${y.checks.length} steps done.`;
       const close = owner && y === firstOpenEnded
