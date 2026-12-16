@@ -3283,6 +3283,9 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .acct-group ul.plist > li > .sub { grid-column: 1 / 2; }
 }
 
+/* Pass 39: a next due date already behind today reads as late, in the same red as the Past due column's story. */
+.due-late { color: var(--bad); font-weight: 500; }
+
 </style>
 </head>
 <body>
@@ -7255,6 +7258,9 @@ function trade(route) {
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(", "))), wide: true },
               { label: "Email", phone: false, cls: "c-mail", cell: (p) => h("span", { class: "muted" }, p.email || "—") },
+              // When the next open one falls due: what to chase or pay first, read down one column.
+              { label: "Next due", phone: false, cell: (p) => { const due = live.filter((d) => String(d.party_id) === String(p.id) && d.owed > 0 && d.due_on).map((d) => d.due_on).sort()[0];
+                return due ? h("span", { class: daysBetween(asOf(to), due) < 0 ? "due-late" : "" }, shortDate(due, state.month.slice(0, 4))) : h("span", { class: "muted" }, "—"); } },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
