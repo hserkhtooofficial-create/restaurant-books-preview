@@ -4915,7 +4915,7 @@ function reports(route) {
   const work = (card) => h("div", { class: "report-work" }, card, h("div", { class: "report-aside" }, scope, exportCard()));
   // A finished month's statement sets each line beside the month before, as an accountant's comparison report does, on a
   // wide screen only. A month under way has no fair match, and a quarter or a year has no earlier copy to set beside it.
-  const before = which === "month" && range().to <= today() ? monthRange(addMonths(state.month, -1)) : null;
+  const before = which === "month" && range().to <= today() && state.month > monthSpan().first ? monthRange(addMonths(state.month, -1)) : null;
   const priorOf = (path) => (before ? api(path, { company: state.company, ...before }).catch(() => null) : Promise.resolve(null));
   let prior = null;
   const curHead = pointInTime ? shortDate(asOf(to)) : MONTHS[Number(state.month.slice(5, 7)) - 1];
