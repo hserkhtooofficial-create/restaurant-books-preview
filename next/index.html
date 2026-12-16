@@ -4414,7 +4414,7 @@ function overviewCreateMenu() {
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
       else if (e.key === "Tab") shut();
     };
-    const menu = h("div", { class: "popmenu", role: "menu", "aria-label": "New", style: `top:${Math.round(box.bottom + 6)}px;right:${Math.round(innerWidth - box.right)}px` },
+    const menu = h("div", { class: "popmenu", role: "menu", "aria-label": "New", style: `top:${Math.round(box.bottom + 6)}px;right:${Math.round(document.documentElement.clientWidth - box.right)}px` },
       picks.map(([label, section, action]) => h("button", { type: "button", role: "menuitem", onclick: () => { shut(); action(); } }, tile(section.icon, section.tone), h("span", {}, label))));
     document.body.append(menu);
     button.setAttribute("aria-expanded", "true");
