@@ -2759,6 +2759,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .tbn > .tbc > .tbb { grid-column: 2; grid-row: 2; font-size: var(--f-sm); color: var(--muted); }
   .tbn > .sharebar { grid-column: 3; }
 }
+/* Pass 13, phone lists: a slimmer lead and gap so a name keeps its line, and a grey amount stays grey inside a row. */
+.rows .rv > .num.nc { color: var(--muted); font-weight: 400; }
+@media (max-width: 860px) {
+  .rows .tile, .rows .avatar { width: 32px; height: 32px; }
+  .rows .row { column-gap: 10px; }
+  .rows .row:has(> .rv > :nth-child(2)) { padding-left: calc(var(--s4) + 32px + 10px); }
+  .rows .row.nolead:has(> .rv > :nth-child(2)) { padding-left: var(--s4); }
+}
 
 </style>
 </head>
@@ -4053,8 +4061,8 @@ function touchedLine(list) {
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
     the entry's total. A payout net of fees shows what reached the bank, not the sales before the fees. */
 function entryAmount(v) {
-  // One rule: money in or out of the bank carries a sign; an entry that moves no cash shows its size in grey.
-  return v.cash != null && v.cash !== 0 ? flow(v.cash) : h("span", { class: "num nc", title: "Moves no cash" }, dollars(v.amount));
+  // One rule: money in or out of a bank or card account carries a sign; any other entry shows its size in grey.
+  return v.cash != null && v.cash !== 0 ? flow(v.cash) : h("span", { class: "num nc", title: "No bank or card account in this entry" }, dollars(v.amount));
 }
 function transactions(route) {
   const { from, to } = range();
@@ -4087,7 +4095,7 @@ function transactions(route) {
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
           (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
-        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
+        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no),
           title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: entryAmount(v), flag: entryState(v) }))]))),
           rest ? h("button", { class: "more-row", type: "button", onclick: () => { limit = 0; draw(); } }, `Show ${rest} more ${rest === 1 ? "entry" : "entries"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
