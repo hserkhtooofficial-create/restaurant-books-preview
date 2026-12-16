@@ -2680,6 +2680,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li { border-top: 0; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(3) { grid-column: 11 / span 4; }
 }
+@media screen and (min-width: 1200px) {
+  /* In a row of three, a figure takes only its own width, so a longer name stays on one line. */
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) :is(.hv, .hp) { min-width: 0; }
+}
 
 </style>
 </head>
