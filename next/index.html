@@ -2553,6 +2553,11 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 }
 /* An open account group lists its accounts, so the count beside its heading only repeated the top card's key. */
 .acct-group[open] > summary .count { display: none; }
+@media (min-width: 861px) { .acct-group table :is(th, td):first-child { width: 6.5em; } }
+/* Activity: who on top, when under it, at the row's end. */
+.rx.who { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; }
+.rx.who > span:first-child { color: var(--text); }
+.rx.who > span + span { color: var(--muted); font-size: var(--f-sm); }
 
 </style>
 </head>
@@ -4162,7 +4167,9 @@ function activityList(items) {
     const [title, sub] = activity(a);
     const span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
     // What else happened on one line, when and who on the next, so the time and the person are never cut off.
-    out.push({ lead: activityTile(a.action), title, sub: [sub ? h("span", { class: "rs-line" }, sub) : null, h("span", { class: "rs-line" }, [span, a.actor].filter(Boolean).join(" · "))] });
+    // What happened, with any detail under it; who did it and when at the row's end.
+    out.push({ cls: "stack", lead: activityTile(a.action), title, sub: sub || null,
+      flag: h("span", { class: "rx who" }, a.actor ? h("span", {}, a.actor) : null, span ? h("span", {}, span) : null) });
   }
   return rowList(out);
 }
