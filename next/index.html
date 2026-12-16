@@ -3225,6 +3225,25 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .card.year .cols:not(.few) > .col:has(+ .col.now:nth-last-child(even)) .ml { visibility: visible; }
 }
 
+/* Pass 36, columns that hold: on a phone each list is two columns, the words and the figures. Every row in a list shares
+   the same column line, set by its widest amount or status, so a grey second line ends where the amounts begin instead of
+   running under them, and a line drawn down the list meets clean edges in every row. */
+@media (max-width: 860px) {
+  ul.plist { display: grid; grid-template-columns: minmax(0, 1fr) max-content; }
+  ul.plist > li { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-columns: subgrid;
+    column-gap: 12px; row-gap: 3px; align-items: baseline; align-content: center; }
+  ul.plist > li::before { content: none; display: none; }
+  ul.plist > li > .pt { grid-area: 1 / 1; min-width: 0; }
+  ul.plist > li > .pa { grid-area: 1 / 2; margin-left: 0; justify-self: end; text-align: right; white-space: nowrap; }
+  ul.plist > li > .sub { grid-area: 2 / 1; min-width: 0; }
+  ul.plist > li > .ps { grid-area: 2 / 2; margin-left: 0; justify-self: end; white-space: nowrap; }
+  ul.plist > li > .pm, ul.plist > li > .pb { grid-column: 1 / -1; }
+  ul.plist > li:not(:has(> .pa, > .ps)) > :is(.pt, .sub) { grid-column: 1 / -1; }
+  /* Chart of accounts keeps its shape: the name across the row, the number and the balance on the line under it. */
+  .acct-group ul.plist > li > .pt { grid-column: 1 / -1; }
+  .acct-group ul.plist > li > .pa { grid-area: 2 / 2; }
+}
+
 </style>
 </head>
 <body>
