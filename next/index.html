@@ -3360,9 +3360,10 @@ a.card-link svg { transform: translateX(4px); }
   .ledger-card table.ledger .mid-acc { display: block; white-space: normal; overflow: visible; font-size: var(--f-sm); margin-top: 2px; }
 }
 /* Invoices and bills by month on a narrower computer: the two amount columns keep room for a four-figure amount. */
-@media screen and (min-width: 861px) {
-  .month-group th:nth-child(3), .month-group td:nth-child(3) { width: max(15%, 116px); }
-  .month-group th:nth-child(4), .month-group td:nth-child(4) { width: max(15%, 128px); }
+@media screen and (min-width: 861px) and (max-width: 1279px) {
+  .month-group th:nth-child(2), .month-group td:nth-child(2) { width: 21%; }
+  .month-group th:nth-child(3), .month-group td:nth-child(3) { width: 17%; }
+  .month-group th:nth-child(4), .month-group td:nth-child(4) { width: 19%; }
 }
 
 </style>
