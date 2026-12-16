@@ -2955,6 +2955,15 @@ td:not(.num) > .st { justify-content: flex-start; }
   .metric.hero:not(.ov) > .vrow > .ov-cmp { align-items: flex-start; text-align: left; padding: 2px 0 6px var(--s6); border-left: 1px solid var(--divider); }
   .metric.hero:not(.ov) > .vrow > .vcol { flex: 0 1 auto; }
 }
+/* Pass 21: a card's own steps sit in its foot, so a page's buttons always belong to something. */
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s4) var(--s5); border-top: 1px solid var(--line); background: var(--bg-soft, transparent); }
+@media (max-width: 860px) { .card-actions { flex-direction: column; align-items: stretch; padding: var(--s3) var(--s4); } .card-actions .btn { width: 100%; justify-content: center; } }
+.cellflag { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+@media (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
+  .acct-split .card-actions { flex-direction: column; align-items: stretch; }
+  .acct-split .card-actions .btn { width: 100%; justify-content: center; }
+}
 
 </style>
 </head>
@@ -4033,14 +4042,15 @@ function overview() {
                 h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `Bank ${dollars(a.bank_balance)}`) : "No statements yet",
                   // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
                   a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].filter(Boolean).join(", ").replace(/^r/, "R"))], wide: true },
-              { label: "In the books", num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
+              // The column says which day its balances are for, so they never read as disagreeing with Banking's figures for today.
+              { label: `In the books, ${shortDate(asOf(to), state.month.slice(0, 4))}`, num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
             ],
             rows: d.accounts,
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
           // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
           d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
-            h("div", {}, h("dt", {}, `Came in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
-            h("div", {}, h("dt", {}, `Went out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
+            h("div", {}, h("dt", {}, `Into all accounts, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Out of all accounts, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
@@ -4791,20 +4801,22 @@ function reconciliation(route) {
             // to match make the line amber.
             foot: h("div", { class: "rtl" }, statusLine(!a.unmatched, a.unmatched ? (diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote)
               : diff ? `${dollars(Math.abs(diff))} in ${card ? "charges not on the statement" : "checks and deposits not at the bank"} yet` : diffNote)) })),
-      viewOnly() ? null : h("div", { class: "actions pageactions" },
+      // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
+      (waiting = waiting.filter((t) => t.date < from || t.date > to)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
+        h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
+        h("p", { class: "card-note" }, `From ${waiting.every((t) => t.date > to) ? "later" : waiting.every((t) => t.date < from) ? "earlier" : "other"} months: these came from the bank but aren't in the books yet. Record or match each one before ${waiting.every((t) => t.date > to) ? "that month's" : "the"} statement can be reconciled.`),
+        rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
+      // The statement steps sit in the Statements card's foot, beside the list they act on; on a wide screen that card and
+      // the month's transactions share the width instead of each stretching across it.
+      h("div", { class: "split-workspace acct-split" },
+      statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true, viewOnly() ? null : h("div", { class: "card-actions" },
         // A statement already started is the next step, named by its date; a month already reconciled needs no loud button.
         ((openSt, monthDone) => openSt
           ? h("a", { class: "btn primary", href: link(["reconciliation", account, String(openSt.recon_id)]) }, `Continue the ${shortDate(openSt.statement_end)} statement`)
           : h("button", { class: "btn" + (monthDone ? "" : " primary"), type: "button", onclick: () => startDialog(a) }, "Reconcile a statement"))(
           bank.reconciliations.find((r) => r.account === account && r.status !== "complete"),
           bank.reconciliations.some((r) => r.account === account && r.status === "complete" && r.statement_end.slice(0, 7) === state.month)),
-        h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
-      // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
-      (waiting = waiting.filter((t) => t.date < from || t.date > to)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
-        h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
-        h("p", { class: "card-note" }, `From ${waiting.every((t) => t.date > to) ? "later" : waiting.every((t) => t.date < from) ? "earlier" : "other"} months: these came from the bank but aren't in the books yet. Record or match each one before ${waiting.every((t) => t.date > to) ? "that month's" : "the"} statement can be reconciled.`),
-        rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
-      statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
+        h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement"))),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on a busy account.
@@ -4822,14 +4834,15 @@ function reconciliation(route) {
             { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
             { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
             // A line still to match says so once, in its status; its detail is only what the bank told us about it.
-            { label: "Detail", cls: "c-acc", cell: (t) => t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "" },
-            txns.some((t) => line(t).flag) ? { label: "Status", cls: "c-st", cell: (t) => line(t).flag } : null,
+            // A line still to match carries its badge in the detail cell, so a status column isn't left blank on every other row.
+            { label: "Detail", cls: "c-acc", cell: (t) => { const f = line(t).flag, d = t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "";
+              return f ? h("span", { class: "cellflag" }, f, d ? h("span", {}, d) : null) : d; } },
             { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(", ") }; })
           : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9)),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
-          : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
+          : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here."))),
     ];
   });
 }
@@ -4960,7 +4973,7 @@ function reconTimeline(bank, st, toMatch) {
       months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
     h("div", { class: "rtl" }, statusLine(msg[1] === "ok", msg[0], first ? link(["reconciliation", first.code]) : null))];
 }
-function statements(list, accounts, one) {
+function statements(list, accounts, one, acts) {
   const title = (code) => shortAccount((accounts.find((a) => a.code === code) || {}).title || code);
   return h("section", { class: "card", "aria-labelledby": "h-st" }, h("header", {}, h("h2", { id: "h-st" }, one ? "Statements" : "Recent statements")),
     list.length ? shortTable({
@@ -4973,7 +4986,8 @@ function statements(list, accounts, one) {
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("next", "In progress") },
         { label: "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
-    }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
+    }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."),
+    acts || null);
 }
 
 function reconDetail(account, id) {
@@ -6595,7 +6609,7 @@ function salesChannel(id) {
               days.some((d) => d.tips) ? h("td", { class: "num" }, money(total(days, "tips"))) : null,
               c.days.some((d) => d.voided) ? h("td", {}) : null,
               h("td", { class: "num" }, dollars(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))) : null,
-          }), c.days.length, "days", 5, 8) : empty("No sales this month", "Daily sales appear here once they are brought in."))),
+          }), c.days.length, "days", 5, 7) : empty("No sales this month", "Daily sales appear here once they are brought in."))),
     ];
   });
 }
