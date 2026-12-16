@@ -5285,9 +5285,9 @@ function reconciliation(route) {
         // A matched line with nothing more from the bank says which account the books put it in ("Cash on hand"), so no detail is blank.
         sub: p.what || (open ? "Not in the books yet" : t.status === "pending" ? "Not posted at the bank yet" : p.isCheck ? "Paper check"
           // "Checking (First Mountain Bank ••4821)" shortens to "Checking ••4821", so the detail stays on one line.
-          // Money moved between two of the business's own accounts names the other one by direction ("From Checking ••4821"),
-          // which is shorter than "Booked to" and says more.
-          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? ((acct) => /••\d+$/.test(acct) ? `${(card ? -t.amount : t.amount) > 0 ? "From" : "To"} ${acct}` : `Booked to ${acct}`)(t.booked_to.replace(/\s*\([^)]*?(••\d+)\)/, " $1")) : ""),
+          // A matched line names the account the books put it in, as a bank register's category does ("Bank and card charges");
+          // money moved between two of the business's own accounts names the other one by direction ("From Checking ••4821").
+          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? ((acct) => /••\d+$/.test(acct) ? `${(card ? -t.amount : t.amount) > 0 ? "From" : "To"} ${acct}` : acct)(t.booked_to.replace(/\s*\([^)]*?(••\d+)\)/, " $1")) : ""),
         amount: flow(card ? -t.amount : t.amount), flag: open ? badge("warn", "To match") : t.status === "pending" ? h("span", { class: "rx" }, "Pending") : t.status === "dropped" ? h("span", { class: "rx" }, "Dropped") : null };
     };
     const byDay = [];
