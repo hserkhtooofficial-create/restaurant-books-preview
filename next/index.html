@@ -3256,6 +3256,13 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .rows .row:has(> .rv > .num) .rs { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; }
 }
 
+/* Pass 36: Overview's account rows. The bank's own figure sits under the books' figure in the grey of a status,
+   and the grey line starts with a capital once the desktop-only "Bank …" part is hidden. */
+@media (max-width: 860px) {
+  .acct-card ul.plist > li > .sub::first-letter { text-transform: uppercase; }
+  .acct-card ul.plist > li > .ps .pbank { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+}
+
 </style>
 </head>
 <body>
@@ -4191,9 +4198,9 @@ function partsStrip(items, o = {}) {
       h("span", {}, o.toggle || "Breakdown"), icon("M6 9l6 6 6-6")) : null,
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-      // The card's own figure is not repeated: its line reads as one phrase in the figure column, so no line ends empty.
-            // The card's own figure is not repeated: its line reads "10% of sales" in the amount column, as one phrase.
-      h("span", { class: "hp" }, o.pct === false || l.onCard ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `${pct(i)} of ${o.of || "the total"}`) : amt(l)))),
+      // The card's own figure is not repeated: its share sits in the share column under the others ("10%"), so every
+      // percentage meets one edge, and the figure column says what it is a share of ("of sales"), so no line ends empty.
+      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `of ${o.of || "the total"}`) : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
