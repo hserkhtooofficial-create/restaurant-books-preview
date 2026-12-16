@@ -5467,7 +5467,12 @@ function accountActivity(code, which) {
           columns: [
             { label: "Date", phoneOnly: true, cell: (x) => x.date ? shortDate(x.date) : "" },
             { label: "Date", phone: false, cell: (x) => x.date ? longDate(x.date) : "" },
-            { label: "Description", wide: true, cell: (x) => x.voucher_no ? [x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`))] : h("em", {}, x.narration) },
+            // A payout's reference ("SQ-20261120") goes under its name in a quiet line, so the name keeps one line on a phone.
+            { label: "Description", wide: true, cell: (x) => {
+              if (!x.voucher_no) return h("em", {}, x.narration);
+              const m = /^(.*\S) ([A-Z][A-Z0-9]*-[A-Z0-9-]+)$/.exec(x.narration || "");
+              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
+            } },
             { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
             // Income and cost accounts start fresh each year, so they show each line's amount and the period's total;
