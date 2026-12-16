@@ -5363,7 +5363,7 @@ function settings(route) {
       },
       people: () => accessCard(people),
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
-      backup: () => backupCard(s.backup),
+      backup: () => [backupCard(s.backup), backupHistory(s.audit)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
@@ -5440,6 +5440,23 @@ function backupCard(last) {
       h("div", { class: "backup-actions" },
         h("button", { class: "btn", type: "button", onclick: downloadBackup }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Download a backup"),
         h("button", { class: "btn quiet", type: "button", onclick: restoreDialog }, "Restore…"))));
+}
+/** Each copy taken, newest first, from the record of changes: when, and who took it. */
+function backupHistory(audit) {
+  if (state.me.signin_on && !isOwner()) return null;
+  const copies = (audit || []).filter((a) => a.action === "books.backed-up").slice(0, 8);
+  if (!copies.length) return null;
+  return h("section", { class: "card", "aria-labelledby": "h-backup-list" },
+    h("header", {}, h("h2", { id: "h-backup-list" }, "Copies taken", h("span", { class: "count" }, String(copies.length)))),
+    h("p", { class: "card-note" }, "Each one is the whole books file as it stood that day. Restoring one replaces everything after it."),
+    rowList(copies.map((a, i) => {
+      const z = (company() || {}).time_zone;
+      let d = String(a.at).slice(0, 10);
+      try { d = new Date(a.at).toLocaleDateString("en-CA", z ? { timeZone: z } : {}); } catch (e) { /* keep the stored day */ }
+      const ago = Math.round((Date.parse(today()) - Date.parse(d)) / 86400000);
+      return { lead: tile("M12 4v11|M7 10l5 5 5-5|M5 20h14", i === 0 ? "green" : "slate"), title: longDate(d),
+        sub: a.actor ? `By ${a.actor} at ${when(a.at, true)}` : when(a.at, true),
+        flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : `${ago} days ago`) }; })));
 }
 async function downloadBackup() {
   let response;
