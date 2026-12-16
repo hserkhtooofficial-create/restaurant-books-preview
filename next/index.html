@@ -2867,12 +2867,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* A person's row on a phone with a status: the name has the first line; the detail, the status and the amount share the second
    as three columns, so a long reference wraps inside its own column and the amount never drops to a line of its own. */
 @media (max-width: 860px) {
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1 / -1; grid-row: 1; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1; grid-row: 1; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 2; grid-row: 1; margin-left: 0; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: end; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
 }
 /* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
@@ -3043,14 +3043,14 @@ window.BOOKS_TODAY = "2026-12-10";
 // ---------------------------------------------------------------------------------------------------------------
 // Small helpers
 
-/** Text that must not break across lines: "Dec 10, 2026", "Checking ••3390", "GN-562", "2:05 PM". */
+/** Text that must not break across lines: "Dec 10, 2026", "Checking ••3390", "GN-562", "C-1035", "2:05 PM". */
 function keepTogether(s) {
   if (s.length < 4) return s;
   return s.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(,) (\d{4})\b/g, "$1\u00a0$2$3\u00a0$4")
     .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g, "$1\u00a0$2")
     .replace(/ (••\d)/g, "\u00a0$1")
     .replace(/\b(\d{1,2}:\d{2}) (AM|PM)\b/g, "$1\u00a0$2")
-    .replace(/\b([A-Z]{2,5})-(\d{2,})\b/g, "$1\u2060-\u2060$2");
+    .replace(/\b([A-Z]{1,5})-(\d{2,})\b/g, "$1\u2060-\u2060$2");
 }
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -7174,7 +7174,7 @@ function expenses() {
     const categories = e.by_category.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, "Paid without a bill, by cost account")),
       h("ul", { class: "cat-bars", style: `--rows:${Math.ceil(e.by_category.length / 2)}` }, e.by_category.map((c) => h("li", {},
-        h("div", { class: "cat-row" }, h("span", { class: "grow" }, h("span", { class: "cat-t" }, c.title), c.count > 1 ? h("span", { class: "muted small cat-n" }, plural(c.count, "purchase")) : null),
+        h("div", { class: "cat-row" }, h("span", { class: "grow" }, h("span", { class: "cat-t" }, c.title), c.count ? h("span", { class: "muted small cat-n" }, plural(c.count, "purchase")) : null),
           h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)))),
         h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (t.amount || 1)))}%` })))))) : null;
     // A purchase already listed under Waiting for you is not listed again; the month's total still counts it.
