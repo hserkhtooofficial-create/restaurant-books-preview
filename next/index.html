@@ -5572,7 +5572,7 @@ function worthHero(owns, owes, check, title = "What the business owns") {
 function accountsCard(accounts) {
   const section = h("section", { class: "card", "aria-labelledby": "h-accounts" },
     h("header", {}, h("h2", { id: "h-accounts" }, "All accounts"),
-      viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => addAccountDialog(accounts) }, icon("M12 5v14|M5 12h14"), "Add")));
+      viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => addAccountDialog(accounts) }, icon("M12 5v14|M5 12h14"), "Add")));
   if (!accounts.length) { section.append(empty("No accounts yet", "Add the starter chart of accounts, then adjust it to fit the business.")); return section; }
   // Accounts that have never had an entry stay out of the way until asked for, so each business sees its own chart.
   const unused = accounts.filter((a) => a.used === false && !a.role && !a.control);
@@ -6085,7 +6085,7 @@ function connectionsCard(con) {
   ].filter(Boolean), k.name);
   const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? fedThrough(k.synced_through) : "nothing brought in yet";
   return h("section", { class: "card", "aria-labelledby": "h-conn" },
-    h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
+    h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
         { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", "))) },
