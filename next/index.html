@@ -2674,6 +2674,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .activity .rx.who > span:last-child { min-width: 150px; text-align: right; color: var(--muted); font-size: var(--f-sm); }
 }
 
+/* Exactly three lines in a top card's key on a wide screen: one row of three, so no cell is left empty under the strip. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto var(--s6) 8px minmax(0, 1fr) auto auto var(--s6) 8px minmax(0, 1fr) auto auto; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li { border-top: 0; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(3) { grid-column: 11 / span 4; }
+}
+
 </style>
 </head>
 <body>
@@ -6184,12 +6192,14 @@ function connectionsHero(list) {
       : [true, latest ? `Everything is in through ${shortDate(latest)}` : "Nothing waiting to come in"];
   const oldest = on.filter((k) => k.synced_through).sort((a, b) => a.synced_through.localeCompare(b.synced_through))[0];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
-  return h("div", { class: "metrics" }, metric("Bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    side: [String(sales.length), sales.length === 1 ? "sales app" : "sales apps"],
+  // The figure on the right is the oldest day brought in, when one feed is behind the rest; otherwise how many feeds come from a bank or card.
+  const lagging = oldest && oldest.synced_through !== latest;
+  return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
+    side: lagging ? [shortDate(oldest.synced_through), `oldest, ${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}`]
+      : [String(feeds.length), feeds.length === 1 ? "bank or card feed" : "bank and card feeds"],
     below: heroFacts([
       sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
-      feeds.length ? ["Bank and card feeds", feeds.map((k) => shortAccount(k.target || k.name).replace(/ ••/g, "\u00a0••")).join(", ")] : null,
-      oldest && oldest.synced_through !== latest ? ["Oldest update", `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}, ${shortDate(oldest.synced_through)}`] : null]),
+      feeds.length ? ["Bank and card feeds", feeds.map((k) => shortAccount(k.target || k.name).replace(/ ••/g, "\u00a0••")).join(", ")] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
 
