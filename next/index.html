@@ -2133,13 +2133,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 @media screen and (min-width: 1200px) {
   .expense-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     column-gap: var(--s6);
   }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :is(.k, .vrow, .n) { grid-column: 1; }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > .hstrip {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :is(.k, .vrow, .n) { grid-column: 1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > .hstrip {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: center;
@@ -2147,7 +2147,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
     padding-inline-start: var(--s6);
     border-inline-start: 1px solid var(--divider);
   }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
 }
 
 .receipt-body:not(:has(.receipt-paper)) { grid-template-columns: minmax(0, 1fr); }
@@ -2684,6 +2684,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   /* In a row of three, a figure takes only its own width, so a longer name stays on one line. */
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) :is(.hv, .hp) { min-width: 0; }
 }
+/* A year's chart: twelve slots with only the months so far filled, so each month's pair of bars is drawn a little wider. */
+.ys-chart .col .bar.a, .ys-chart .col .bar.b { width: 44%; max-width: 20px; }
+/* Where the money went: the share keeps its own column a little apart from the amount. */
+.cat-row .share { min-width: 4.5ch; margin-left: var(--s1); }
 
 </style>
 </head>
