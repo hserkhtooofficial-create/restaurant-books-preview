@@ -3422,6 +3422,8 @@ a.card-link svg { transform: translateX(4px); }
   .table-wrap.sheet tbody td:not(:first-child), .table-wrap.sheet tfoot td:not(:first-child) { flex: none; height: auto; }
   .table-wrap.sheet tbody td:first-child { height: auto; }
   .table-wrap.sheet tbody tr:not(.section) td:first-child { min-height: 44px; }
+  /* Rows laid out this way don't merge borders, so a total's rule replaces the line above it rather than doubling it. */
+  .table-wrap.sheet tr:has(+ tr:is(.total, .grand, .subtotal)) td { border-bottom-color: transparent; }
 }
 
 </style>
