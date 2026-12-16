@@ -2571,6 +2571,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* Overview's last pair at a mid-width window: even halves, so the month-close steps keep to one line each and the two
    cards end at about the same height instead of leaving a tall blank under the bank accounts. */
 @media (min-width: 861px) and (max-width: 1179px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .grid.two.ov-tail td .sub { white-space: normal; text-wrap: pretty; } }
+/* Pass 9: a chosen month that falls on an unnamed column keeps its name, and its two neighbours give theirs up, so three month
+   names never run together under the bars. */
+@media (max-width: 480px) {
+  .cols:not(.few) > .col.now:nth-last-child(even) + .col .ml, .cols:not(.few) > .col:has(+ .col.now:nth-last-child(even)) .ml { visibility: hidden; }
+}
+/* The sub-heading inside a year card reads as the heading of the steps under it, not smaller and paler than the steps. */
+.year-sub { color: var(--ink); font-size: var(--f-base); font-weight: 600; }
+.badge.neutral { background: var(--sunken); color: var(--muted); }
 
 </style>
 </head>
@@ -6552,7 +6560,7 @@ function yearEnd() {
     return years.map((y) => {
       const head = h("header", {},
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
-        y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("", "Closed") : badge("next", "Under way"));
+        y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("neutral", "Closed") : badge("next", "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
       const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: yearSlots(y) }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
         // A month still to come shows last year's same month as an outline, so the rest of the year is not a blank band.
