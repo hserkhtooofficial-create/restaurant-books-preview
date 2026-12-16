@@ -3704,7 +3704,7 @@ function transactions(route) {
         // A computer reads the month as a ledger: a header row, the date in its own column, the accounts with room for their names.
         deskTable([
           { label: "Date", cls: "c-date", cell: (v) => shortDate(v.date, state.month.slice(0, 4)) },
-          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "clip", title: v.narration || null }, v.narration || "(no description)")) },
+          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, ""))) },
           { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
           { label: "Amount", num: true, cell: (v) => dollars(v.amount) }].filter(Boolean), rows, (v) => withEntry(v.no)),
