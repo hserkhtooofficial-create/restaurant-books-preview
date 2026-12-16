@@ -2693,6 +2693,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media (min-width: 861px) { .sharebar.cr .share-fill { background: color-mix(in srgb, var(--muted) 45%, var(--line)); } }
 .col.part .bar:not(.neg) { opacity: 0.55; }
 .col .ml .mlp { margin-left: 4px; color: var(--muted); font-weight: 400; }
+/* The year's figures already end on a hairline, so the chart under them doesn't draw a second one. */
+.card.year .year-hero ~ * .chart { border-top: 0; }
 
 </style>
 </head>
@@ -5317,7 +5319,7 @@ async function taxPaymentDialog(owed) {
   try { from = await api("/api/pay-from", { company: state.company }); } catch (err) { say(err.message); return; }
   const amountBox = h("input", { name: "amount", inputmode: "decimal", required: true, value: money(owed[0].owed_at_end).replace(/,/g, "") });
   const accountBox = h("select", { name: "account", onchange: (e) => { const a = owed.find((x) => x.code === e.target.value); if (a) amountBox.value = money(a.owed_at_end).replace(/,/g, ""); } },
-    owed.map((a) => h("option", { value: a.code }, `${a.title} · ${dollars(a.owed_at_end)} owed`)));
+    owed.map((a) => h("option", { value: a.code }, `${a.title}, ${dollars(a.owed_at_end)} owed`)));
   formDialog({
     title: "Record a sales tax payment",
     intro: "Record what you paid the tax office. The tax owed goes down by the amount, and so does the account it was paid from.",
