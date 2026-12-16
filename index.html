@@ -3308,6 +3308,49 @@ td:last-child > .btn.icon.more { margin-inline-end: -13px; }
 a.card-link svg { transform: translateX(4px); }
 /* The year card's "Month by month" chevron ends on the content edge, like the figures above it. */
 .card.year .year-months > .disclosure-toggle svg { margin-inline-end: -3px; }
+/* pass 41: side pane header edges match the row content (3px rail + s4) */
+@media screen and (min-width: 861px) {
+  .trade-pane > header { padding-inline: calc(var(--s4) + 3px) var(--s4); }
+}
+@media screen and (min-width: 861px) {
+  /* the same gutter on header and list, so "Back to list" ends on the amounts with classic or overlay scrollbars */
+  .trade-pane > header { overflow: hidden; scrollbar-gutter: stable; }
+  .trade-pane > .trade-pane-records { scrollbar-gutter: stable; }
+}
+/* pass 41: on a wide screen rows are padded s5, so the hairline between them starts at s5 too, on the content's edge */
+@media screen and (min-width: 861px) {
+  .rows > li + li:not(.rday) > .row { background-size: calc(100% - var(--s5)) 1px; }
+}
+/* pass 41: a quiet (text) button that ends a row puts its words, not its padding, on the content edge */
+@media screen and (min-width: 861px) {
+  .backup-actions > .btn.quiet:last-child, .card > header > .btn.quiet:last-child { margin-inline-end: calc(-1 * var(--s2) - 1px); }
+}
+@media screen and (min-width: 1100px) {
+  /* pass 41: Records' two halves sit on the same columns as the Business and Books cards above, the line in the gap between */
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu { column-gap: var(--s5); }
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu li + li { position: relative; }
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu li + li > * { border-left: 0; }
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu li + li::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--s5) / -2); width: 1px; background: var(--divider); }
+}
+@media screen and (min-width: 861px) {
+  .me-card .actions > .btn.quiet:is(:last-child, :has(+ [hidden]:last-child)) { margin-inline-end: calc(-1 * var(--s2) - 1px); }
+}
+@media screen and (min-width: 861px) {
+  /* pass 41: the attention list's chevrons end on the card header's edge ("As of Dec 10"), like every other row arrow */
+  .queue .arrow svg { transform: translateX(5px); }
+}
+@media screen and (min-width: 1120px) {
+  /* pass 41: the two balance tiles use the cards' side padding, so their icon and chevron share the attention card's edges below */
+  .overview-workspace .overview-balances .metric { padding-inline: var(--s5); }
+}
+@media screen and (min-width: 1200px) {
+  /* pass 41: the bank and close cards split on the same line as the sales card and the attention card above them */
+  .grid.two.ov-tail { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: var(--s5); }
+}
+/* pass 41: a fold's chevron ends on the card's content edge, under the figures above it, not 3px inside */
+.mobile-disclosure > .disclosure-toggle svg { margin-inline-end: -3px; }
+/* pass 41: a menu row's chevron ends on the content edge, under "Sign out" and the card header controls, as every other row arrow does */
+.menu a > svg:last-child { transform: translateX(5px); }
 
 </style>
 </head>
@@ -6529,7 +6572,8 @@ function accountsCard(accounts) {
       toggle.setAttribute("aria-pressed", String(all));
       draw(all);
       toggle.firstChild.textContent = all ? `Hide ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries` : `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`;
-    } }, h("span", {}, `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`));
+      toggle.lastChild.replaceChildren(icon(all ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"));
+    } }, h("span", {}, `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`), h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
     section.append(toggle);
   }
   return section;
@@ -7367,6 +7411,8 @@ function tradeDoc(t, route, no) {
     api("/api/document", { company: state.company, no, as_of: to }),
     api("/api/documents", { company: state.company, kind: t.kind, as_of: to }).catch(() => null),
   ]), ([d, all]) => {
+    // A number belongs to one kind of document: an invoice's number opened under Bills goes to the invoice, not a bill page.
+    if (d.kind && d.kind !== t.kind) { const home = d.kind === "invoice" ? "invoices" : "bills"; location.replace(`#/${home}/${no}`); return h("div", {}); }
     const title = `${t.One} ${d.reference}`;
     document.getElementById("title").textContent = title;
     document.title = `${title} · ${company().name}`;
