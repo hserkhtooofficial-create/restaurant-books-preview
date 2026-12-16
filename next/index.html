@@ -3076,6 +3076,11 @@ td:not(.num) > .st { justify-content: flex-start; }
   .rows .row.stack.dec.keyed { grid-template-columns: 36px minmax(0, 1fr) auto !important; }
   .rows .row.stack.dec.keyed > .rv { grid-column: 3 !important; justify-self: end; justify-content: flex-end; }
 }
+/* A settings row on a phone: the name gives way to its note, so the chevron always stays inside the card. */
+@media (max-width: 860px) {
+  .card.setmenu .menu .grow { flex: 1 1 auto; min-width: 0; }
+  .card.setmenu .menu a > svg:last-child { flex: none; }
+}
 
 </style>
 </head>
