@@ -5120,7 +5120,7 @@ const SETTINGS_PAGES = [
   ]],
 ];
 /** On a wide screen each group's name stands to the left of its list, with one line on what the group is for. */
-const SETTINGS_GROUP_NOTE = { Business: "Who the books belong to, who can use them and where the figures come from.", Books: "How the books are kept: the accounts, the months and the choices behind them.", Records: "Copies of the books and a record of every change." };
+const SETTINGS_GROUP_NOTE = { Business: "The business, the people who use its books and its connected accounts.", Books: "The accounts, the months and how each choice is recorded.", Records: "Copies of the books and a record of every change." };
 function settings(route) {
   const sub = route && route.parts ? route.parts[1] : null;
   const page = sub && SETTINGS_PAGES.flatMap(([, items]) => items).find((x) => x.id === sub);
