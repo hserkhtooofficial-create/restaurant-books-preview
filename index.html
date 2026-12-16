@@ -3414,6 +3414,18 @@ a.card-link svg { transform: translateX(4px); }
   .card.receipts ul.plist > li:has(> .ps .st) > .sub { grid-column: 1 / -1; }
 }
 
+/* Pass 44. On a phone each report line sizes its own figure, so a short amount leaves its room to the label
+   ("DoorDash payouts on their way" stays on one line); figures still end on one right edge. */
+@media (max-width: 860px) {
+  .table-wrap.sheet tbody tr, .table-wrap.sheet tfoot tr { display: flex; align-items: stretch; }
+  .table-wrap.sheet tbody td:first-child, .table-wrap.sheet tfoot td:first-child { flex: 1 1 auto; width: auto; min-width: 0; }
+  .table-wrap.sheet tbody td:not(:first-child), .table-wrap.sheet tfoot td:not(:first-child) { flex: none; height: auto; }
+  .table-wrap.sheet tbody td:first-child { height: auto; }
+  .table-wrap.sheet tbody tr:not(.section) td:first-child { min-height: 44px; }
+  /* Rows laid out this way don't merge borders, so a total's rule replaces the line above it rather than doubling it. */
+  .table-wrap.sheet tr:has(+ tr:is(.total, .grand, .subtotal)) td { border-bottom-color: transparent; }
+}
+
 </style>
 </head>
 <body>
