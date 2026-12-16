@@ -3317,6 +3317,10 @@ a.card-link svg { transform: translateX(4px); }
   .trade-pane > header { overflow: hidden; scrollbar-gutter: stable; }
   .trade-pane > .trade-pane-records { scrollbar-gutter: stable; }
 }
+/* pass 41: on a wide screen rows are padded s5, so the hairline between them starts at s5 too, on the content's edge */
+@media screen and (min-width: 861px) {
+  .rows > li + li:not(.rday) > .row { background-size: calc(100% - var(--s5)) 1px; }
+}
 
 </style>
 </head>
