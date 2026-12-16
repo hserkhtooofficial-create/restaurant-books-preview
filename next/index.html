@@ -7383,7 +7383,8 @@ function trade(route) {
       party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`, null, null, null,
         // On a computer the card stands beside the headline at its height, so it says how this party pays instead of ending in empty space.
         { noteFirst: true, below: ((settled) => settled.length ? heroFacts([
-          ["Last paid", shortDate(settled.reduce((m, d) => d.last_paid_on > m ? d.last_paid_on : m, ""), state.month.slice(0, 4))],
+          ["Last paid", ((iso) => iso.slice(0, 4) === state.month.slice(0, 4) ? shortDate(iso, iso.slice(0, 4))
+            : new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }))(settled.reduce((m, d) => d.last_paid_on > m ? d.last_paid_on : m, ""))],
           ["Pays in", `${Math.round(settled.reduce((n, d) => n + daysBetween(d.issued_on, d.last_paid_on), 0) / settled.length)} days`],
           ["On time", `${settled.filter((d) => !d.due_on || d.last_paid_on <= d.due_on).length} of ${settled.length}`]]) : null)(
           docs.filter((d) => d.status === "paid" && d.last_paid_on && d.issued_on)) }) : null);
