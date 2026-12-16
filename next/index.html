@@ -2528,8 +2528,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rows .row.stack > .rc { grid-column: 4 !important; grid-row: 1 / span 2 !important; }
 }
 /* A month still to come: last year's same month as a quiet outline, so the year's chart has no blank band. */
-.col .bar.ly { width: 50%; max-width: 22px; transform: translateX(-50%); background: transparent; border: 1.5px dashed var(--line-strong, var(--faint)); border-bottom: 0; opacity: 0.7; }
-.key.ly { background: transparent; border: 1.5px dashed var(--line-strong, var(--faint)); opacity: 0.8; }
+.col .bar.ly { width: 50%; max-width: 22px; transform: translateX(-50%); background: var(--divider); border: 1.5px dashed var(--line-strong); border-bottom: 0; }
+.key.ly { background: var(--divider); border: 1.5px dashed var(--line-strong); }
 .year .chart-sum .ly-key .k { color: var(--muted); }
 
 </style>
