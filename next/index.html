@@ -3262,7 +3262,8 @@ function actionButton(label, cls, work, busyLabel) {
 const state = {
   me: { signin_on: false, user: null },
   companies: [],
-  company: localStorage.getItem("rb.company") || "",
+  // A link can name the business (?company=...); otherwise the one opened last.
+  company: new URLSearchParams(location.search).get("company") || localStorage.getItem("rb.company") || "",
   month: localStorage.getItem("rb.month") || "",
 };
 function company() { return state.companies.find((c) => c.id === state.company); }
@@ -3349,13 +3350,19 @@ function openMore() {
     h("ul", { class: "menu" }, shownSections().filter((s) => !s.short).map((s) => h("li", {},
       h("a", { href: link([s.id]), onclick: close, "aria-current": s.id === here ? "page" : null }, tile(s.icon, s.tone), h("span", { class: "grow" }, s.label), icon(CHEVRON)))))));
 }
+function rememberBusiness(id) {
+  state.company = id;
+  localStorage.setItem("rb.company", id);
+  // A business named in the address would win on the next reload, so it leaves the address once another is picked.
+  const q = new URLSearchParams(location.search);
+  if (q.has("company")) { q.delete("company"); history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + location.hash); }
+}
 function openBusinessSwitcher() {
   openDialog((close) => {
     const pick = (id) => {
       close();
       if (id !== state.company) {
-        state.company = id;
-        localStorage.setItem("rb.company", id);
+        rememberBusiness(id);
         location.hash = link(["overview"]);
         render();
       }
@@ -3393,7 +3400,7 @@ async function addBusinessDialog() {
     onSubmit: async (data) => {
       const made = await send("/api/companies/new", { name: data.get("name"), kind: data.get("kind"), year_starts: Number(data.get("year_starts")), time_zone: data.get("time_zone") });
       state.companies = await api("/api/companies");
-      state.company = made.id; localStorage.setItem("rb.company", made.id);
+      rememberBusiness(made.id);
       location.hash = link(["overview"]);
       refresh(`${data.get("name")} is set up with its own books.`);
     },
