@@ -5434,7 +5434,7 @@ function sales(route) {
 function phoneClip(wrap, count, noun, keep = 5) {
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
   const list = wrap.querySelector("ul.plist:not(.ptotal), ul.rows");
-  if (!list) return wrap;
+  if (!list || !list.parentNode) return wrap;
   wrap.classList.add("clip");
   const more = h("button", { class: "more-row phone-row", type: "button", onclick: () => { wrap.classList.remove("clip"); more.remove(); } },
     `Show all ${count} ${noun}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
