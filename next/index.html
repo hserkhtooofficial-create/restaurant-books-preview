@@ -2904,6 +2904,8 @@ td:not(.num) > .st { justify-content: flex-start; }
   .namebar { grid-template-columns: minmax(0, 1fr) 132px; column-gap: var(--s4); }
   .tbn { grid-template-columns: 52px minmax(0, 1fr) 132px; column-gap: var(--s4); }
 }
+/* The rail's colour runs the full height of a long page, also where the page is printed or shown inside another app's frame. */
+@media screen and (min-width: 861px) { .app { background: linear-gradient(to right, var(--rail) var(--side), transparent var(--side)); } }
 
 </style>
 </head>
