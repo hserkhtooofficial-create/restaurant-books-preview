@@ -2131,7 +2131,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 }
 
 @media screen and (min-width: 1200px) {
-  .expense-workspace { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: var(--s5); }
+  .expense-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .expense-workspace th, .expense-workspace td { padding-inline: var(--s2); }
   .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
   .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
@@ -2634,6 +2634,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .acct-group th:first-child { width: 96px; }
   .acct-group th:last-child { width: 172px; }
   .acct-group th:nth-child(3):not(:last-child) { width: 128px; }
+}
+@media (min-width: 861px) {
+  /* Where the money went, full width under the receipts: two columns of categories, so neither card ends short of the other. */
+  .expense-workspace .cat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 4), auto); grid-auto-flow: column; column-gap: var(--s8); row-gap: 20px; padding-bottom: var(--s6); }
 }
 
 </style>
@@ -6767,7 +6771,7 @@ function expenses() {
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Where the money went"), h("span", { class: "muted small" }, "Paid without a bill, by cost account")),
-      h("ul", { class: "cat-bars" }, e.by_category.map((c) => h("li", {},
+      h("ul", { class: "cat-bars", style: `--rows:${Math.ceil(e.by_category.length / 2)}` }, e.by_category.map((c) => h("li", {},
         h("div", { class: "cat-row" }, h("span", { class: "grow" }, h("span", { class: "cat-t" }, c.title), c.count > 1 ? h("span", { class: "muted small cat-n" }, plural(c.count, "purchase")) : null),
           h("span", { class: "num" }, dollars(c.amount)), h("span", { class: "muted small share" }, ((p) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`))((c.amount * 100) / (t.amount || 1)))),
         h("div", { class: "cat-track" }, h("span", { style: `width:${Math.max(2, Math.round((c.amount * 100) / (t.amount || 1)))}%` })))))) : null;
