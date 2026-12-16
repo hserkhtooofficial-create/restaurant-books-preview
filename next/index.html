@@ -5923,7 +5923,8 @@ function accessCard(people) {
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null].filter(Boolean).join(", "),
-      flag: h("span", { class: "rx" }, p.last_signed_in ? `Signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "Not signed in yet"),
+      // Whoever is reading this is signed in right now, so their own row says so rather than an earlier date.
+      flag: h("span", { class: "rx" }, p.id === me.id ? "Signed in now" : p.last_signed_in ? `Signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "Not signed in yet"),
       onclick: p.id === me.id || viewOnly() ? null : () => memberDialog(p) }))));
 }
 
@@ -6232,13 +6233,16 @@ function connectionsCard(con) {
     [k.state === "paused" ? "Resume" : "Pause", () => pause(k)],
   ].filter(Boolean), k.name);
   const where = (k) => k.state === "needs-keys" ? "waiting for permission" : k.synced_through ? fedThrough(k.synced_through) : "nothing brought in yet";
+  const into = (k) => k.channel ? "Payouts to " + shortAccount(k.deposit_title || k.deposit_account) : k.account ? `Account ${k.account} in the books` : k.target || "";
   return h("section", { class: "card", "aria-labelledby": "h-conn" },
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
-        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", "))) },
+        // On a phone the Feeds column folds into the row, so each connection still says where its lines land.
+        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, [h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", ")),
+          into(k) ? h("span", { class: "sub phone-only" }, into(k)) : null]) },
         // The service's own column already names a bank or card, so this one says where its lines go in the books.
-        { label: "Feeds", phone: false, cell: (k) => k.channel ? "Payouts to " + shortAccount(k.deposit_title || k.deposit_account) : k.account ? `Account ${k.account} in the books` : k.target || "" },
+        { label: "Feeds", phone: false, cell: (k) => into(k) },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
         con.connections.some((k) => k.state === "needs-keys" || k.state === "paused") && { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
         { label: "", phone: false, cell: (k) => actions(k) },
@@ -6885,7 +6889,8 @@ function whatOf(r) {
 
 function expenses() {
   const { from, to } = range();
-  frame("Expenses", `As of ${longDate(asOf(to))}`);
+  // The page counts the month's purchases, a span like any other: a whole month says nothing under the pill, a part month its dates.
+  frame("Expenses", spanOf(from, asOf(to)));
   screen("expenses", () => api("/api/expenses", { company: state.company, from, to }), (e) => {
     const t = e.totals, w = e.waiting;
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
