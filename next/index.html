@@ -6494,9 +6494,10 @@ function trade(route) {
       const partySummary = h("div", { class: "metrics" },
         metric(t.party === "customer" ? "Customers owe you" : "You owe suppliers", owing.reduce((n, p) => n + p.owed, 0),
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
-          // The total on the left, how many owe on the right, and the biggest ones in the key.
+          // The total on the left, how many owe on the right, and its age in the key.
           { side: owing.length ? [`${owing.length} of ${people.length}`, "have a balance"] : null,
-            below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}`, toggle: `By ${t.party}` }) : null,
+            // How old the balance is, not who owes it: the names and amounts are the list right under this card.
+            below: owing.length ? agingStrip(live, asOf(to)) : null,
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
