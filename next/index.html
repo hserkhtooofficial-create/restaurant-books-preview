@@ -2341,6 +2341,29 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .entries .rows .row .rn { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: pretty; }
 }
 
+/* Batch 3, desktop. A list of rows that has a wide card to itself reads as a table: the name, then its detail in a
+   column of its own, then the amount, all on one line and centred, instead of a phone row stretched across the screen. */
+.rows { container: rows / inline-size; }
+@container rows (min-width: 760px) {
+  .rows .row { grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(120px, auto); grid-template-rows: auto; column-gap: var(--s5); min-height: 56px; padding-top: 10px; padding-bottom: 10px; }
+  .rows .row.go { grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(120px, auto) 16px; }
+  .rows .row.nolead { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(120px, auto); }
+  .rows .row.nolead.go { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(120px, auto) 16px; }
+  .rows .row > .avatar, .rows .row > .tile { grid-row: 1 !important; }
+  .rows .row .rn { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; }
+  .rows .row .rs { grid-column: 3 !important; grid-row: 1 !important; align-self: center !important; -webkit-line-clamp: 2; }
+  .rows .row > .rv { grid-column: 4 !important; grid-row: 1 !important; align-self: center !important; flex-direction: row; align-items: center; gap: var(--s3); }
+  .rows .row > .rc { grid-column: 5 !important; grid-row: 1 !important; }
+  .rows .row.nolead .rn { grid-column: 1 !important; }
+  .rows .row.nolead .rs { grid-column: 2 !important; }
+  .rows .row.nolead > .rv { grid-column: 3 !important; }
+  .rows .row.nolead > .rc { grid-column: 4 !important; }
+  /* A row with no detail lets its name run across the detail's column. */
+  .rows .row .rn:last-child { grid-column: 2 / 4 !important; }
+  .rows .row.nolead .rn:last-child { grid-column: 1 / 3 !important; }
+  .rows .rday { padding: 10px var(--s5) 8px; }
+}
+
 </style>
 </head>
 <body>
