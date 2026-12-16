@@ -2728,7 +2728,7 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 
 /* Owner's decisions on a computer: the question and its answer side by side, so the row's width carries both. */
 @media (min-width: 861px) {
-  .rows .row.dec > .rm { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: var(--s6); align-items: center; }
+  .rows .row.dec > .rm { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--s6); align-items: center; }
   .rows .row.dec > .rm > .rs { margin-top: 0; color: var(--text); }
   .rows .row.stack.dec > .rm { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .rows .row.stack.dec .rn { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; }
@@ -2739,6 +2739,16 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rows .row.dec.keyed > .rm > .rs { color: var(--muted); }
   .rows .row.stack.dec { min-height: 56px; }
 }
+
+/* Overview: the bank card ends on the month's money in and out, pinned to its foot beside the close checklist. */
+.ov-tail > .acct-card { display: flex; flex-direction: column; }
+.acct-card > .inout { margin: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--divider); }
+.acct-card > .inout > div { padding: var(--s4) var(--s5); }
+.acct-card > .inout > div + div { border-left: 1px solid var(--divider); }
+.acct-card > .inout dt { color: var(--muted); font-size: var(--f-xs); }
+.acct-card > .inout dd { margin: 4px 0 0; font-size: var(--f-md, 1rem); font-weight: 600; color: var(--text); }
+.acct-card > .inout dd.in { color: var(--ok); }
+@media (max-width: 860px) { .acct-card > .inout > div { padding: var(--s3) var(--s4); } }
 
 </style>
 </head>
@@ -3665,7 +3675,7 @@ function partsStrip(items, o = {}) {
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
       // The card's own figure is not repeated: its line gives the share in the figure column, so no line ends empty.
-      h("span", { class: "hp" }, o.pct === false || l.onCard ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `${pct(i)} of ${o.of || "the total"}`) : amt(l)))),
+      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `of ${o.of || "the total"}`) : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
@@ -3775,9 +3785,8 @@ function overview() {
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
         trendChart(d.trend.map((m) => ({ month: m.month, a: m.revenue, b: m.net_income })), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" })) : null,
       h("div", { class: "grid two ov-tail" },
-        h("section", { class: "card", "aria-labelledby": "h-accounts" },
+        h("section", { class: "card acct-card", "aria-labelledby": "h-accounts" },
           h("header", {}, h("h2", { id: "h-accounts" }, d.accounts.length === 1 ? "Bank account" : d.accounts.some((a) => /card/i.test(a.kind || a.title || "")) ? "Bank and card accounts" : "Bank accounts"), h("a", { href: link(["reconciliation"]) }, "Reconcile")),
-          d.accounts.length && (d.receivables || d.payables) ? h("p", { class: "card-note" }, `In ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, `, h("span", { class: "in nw" }, `${dollars(d.money_in)} came in`), " and ", h("span", { class: "nw" }, `${dollars(d.money_out)} went out`), ".") : null,
           d.accounts.length ? table({
             stack: true,
             columns: [
@@ -3788,7 +3797,11 @@ function overview() {
               { label: "In the books", num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
             ],
             rows: d.accounts,
-          }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances.")),
+          }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
+          // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
+          d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
+            h("div", {}, h("dt", {}, `Came in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Went out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
