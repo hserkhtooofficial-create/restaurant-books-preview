@@ -3426,6 +3426,22 @@ a.card-link svg { transform: translateX(4px); }
   .table-wrap.sheet tr:has(+ tr:is(.total, .grand, .subtotal)) td { border-bottom-color: transparent; }
 }
 
+/* Pass 47: on a computer the Entries toolbar is one row, so the search, the status menu and New entry share one height. */
+@media screen and (min-width: 1060px) {
+  .ledger-card > .filters .field :is(input, select) { min-height: 36px; }
+  .ledger-card > header > .btn { min-height: 36px; }
+}
+
+/* Pass 47: on a computer the Statements card and the month's transactions beside it end on one line; the statement
+   buttons sit at the foot of their card, and any spare height opens above them rather than under the card. */
+@media screen and (min-width: 1200px) {
+  .acct-split { align-items: stretch; }
+  .acct-split > :first-child { position: static; display: flex; flex-direction: column; }
+  .acct-split > :first-child > .card-actions { margin-top: auto; }
+  .acct-split > section:last-child { display: flex; flex-direction: column; }
+  .acct-split > section:last-child > :last-child { margin-top: auto; }
+}
+
 </style>
 </head>
 <body>
@@ -5309,9 +5325,13 @@ function reconciliation(route) {
         txns.length ? [((cols) => {
             // A computer shows the first 8 lines and a Show all row, so the table ends near the statements beside it, as a phone does, so a busy month doesn't run on.
             const box = h("div", { class: "wide-only" });
-            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, 8), (t) => line(t).href),
-              !all && txns.length > 8 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
-            draw(txns.length <= 10);
+            // The two cards sit side by side and end on one line, so the number of lines shown follows the statements beside
+            // them: a transaction row is a little taller than a statement row, and this card adds a Show all row and a total.
+            const sts = bank.reconciliations.filter((r) => r.account === account).length;
+            const first = Math.max(5, Math.min(8, Math.round(((sts <= 6 ? sts : 5) * 48 + 16) / 55)));
+            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, first), (t) => line(t).href),
+              !all && txns.length > first ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            draw(txns.length <= first + 2);
             return box;
           })([
             { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
