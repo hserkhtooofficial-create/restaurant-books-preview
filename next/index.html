@@ -2491,27 +2491,30 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .business .label { font-size: var(--f-xs); font-weight: 500; }
 .mlist .myear { letter-spacing: 0; }
 @media print { .metric.hero { box-shadow: none; } }
-/* Settings on a wide screen: the group's name and what it is for on the left, its pages as one quiet list on the right, the
-   way a desktop settings page reads. Every row lines up the same whatever its description's length. */
+/* Settings on a wide screen: each group is one card that names itself in its header, Business and Books side by side,
+   Records across the full width with its two pages side by side, so no column is left holding a label beside white space. */
 .settings-workspace .gdesc { display: none; }
 @media screen and (min-width: 861px) {
-  .settings-workspace > .setmenu:not(.me) { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s7); align-items: start; }
-  .settings-workspace > .setmenu:not(.me) > .overline { grid-column: 1; padding: var(--s4) 0 0; font-size: var(--f-base); color: var(--ink); }
-  .settings-workspace > .setmenu:not(.me) > .gdesc { display: block; grid-column: 1; margin: var(--s1) 0 0; font-size: var(--f-sm); line-height: 1.5; color: var(--muted); max-width: 32ch; }
-  .settings-workspace > .setmenu:not(.me) .menu { grid-column: 2; grid-row: 1 / span 2; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  .settings-workspace > .setmenu:not(.me) .menu li + li > * { border-top: 1px solid var(--divider); }
-  .settings-workspace > .setmenu:not(.me) .menu a { display: flex; align-items: center; gap: var(--s4); min-height: 76px; height: auto; padding: var(--s4) var(--s5); background: none; border: 0; border-radius: 0; box-shadow: none; }
-  .settings-workspace > .setmenu:not(.me) .menu a:hover { background-color: var(--hover); text-decoration: none; }
-  .settings-workspace > .setmenu:not(.me) .menu .grow { flex: 1 1 auto; padding-top: 0; }
-  .settings-workspace > .setmenu:not(.me) .menu .mdesc { margin-top: 2px; }
-  .settings-workspace > .setmenu:not(.me) .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); }
-  .settings-workspace > .setmenu:not(.me) .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); }
+  .settings-workspace, .settings-workspace:is(*) { grid-template-columns: minmax(0, 1fr) !important; gap: var(--s5) !important; align-items: start; }
+  .settings-workspace > .setmenu { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; padding: 0; box-shadow: none; }
+  .settings-workspace > .setmenu > .overline { display: block; padding: var(--s5) var(--s5) 0; margin: 0; font-size: var(--f-base); font-weight: 600; color: var(--ink); }
+  .settings-workspace > .setmenu > .gdesc { display: block; padding: var(--s1) var(--s5) var(--s4); margin: 0; font-size: var(--f-sm); line-height: 1.45; color: var(--muted); }
+  .settings-workspace > .setmenu .menu { display: block; padding: 0; margin: 0; border-top: 1px solid var(--divider); background: none; border-radius: 0; overflow: visible; }
+  .settings-workspace > .setmenu .menu li + li > * { border-top: 1px solid var(--divider); background-image: none; }
+  .settings-workspace > .setmenu .menu a { display: flex; align-items: center; gap: var(--s4); min-height: 72px; height: auto; padding: var(--s4) var(--s5); background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .settings-workspace > .setmenu .menu a:hover { background-color: var(--hover); text-decoration: none; }
+  .settings-workspace > .setmenu .menu a > .tile { grid-row: auto; }
+  .settings-workspace > .setmenu .menu .grow { flex: 1 1 auto; padding-top: 0; white-space: normal; overflow: visible; font-weight: 600; }
+  .settings-workspace > .setmenu .menu .mdesc { display: block; margin-top: 2px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
+  .settings-workspace > .setmenu .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); white-space: nowrap; text-align: end; }
+  .settings-workspace > .setmenu .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); flex: none; }
+  .settings-workspace > .setmenu.me > .me-card { border-top: 1px solid var(--divider); padding: var(--s4) var(--s5); background: none; border-radius: 0; }
 }
-@media screen and (min-width: 861px) {
-  .settings-workspace > .setmenu.me { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s7); align-items: start; background: none; border: 0; border-radius: 0; overflow: visible; padding-top: 0; }
-  .settings-workspace > .setmenu.me > .overline { grid-column: 1; padding: var(--s4) 0 0; font-size: var(--f-base); color: var(--ink); }
-  .settings-workspace > .setmenu.me > .gdesc { display: block; grid-column: 1; margin: var(--s1) 0 0; font-size: var(--f-sm); line-height: 1.5; color: var(--muted); max-width: 32ch; }
-  .settings-workspace > .setmenu.me > .me-card { grid-column: 2; grid-row: 1 / span 2; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s4) var(--s5); }
+@media screen and (min-width: 1100px) {
+  .settings-workspace, .settings-workspace:is(*) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .settings-workspace > .setmenu.me, .settings-workspace > .setmenu.g-records { grid-column: 1 / -1; }
+  .settings-workspace > .setmenu.g-records .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-workspace > .setmenu.g-records .menu li + li > * { border-top: 0; border-left: 1px solid var(--divider); }
 }
 
 </style>
@@ -5133,7 +5136,7 @@ function settings(route) {
     };
     if (!page) {
       return h("div", { class: "settings-workspace" }, accountCard(),
-        ...SETTINGS_PAGES.map(([group, items]) => h("section", { class: "card setmenu", "aria-label": group },
+        ...SETTINGS_PAGES.map(([group, items]) => h("section", { class: `card setmenu g-${group.toLowerCase()}`, "aria-label": group },
         h("h2", { class: "overline" }, group), h("p", { class: "gdesc" }, SETTINGS_GROUP_NOTE[group] || ""),
         h("ul", { class: "menu" }, items.map((it) => (it.id === "backup" && state.me.signin_on && !isOwner()) ? null : h("li", {},
           h("a", { href: link(["settings", it.id]) }, tile(it.icon, it.tone), h("span", { class: "grow" }, it.label, h("span", { class: "mdesc" }, it.desc)), notes[it.id] ? h("span", { class: "mnote" }, notes[it.id]) : null, icon(CHEVRON))))))));
