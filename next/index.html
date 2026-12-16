@@ -2428,6 +2428,8 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 .sheet tr.total .cmp, .sheet tr.grand .cmp, .sheet tr.subtotal .cmp { color: var(--muted); }
 .sheet th.cmp { color: var(--muted); }
 @media (max-width: 860px) { .sheet .cmp { display: none; } }
+/* Between the phone and a wide window, the change column gives way so account names keep to one line. */
+@media (min-width: 861px) and (max-width: 1179px) { .sheet .cmp.chg { display: none; } }
 
 /* A row's own "…" button sits flush with the card's right edge, like the header's button above it. */
 td:last-child:has(> .btn.more:only-child) { width: 1%; text-align: right; white-space: nowrap; }
@@ -4931,7 +4933,7 @@ function reports(route) {
     h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), shareCell(total), cmpCells(total, list.reduce((a, f) => a + (f.prev || 0), 0))),
   ];
   const sheet = (rows) => h("div", { class: "table-wrap sheet" + (share ? " with-share" : "") }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, prior ? curHead : "Amount"), share ? h("th", { scope: "col", class: "num share" }, `% of ${sellsOverCounter() ? "sales" : "income"}`) : null,
-    prior ? [h("th", { scope: "col", class: "num cmp" }, prevHead), h("th", { scope: "col", class: "num cmp" }, "Change")] : null)), h("tbody", {}, rows)));
+    prior ? [h("th", { scope: "col", class: "num cmp" }, prevHead), h("th", { scope: "col", class: "num cmp chg" }, "Change")] : null)), h("tbody", {}, rows)));
   const params = { company: state.company, from, to };
   if (kind === "income") {
     screen("the report", () => Promise.all([api("/api/report/income", params), which === "month" ? api("/api/overview", { company: state.company, ...range() }).catch(() => null) : null, priorOf("/api/report/income")]), ([r0, ov, p]) => {
@@ -5977,7 +5979,7 @@ function connectionsCard(con) {
     h("header", {}, h("h2", { id: "h-conn" }, "Accounts and services"), viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => connectDialog(con) }, icon("M12 5v14|M5 12h14"), "Connect")),
     con.connections.length ? table({
       columns: [
-        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
+        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", "))) },
         // The service's own column already names a bank or card, so this one says where its lines go in the books.
         { label: "Feeds", phone: false, cell: (k) => k.channel ? "Payouts to " + shortAccount(k.deposit_title || k.deposit_account) : k.account ? `Account ${k.account} in the books` : k.target || "" },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
