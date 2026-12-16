@@ -3264,6 +3264,25 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .acct-card ul.plist > li > .ps .pbank { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 }
 
+/* Pass 38: a name only gives way to the amount on its own line. Each row has three columns: the words, a spare column, and
+   its amount. The name spans the words and the spare column; the status on line 2 spans the spare column and the amount.
+   So a longer status ("Due in 15 days"), or a bigger amount in another row, never narrows a name: the same name reads the
+   same in every row and every month's list. The grey line keeps to the words' column, so it never runs under a status, and
+   amounts and statuses still end on the one right edge. */
+@media (max-width: 860px) {
+  ul.plist { grid-template-columns: minmax(0, 1fr); }
+  ul.plist > li { grid-template-columns: minmax(0, 1fr) auto max-content; }
+  ul.plist > li > .pt { grid-area: 1 / 1 / 2 / 3; }
+  ul.plist > li > .pa { grid-area: 1 / 3; }
+  ul.plist > li > .sub { grid-area: 2 / 1; }
+  ul.plist > li > .ps { grid-area: 2 / 2 / 3 / 4; }
+  ul.plist > li:not(:has(> .pa)) > .pt { grid-column: 1 / -1; }
+  ul.plist > li:not(:has(> .ps)) > .sub { grid-column: 1 / 3; }
+  .acct-group ul.plist > li > .pt { grid-column: 1 / -1; }
+  .acct-group ul.plist > li > .pa { grid-area: 2 / 2 / 3 / 4; }
+  .acct-group ul.plist > li > .sub { grid-column: 1 / 2; }
+}
+
 </style>
 </head>
 <body>
