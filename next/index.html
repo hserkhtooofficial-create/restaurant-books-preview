@@ -3383,10 +3383,10 @@ a.card-link svg { transform: translateX(4px); }
 }
 /* Sheets (More, Businesses): each divider starts where the row's words start, after the tile or the initials. */
 .dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s5) - 46px) 1px; }
-.dialog .sheetlist .menu li + li > :has(> .initial) { background-size: calc(100% - var(--s5) - 40px) 1px; }
+.dialog .sheetlist .menu li + li > :has(> .initial), .dialog .sheetlist .menu li + li > .pick:has(> svg:first-child) { background-size: calc(100% - var(--s5) - 40px) 1px; }
 @media (max-width: 860px) {
   .dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s4) - 46px) 1px; }
-  .dialog .sheetlist .menu li + li > :has(> .initial) { background-size: calc(100% - var(--s4) - 40px) 1px; }
+  .dialog .sheetlist .menu li + li > :has(> .initial), .dialog .sheetlist .menu li + li > .pick:has(> svg:first-child) { background-size: calc(100% - var(--s4) - 40px) 1px; }
 }
 
 </style>
