@@ -3120,38 +3120,12 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 /* A statement still being matched works its tie in the top card on a computer, so its lists run the full width. */
 @media screen and (min-width: 861px) { .stmt-work.stmt-work:has(> .stmt-main:not(:empty) + section.narrow-only) { display: flex; } }
 
-/* Pass 29, alignment as a rule: on a phone every list row is two fixed columns. The name and its grey line start on one
-   vertical line on the left; the amount and its status end on one vertical line on the right, the amount always on the first
-   line and the status always under it, so a long name or a wide amount never pushes a status sideways or onto another line. */
+/* Pass 29, alignment as a rule: on a phone every list row keeps the amount at the end of its first line and the status at
+   the end of its second, so amounts end on one vertical line and statuses end on the same line under them, whatever the
+   name's or the amount's length. Figures in every list use equal-width digits so cents line up down the column. */
 @media (max-width: 860px) {
-  .plist > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: baseline; align-content: center; }
-  .plist > li:has(> .sub, > .ps)::before { content: none; display: none; }
-  .plist > li > .pt { grid-column: 1; grid-row: 1; }
-  .plist > li > .pa { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; }
-  .plist > li > .sub { grid-column: 1; grid-row: 2; }
-  .plist > li > .ps { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; }
-
-  .plist > li > .pm, .plist > li > .pb { grid-column: 1 / -1; }
-  .plist > li > .pm { grid-row: 3; }
-  .plist > li > .pb { grid-row: 4; }
-
-  .rows .row:has(> .rv > :nth-child(2)) { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: baseline; align-content: center; padding-left: var(--s4); padding-right: var(--s4); }
-  .rows .row.go:has(> .rv > :nth-child(2)) { grid-template-columns: 36px minmax(0, 1fr) auto 16px; padding-right: var(--s4); }
-  .rows .row.nolead:has(> .rv > :nth-child(2)) { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--s4); }
-  .rows .row.nolead.go:has(> .rv > :nth-child(2)) { grid-template-columns: minmax(0, 1fr) auto 16px; }
-  .rows .row:has(> .rv > :nth-child(2))::before { content: none; display: none; }
-  .rows .row:has(> .rv > :nth-child(2)) > .avatar, .rows .row:has(> .rv > :nth-child(2)) > .tile { position: static; transform: none; grid-column: 1; grid-row: 1 / span 2; align-self: center; }
-  .rows .row:has(> .rv > :nth-child(2)) > .rc { position: static; transform: none; grid-column: -2; grid-row: 1 / span 2; align-self: center; }
-  .rows .row:has(> .rv > :nth-child(2)) .rn { grid-column: 2; grid-row: 1; }
-  .rows .row:has(> .rv > :nth-child(2)) .rs { grid-column: 2; grid-row: 2; }
-  .rows .row:has(> .rv > :nth-child(2)) > .rv > :first-child { grid-column: 3; grid-row: 1; justify-self: end; margin: 0; }
-  .rows .row:has(> .rv > :nth-child(2)) > .rv > :nth-child(2) { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
-  .rows .row.nolead:has(> .rv > :nth-child(2)) .rn, .rows .row.nolead:has(> .rv > :nth-child(2)) .rs { grid-column: 1; }
-  .rows .row.nolead:has(> .rv > :nth-child(2)) > .rv > * { grid-column: 2; }
-  .rows .row:has(> .rv > :nth-child(2)) .rs:has(> .rs-line) { display: flex; flex-direction: column; gap: 0; }
-  .rows .row:has(> .rv > :nth-child(2)) .rs > .rs-line, .rows .row:has(> .rv > :nth-child(2)) .rs > .rs-line:first-child { order: 0; flex: none; }
-  /* Money in every list sets its figures in equal widths, so cents line up down a column. */
-  .rows .rv, .plist .pa, .plist .ps { font-variant-numeric: tabular-nums lining-nums; }
+  .plist > li > .pa, .plist > li > .ps, .rows .rv, .rows .rv > * { font-variant-numeric: tabular-nums lining-nums; }
+  .plist > li > .ps { justify-content: flex-end; text-align: right; }
 }
 
 </style>
