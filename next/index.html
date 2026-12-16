@@ -2639,7 +2639,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media (min-width: 1200px) {
   /* An open year: its months on the left, what stands between it and closing on the right, ending level. */
   .year-split:not(.solo) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
-  .year-split:not(.solo) > .ys-chart > .chart { border-top: 0; height: 100%; }
+  .year-split:not(.solo) > .ys-chart > .chart { border-top: 0; height: 100%; box-sizing: border-box; }
+  .year-split:not(.solo) > .ys-chart > .chart .plot { flex: 1 1 auto; min-height: 220px; }
   .year-split:not(.solo) > .ys-check { border-left: 1px solid var(--line); }
   .year-split:not(.solo) .year-sub { border-top: 0; padding-top: var(--s5); }
 }
@@ -2651,6 +2652,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .bank-workspace > section[aria-labelledby="h-st"] > div:last-child > .table-wrap { flex: 1; }
   .bank-workspace > section[aria-labelledby="h-st"] > div:last-child > .table-wrap > table { height: 100%; }
 }
+
+/* Transactions on a computer: one date per day, a firmer line where a new day starts, and the description ahead of the accounts. */
+.ledger-card table.ledger tbody td { border-bottom-color: var(--divider); }
+.ledger-card table.ledger tbody tr:has(+ tr.day-start) > td { border-bottom-color: var(--line); }
+.ledger-card table.ledger td.c-fill { width: 56%; }
+.ledger-card table.ledger td.c-acc { width: 44%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 </style>
 </head>
@@ -3946,11 +3953,13 @@ function transactions(route) {
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
         // A computer reads the month as a ledger: a header row, the date in its own column, the accounts with room for their names.
         deskTable([
-          { label: "Date", cls: "c-date", cell: (v) => shortDate(v.date, state.month.slice(0, 4)) },
+          // Like the phone's day headings: the date shows once, on the first entry of its day.
+          { label: "Date", cls: "c-date", cell: (v, i) => i && rowsShown[i - 1].date === v.date ? "" : shortDate(v.date, state.month.slice(0, 4)) },
           { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, ""))) },
           { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
-          { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no)),
+          { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
+          (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
         narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
           title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: entryAmount(v), flag: entryState(v) }))]))),
@@ -4462,12 +4471,12 @@ function rowList(items) {
 }
 /** The same records as a real table on a computer: a header row and a column for each fact, so a date, a name and an
  *  amount line up down the page. A phone keeps the list of rows. `cols` are {label, num, cell, cls}; `href(r)` opens a row. */
-function deskTable(cols, rows, href) {
+function deskTable(cols, rows, href, rowCls) {
   return h("div", { class: "table-wrap wide-only" }, h("table", { class: "ledger" },
     h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.label)))),
-    h("tbody", {}, rows.map((r) => {
+    h("tbody", {}, rows.map((r, i) => {
       const to = href && href(r);
-      const tr = h("tr", { class: to ? "go" : null }, cols.map((c) => h("td", { class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.cell(r))));
+      const tr = h("tr", { class: [to ? "go" : "", rowCls ? rowCls(r, i) || "" : ""].join(" ").trim() || null }, cols.map((c) => h("td", { class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.cell(r, i))));
       if (to) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = to; });
       return tr;
     }))));
