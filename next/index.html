@@ -2409,6 +2409,9 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .report-aside .card.export .export-row > .btn { grid-column: 2; justify-self: start; }
 }
 
+/* A row's own "…" button sits flush with the card's right edge, like the header's button above it. */
+td:last-child:has(> .btn.more:only-child) { width: 1%; text-align: right; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -3067,7 +3070,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
   const body = h("tbody", {}, rows.map((r) => {
     const href = rowHref && rowHref(r);
     const tr = h("tr", { class: href ? "go" : null }, deskColumns.map((c, i) =>
-      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : ""].join(" ").trim() || null }, c.cell(r))));
+      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : ""].join(" ").trim() || null }, c.primary && c.num ? withSign(c.cell(r)) : c.cell(r))));
     if (href) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) { rowActivate?.(r); location.hash = href; } });
     return tr;
   }));
@@ -3153,8 +3156,8 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
 table.n = 0;
 /** On a phone a list reads like a statement in a banking app: every amount carries its dollar sign. "−1,234.00" becomes "−$1,234.00". */
 function signed(text) { return /^[−+]?\d[\d,]*\.\d\d$/.test(text) ? text.replace(/^([−+]?)/, "$1$") : text; }
-/** One money format on every screen and sheet: each figure standing on its own carries its dollar sign. Only the wide
-    ledger tables of a computer screen, where columns of figures sit under a heading, keep bare numbers. */
+/** One money format on every screen and sheet: each figure standing on its own carries its dollar sign. On a computer
+    screen a table's main amount column carries it too; only the side columns of figures (debits, credits, fees) stay bare. */
 function signAll(root) {
   root.querySelectorAll(".num, dd, .v, .hv, .big, td, strong").forEach((el) => {
     if (el.children.length || el.closest(".table-wrap.dual > table, input, .chart .axis, .ml, .totalrow, .dochead .big, .metric .v, .stat .v")) return;
