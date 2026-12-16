@@ -2875,6 +2875,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
 }
+/* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
+.plist .ps .small.due-soon { color: var(--warn); font-weight: 500; }
 
 </style>
 </head>
