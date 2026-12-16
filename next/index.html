@@ -6735,7 +6735,10 @@ function groupsOf(accounts, open) {
         h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`)),
       table({ stack: true, columns: [
         { label: "No.", cell: (a) => a.code },
-        { label: "Name", wide: true, cell: (a) => h("div", { class: "namebar" }, h("div", {}, h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, a.title), a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null),
+        { label: "Name", wide: true, cell: (a) => h("div", { class: "namebar" }, h("div", {}, h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, (/^(.+?) \(([^()]+)\)$/.exec(a.title || "") || [, a.title])[1]),
+          // As on the reports: "Equipment depreciation (to date)" is the name, the part in brackets is its grey second line.
+          ((m) => m ? h("span", { class: "sub" }, m[2].replace(/^./, (c) => c.toUpperCase())) : null)(/^(.+?) \(([^()]+)\)$/.exec(a.title || "")),
+          a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null),
           shareBar(a.balance || 0, whole, ({ asset: "what it owns", liability: "what it owes", equity: "the owner's stake", revenue: sellsOverCounter() ? "sales" : "income", expense: "costs" })[kind])) },
         inUse < rows.length && { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
         { label: kind === "revenue" || kind === "expense" ? "This year" : `On ${shortDate(today())}`, num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
