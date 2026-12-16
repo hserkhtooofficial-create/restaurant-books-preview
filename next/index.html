@@ -3038,6 +3038,17 @@ td:not(.num) > .st { justify-content: flex-start; }
   .card.receipts .plist > li > .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media screen and (min-width: 1200px) { .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 96px; } .acct-split > :first-child table { table-layout: fixed; width: 100%; } .acct-split > :first-child th:first-child, .acct-split > :first-child td:first-child { width: 31%; } .acct-split > :first-child th:last-child, .acct-split > :first-child td:last-child { width: 36%; padding-right: var(--s4, 16px); } .acct-split > :first-child td { white-space: nowrap; } }
+@media screen and (min-width: 1024px) { .dialog .entry-form > .entry-workspace { align-items: stretch; } .entry-workspace > .entry-details { background: var(--surface, #fff); border-color: var(--line); } .entry-workspace > .entry-editor { align-content: start; } }
+.entry-x { color: var(--ink-2, var(--muted)); } .entry-x:hover { color: var(--ink); }
+/* Exactly five lines in a top card's key on a wide screen: one row of five, so no line sits alone with an empty half beside it. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) { display: flex; justify-content: space-between; gap: var(--s5); }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) > li { display: flex; align-items: center; gap: 8px; border-top: 0; grid-column: auto; min-width: 0; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) :is(.hv, .hp) { min-width: 0; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) .hk { white-space: nowrap; }
+}
+/* Between a tablet and a wide screen the account names and their notes have no room beside each other in two columns: stack the last two cards. */
+@media screen and (min-width: 861px) and (max-width: 1199px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr); } }
 
 </style>
 </head>
