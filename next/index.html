@@ -3112,6 +3112,27 @@ a.card-link { display: inline-flex; align-items: center; gap: 2px; flex: none; c
 a.card-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.25; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Business details: the books' six facts under the year, each a way into its own settings page. */
+.bookfacts-card { grid-column: 1 / -1; }
+.bookfacts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bookfacts li { min-width: 0; border-top: 1px solid var(--line); }
+.bookfacts li:nth-child(odd) { border-right: 1px solid var(--line); }
+.bookfacts a { display: flex; flex-direction: column; gap: 2px; padding: var(--s4) var(--s5); color: inherit; text-decoration: none; min-height: 44px; }
+.bookfacts a:hover { background: var(--fill); }
+.bf-k { font-size: var(--f-sm); color: var(--muted); }
+.bf-v { font-size: 1.125rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bf-s { font-size: var(--f-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media screen and (min-width: 861px) {
+  .bookfacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bookfacts li, .bookfacts li:nth-child(odd) { border-right: 1px solid var(--line); }
+  .bookfacts li:nth-child(3n) { border-right: 0; }
+}
+@media screen and (min-width: 1200px) {
+  .bookfacts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bookfacts li:nth-child(3n) { border-right: 1px solid var(--line); }
+  .bookfacts li:last-child { border-right: 0; }
+}
+
 </style>
 </head>
 <body>
@@ -5978,6 +5999,7 @@ function settings(route) {
             rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label, href: link(["year-end"]),
               sub: spanOf(y.starts_on, y.ends_on), flag: y.closed ? badge("neutral", "Closed") : badge("next", y === current ? "Under way" : "Open") })))) : null,
           current ? yearTrack(current, s.periods) : null,
+          booksFacts(s, con, people),
         ];
       },
       // The people and the roles they hold sit side by side at one height; how sign-in works runs under both, its three
@@ -6183,6 +6205,27 @@ function yearTrack(year, periods) {
     h("div", { class: "yt-foot" },
       h("ul", { class: "yt-key" }, used.map((k) => h("li", { class: `yt-${k}` }, h("span", { class: "yt-sw", "aria-hidden": "true" }), words[k]))),
       h("p", { class: "muted small" }, due ? `${due} ended ${due === 1 ? "month waits" : "months wait"} to be closed` : "Every ended month is closed")));
+}
+/** What the books hold, in six facts that each open their own settings page: since when they run, how much of them is
+    closed, the accounts, the connections, who can use them and the last copy kept. It ends the business page with the
+    figures an accountant asks first, instead of a blank band under the year. */
+function booksFacts(s, con, people) {
+  const ps = (s.periods || []).slice().sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const ended = ps.filter((p) => p.ends_on < today()), closed = ps.filter((p) => p.status === "closed");
+  const conns = (con && (con.connections || con)) || [];
+  const active = people && people.people ? people.people.filter((p) => p.active).length : 0;
+  const facts = [
+    ["Books kept since", ps.length ? longDate(ps[0].starts_on) : "Not set up", `${ps.length ? ended.length : 0} months recorded`, "months"],
+    ["Months closed", `${closed.length} of ${ended.length}`, ended.length > closed.length ? `${ended.length - closed.length} waiting to close` : "Every ended month", "months"],
+    ["Accounts in use", String(s.accounts.filter((a) => a.used !== false).length), `${s.accounts.length} in the chart`, "accounts"],
+    ["Connected accounts", String(conns.length), conns.length ? "Bringing in new lines" : "None yet", "connections"],
+    ["People with access", active ? String(active) : "Owner only", state.me.signin_on ? "Sign-in is on" : "Sign-in is off", "people"],
+    ["Last backup", s.backup ? shortDate(String(s.backup.at).slice(0, 10)) : "Not yet", s.backup ? `${(s.backups || []).length || 1} ${((s.backups || []).length || 1) === 1 ? "copy" : "copies"} saved` : "No copy saved yet", "backup"],
+  ];
+  return h("section", { class: "card bookfacts-card", "aria-labelledby": "h-bookfacts" },
+    h("header", {}, h("h2", { id: "h-bookfacts" }, "These books")),
+    h("ul", { class: "bookfacts" }, facts.map(([k, v, sub, to]) => h("li", {}, h("a", { href: link(["settings", to]) },
+      h("span", { class: "bf-k" }, k), h("span", { class: "bf-v" }, v), h("span", { class: "bf-s" }, sub))))));
 }
 function monthsCard(periods) {
   const section = h("section", { class: "card", "aria-labelledby": "h-months" });
@@ -6473,7 +6516,7 @@ function signinCard(people) {
     h("ul", { class: "how" }, [
       ["M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z|M12 15v2", "indigo", "A sign-in for each person", "Everyone uses their own email address and password, so the record shows who did what."],
       ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z|M5.6 5.6l12.8 12.8", "slate", "Turning someone off", "They can no longer sign in. Their entries and history stay in the books."],
-      ["M4 6h16|M4 12h16|M4 18h10", "blue", "Every change is kept", "Who added, changed or closed what, and when, is listed under Activity."],
+      ["M4 6h16|M4 12h16|M4 18h10", "blue", "Every change is kept", "Who added, changed or closed what, and when, is listed under Recent activity."],
     ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2))))));
 }
 function accessCard(people) {
@@ -6786,13 +6829,13 @@ function salesChannel(id) {
             columns: [
               { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink channel-row-action", type: "button", "aria-label": `Payout on ${longDate(p.date)}`, onclick: () => payoutSheet(p) }, shortDate(p.date, state.month.slice(0, 4))),
                 h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, `, ${dollars(fees(p))} fees`) : null)] },
-              { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
+              { label: "Fees", num: true, phone: false, cell: (p) => amountD(fees(p), { blankZero: true }) },
               c.payouts.some((p) => p.voided) && { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
               { label: "Paid out", num: true, primary: true, cell: (p) => amount(p.net_paid) },
             ],
             rows: c.payouts,
             // The month's totals close the table, so fees and paid out add up where they are read.
-            foot: payouts.length > 1 ? h("tr", { class: "total" }, h("td", {}, "Total"), h("td", { class: "num" }, money(total(payouts.map((p) => ({ f: fees(p) })), "f"))),
+            foot: payouts.length > 1 ? h("tr", { class: "total" }, h("td", {}, "Total"), h("td", { class: "num" }, dollars(total(payouts.map((p) => ({ f: fees(p) })), "f"))),
               c.payouts.some((p) => p.voided) ? h("td", {}) : null, h("td", { class: "num" }, dollars(total(payouts, "net_paid")))) : null,
           }), c.payouts.length, "payouts", 5, 12) : empty("No payouts this month", "Payouts appear here once they are brought in.")),
         h("section", { class: "card", "aria-labelledby": "h-days" },
@@ -6810,15 +6853,15 @@ function salesChannel(id) {
                   d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
                   phone ? h("span", { class: "sub phone-only" }, phone) : null];
               } },
-              { label: "Tax", num: true, phone: false, cell: (d) => amount(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
-              days.some((d) => d.tips) && { label: "Tips", num: true, phone: false, cell: (d) => amount(d.tips, { blankZero: true }) },
+              { label: "Tax", num: true, phone: false, cell: (d) => amountD(d.tax_to_remit + d.tax_by_platform, { blankZero: true }) },
+              days.some((d) => d.tips) && { label: "Tips", num: true, phone: false, cell: (d) => amountD(d.tips, { blankZero: true }) },
               c.days.some((d) => d.voided) && { label: "Status", cell: (d) => d.voided ? badge("plain", "Voided") : null },
               { label: "Sales", num: true, primary: true, cell: (d) => amount(d.gross_sales - d.discounts - d.refunds) },
             ],
             rows: c.days,
-            foot: days.length > 1 ? h("tr", { class: "total" }, h("td", {}, "Total"),
-              h("td", { class: "num" }, money(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))),
-              days.some((d) => d.tips) ? h("td", { class: "num" }, money(total(days, "tips"))) : null,
+            foot: days.length > 1 ? h("tr", { class: "total" }, h("td", {}, days.length > 9 ? `Total, all ${days.length} days` : "Total"),
+              h("td", { class: "num" }, dollars(days.reduce((s, d) => s + d.tax_to_remit + d.tax_by_platform, 0))),
+              days.some((d) => d.tips) ? h("td", { class: "num" }, dollars(total(days, "tips"))) : null,
               c.days.some((d) => d.voided) ? h("td", {}) : null,
               h("td", { class: "num" }, dollars(days.reduce((s, d) => s + d.gross_sales - d.discounts - d.refunds, 0)))) : null,
           }), c.days.length, "days", 5, 7) : empty("No sales this month", "Daily sales appear here once they are brought in."))),
@@ -6876,8 +6919,9 @@ function connectionsHero(list) {
   const strip = partsStrip([{ title: "Sales and delivery", amount: sales.length, tone: "t-m0" }, { title: "Bank and card feeds", amount: feeds.length, tone: "t-m2" }],
     { keepOrder: true, pct: false, label: "Connections by kind", fmt: (n) => `${n}` });
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    // The right figure is a date, so it never repeats the counts in the strip.
-    side: latest ? [shortDate(latest), "newest day brought in"] : null,
+    // The right figure is a date, so it never repeats the counts in the strip. It is the day every feed has reached, so it
+    // agrees with the slowest row of the table below rather than the fastest.
+    side: latest ? ((oldest) => [shortDate(oldest), "every feed brought in through"])(on.map((k) => k.synced_through).filter(Boolean).sort()[0]) : null,
     below: strip || heroFacts([
       sales.length ? ["Sales and delivery", `${sales.length} ${sales.length === 1 ? "service" : "services"}`] : null,
       feeds.length ? ["Bank and card feeds", `${feeds.length} ${feeds.length === 1 ? "account" : "accounts"}`] : null]),
