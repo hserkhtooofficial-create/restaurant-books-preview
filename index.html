@@ -3250,9 +3250,10 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 .rows .row.nolead .rs { grid-column: 1; }
 @media (max-width: 860px) {
   .rows .row:has(> .rv > .num) { grid-template-columns: auto minmax(0, 1fr) minmax(5.5rem, max-content); }
-  .rows .row.go:has(> .rv > .num) { grid-template-columns: auto minmax(0, 1fr) minmax(5.5rem, max-content) 16px; }
+  /* The chevron hides on phone once a row has a figure, so no empty column is kept for it: the figures end on the header's right edge. */
+  .rows .row.go:has(> .rv > .num) { grid-template-columns: auto minmax(0, 1fr) minmax(5.5rem, max-content); }
   .rows .row.nolead:has(> .rv > .num) { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, max-content); }
-  .rows .row.nolead.go:has(> .rv > .num) { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, max-content) 16px; }
+  .rows .row.nolead.go:has(> .rv > .num) { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, max-content); }
   .rows .row:has(> .rv > .num) .rs { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; }
 }
 
