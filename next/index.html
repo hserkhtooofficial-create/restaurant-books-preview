@@ -1859,6 +1859,10 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .subbar { padding-bottom: var(--s5); }
   .period { border-radius: var(--r-sm); box-shadow: var(--shadow-xs); }
   .subbar .period { margin-left: auto; }
+  /* With no line under the title, the month sits in the title's own row, so no empty row opens above the page. */
+  .body:has(> .subbar .context:empty) > .top { padding-right: calc(var(--s7) + 200px); }
+  .subbar:has(.context:empty) { position: relative; padding-top: 0; }
+  .subbar:has(.context:empty) .period { position: absolute; right: var(--s7); bottom: calc(100% + var(--s3) - 1px); }
   /* The trailing spacer only helps a row that scrolls; on a wide screen it leaves a one-sided gap after the last tab or chip. */
   .chips:not(.scrolls)::after, .utabs:not(.scrolls)::after { content: none; }
   .ov-fig { font-size: clamp(2.3rem, 3.5vw, 3rem); }
