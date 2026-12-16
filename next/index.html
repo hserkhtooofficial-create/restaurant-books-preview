@@ -2897,6 +2897,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* In a table's status column a pill and its date start at the column's left edge, like the rows with a date alone. */
 td:not(.num) > .st { justify-content: flex-start; }
 
+/* Between a laptop and a phone the email column takes the room the names need, so names stay on one line and the email waits for the customer's page. */
+@media screen and (min-width: 861px) and (max-width: 1199px) { th.c-mail, td.c-mail { display: none; } }
+/* On a narrow computer the share bar gives up width first, so account names keep one line. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  .namebar { grid-template-columns: minmax(0, 1fr) 132px; column-gap: var(--s4); }
+  .tbn { grid-template-columns: 52px minmax(0, 1fr) 132px; column-gap: var(--s4); }
+}
+
 </style>
 </head>
 <body>
@@ -3568,11 +3576,11 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
   const columns = allColumns.filter(Boolean);
   const deskColumns = columns.filter((c) => !c.phoneOnly && !c.phoneSub);
   const capId = caption ? "cap" + (++table.n) : null;
-  const head = h("thead", {}, h("tr", {}, deskColumns.map((c) => h("th", { scope: "col", class: c.num ? "num" : null }, c.label))));
+  const head = h("thead", {}, h("tr", {}, deskColumns.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.label))));
   const body = h("tbody", {}, rows.map((r) => {
     const href = rowHref && rowHref(r);
     const tr = h("tr", { class: href ? "go" : null }, deskColumns.map((c, i) =>
-      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : ""].join(" ").trim() || null }, c.primary && c.num ? withSign(c.cell(r)) : c.cell(r))));
+      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : "", c.cls || ""].join(" ").trim() || null }, c.primary && c.num ? withSign(c.cell(r)) : c.cell(r))));
     if (href) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) { rowActivate?.(r); location.hash = href; } });
     return tr;
   }));
@@ -6705,7 +6713,7 @@ function trade(route) {
           people.length ? table({ stack: true,
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(", "))), wide: true },
-              { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
+              { label: "Email", phone: false, cls: "c-mail", cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
