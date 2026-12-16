@@ -3011,6 +3011,29 @@ td:not(.num) > .st { justify-content: flex-start; }
   .acct-split > :first-child { position: sticky; top: var(--s5); }
   .acct-split .cellwho > span:last-child { max-width: 240px; }
 }
+@media screen and (min-width: 1200px) {
+  .acct-split { grid-template-columns: minmax(320px, 350px) minmax(0, 1fr); }
+  .acct-split > section:last-child table { table-layout: fixed; width: 100%; }
+  .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 72px; }
+  .acct-split > section:last-child th:last-child, .acct-split > section:last-child td:last-child { width: 120px; }
+  .acct-split > section:last-child td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-split .cellwho > span:last-child { max-width: none; }
+}
+@media screen and (min-width: 1200px) { .acct-split .cellwho { max-width: 100%; } .acct-split .cellwho > span:last-child { min-width: 0; } }
+/* Expenses on a phone: each purchase's grey line stays one line, so the rows keep one height; the New expense button stands
+   under the top card. */
+@media (max-width: 860px) {
+  .card.receipts .plist .who > span { min-width: 0; }
+  .card.receipts .plist .who .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone-add { display: flex; margin: calc(-1 * var(--s1, 4px)) 0 0; }
+  .phone-add .btn { flex: 1 1 auto; justify-content: center; }
+}
+/* Transactions on a phone: an entry that moves no bank money shows its size in the same ink as the others, without a sign,
+   and every entry's title keeps one line beside its tile. */
+@media (max-width: 860px) {
+  .rows .row.entry .rv > .num.nc { color: var(--ink); font-weight: 500; }
+  .rows .row.entry .rn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 
 </style>
 </head>
@@ -4335,7 +4358,8 @@ function touched(list, keep = 2) {
 /** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
 function touchedLine(list) {
   const nb = (t) => t.replace(/ ••/g, "\u00a0••");
-  const wide = nb(touched(list)), phone = nb(touched(list, 1));
+  // A phone names the first account and says how many others, in words: "Checking ••4821 and 2 others".
+  const wide = nb(touched(list)), phone = nb(((t) => t.replace(/, (\d+) more$/, (_, n) => ` and ${n} other${n === "1" ? "" : "s"}`))(touched(list, 1)));
   return wide === phone ? wide : [h("span", { class: "on-wide" }, wide), h("span", { class: "on-phone" }, phone)];
 }
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
@@ -4375,7 +4399,7 @@ function transactions(route) {
           rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
           (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
-        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no),
+        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin), cls: "entry",
           title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: entryAmount(v), flag: entryState(v) }))]))),
           rest ? h("button", { class: "more-row", type: "button", onclick: () => { limit = 0; draw(); } }, `Show ${rest} more ${rest === 1 ? "entry" : "entries"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
@@ -6935,7 +6959,8 @@ function trade(route) {
             { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => {
               const date = shortDate(d.issued_on, state.month.slice(0, 4));
               const record = h("a", { href: detailHref(d), class: "rowlink trade-record", "data-trade-no": d.no }, who ? d.reference : d.party);
-              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference}, ${date}`);
+              // A phone's list is already grouped by month, so its grey line keeps the reference alone and the status beside it fits.
+              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : [d.reference, h("span", { class: "on-wide" }, `, ${date}`)]);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
             // A late one on a phone says how late in one pill ("9 days late"), so the row's amount keeps its place beside it.
@@ -7406,11 +7431,14 @@ function expenses() {
     const rest = e.rows.filter((r) => !waits.has(key(r))), above = e.rows.length - rest.length;
     const list = h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
-        viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense")),
+        viewOnly() ? null : h("button", { class: "btn primary sm wide-only", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense")),
       t.count ? h("p", { class: "card-note" }, `Purchases of ${dollars(e.receipt_needed_from)} or more need a receipt; a smaller one can have one too` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
-    return [summary, waitingCard && categories ? h("div", { class: "expense-workspace" }, waitingCard, categories) : waitingCard || categories, list];
+    // On a phone the list that holds the New expense button is far down the page, so the button stands under the top card.
+    const phoneAdd = viewOnly() ? null : h("div", { class: "narrow-only phone-add" },
+      h("button", { class: "btn primary", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense"));
+    return [summary, phoneAdd, waitingCard && categories ? h("div", { class: "expense-workspace" }, waitingCard, categories) : waitingCard || categories, list];
   });
 }
 
