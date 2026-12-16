@@ -3402,6 +3402,17 @@ a.card-link svg { transform: translateX(4px); }
 @media screen and (max-width: 680px) {
   .overview-workspace .overview-balances > .metric { padding-inline: var(--s4); }
 }
+/* Pass 43: on a phone too, the attention list's chevrons end on the card's right inset ("As of Dec 10", the tiles' chevrons above). */
+@media (max-width: 860px) {
+  .queue .arrow svg { transform: translateX(5px); }
+}
+/* Pass 43: on a phone a purchase whose receipt is settled ("Receipt kept", "Not needed") says nothing on its second line's
+   right: the card's note gives the rule, and only a receipt that needs you is marked. The date and what it was for then
+   have the whole line, so "Repairs and maintenance" reads in full instead of breaking off. */
+@media (max-width: 860px) {
+  .card.receipts ul.plist > li > .ps:has(.st) { display: none; }
+  .card.receipts ul.plist > li:has(> .ps .st) > .sub { grid-column: 1 / -1; }
+}
 
 </style>
 </head>
@@ -7874,7 +7885,7 @@ function expenses() {
           // Where the receipts stand, in one line under the figures: the list of what waits is the card below.
           // The card is about this month, so its line counts this month's receipts; the year's open ones are counted on the card below.
           foot: h("div", { class: "rtl" }, ((open) => open
-            ? statusLine(false, `${open} of this month's receipts ${open === 1 ? "needs" : "need"} you` + (w.rows.length > open ? `, ${w.rows.length} in the past year` : ""))
+            ? statusLine(false, w.rows.length > open ? `${w.rows.length} receipts need you, ${open} from this month` : `${open} of this month's receipts ${open === 1 ? "needs" : "need"} you`)
             : statusLine(true, w.rows.length ? "Every receipt from this month is in and checked" : "Every receipt is in and checked"))(
             ((ks) => e.rows.filter((r) => ks.has(`${r.date}|${r.payee}|${r.amount}`)).length)(new Set(w.rows.map((r) => `${r.date}|${r.payee}|${r.amount}`))))) }),
       null);
