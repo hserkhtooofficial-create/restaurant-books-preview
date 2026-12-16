@@ -2779,6 +2779,79 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* Sales tax "Also on the return": body text at the size of every other card's notes. */
 .return-notes dd { font-size: var(--f-sm); }
 
+/* Business details: the year under way as twelve months in a row. */
+.yeartrack-card { grid-column: 1 / -1; }
+.yt-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); padding: var(--s5) var(--s5) 0; }
+.yt-k { margin: 0; color: var(--muted); font-size: var(--f-sm); }
+.yt-v { margin: 4px 0 0; font: 600 1.375rem/1.2 var(--font-display); letter-spacing: -0.015em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.yt-side { text-align: right; }
+.yt-side .yt-v { font-size: 1.125rem; }
+.yt-track { list-style: none; margin: 0; padding: var(--s5) var(--s5) var(--s3); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.yt-track li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.yt-bar, .yt-sw { display: block; border-radius: 4px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.yt-bar { height: 10px; }
+.yt-m { font-size: var(--f-xs); color: var(--muted); text-align: center; }
+.yt-closed .yt-bar, .yt-closed .yt-sw { background: var(--ok); box-shadow: none; }
+.yt-due .yt-bar, .yt-due .yt-sw { background: var(--warn); box-shadow: none; }
+.yt-now .yt-bar, .yt-now .yt-sw { background: var(--accent); box-shadow: none; }
+.yt-now .yt-m { color: var(--ink); font-weight: 600; }
+.yt-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; padding: var(--s3) var(--s5) var(--s5); }
+.yt-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--f-sm); color: var(--muted); }
+.yt-key li { display: inline-flex; align-items: center; gap: 6px; }
+.yt-sw { width: 10px; height: 10px; border-radius: 3px; }
+.yt-foot > p { margin: 0; }
+@media (max-width: 860px) {
+  .yt-track { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: var(--s4); }
+  .yt-v { font-size: 1.25rem; }
+}
+/* On a computer the business facts read as a spec sheet: labels in a fixed column with their values beside them, not pushed to the far edge. */
+@media (min-width: 1050px) {
+  .bizid .setkv { grid-template-columns: 168px minmax(0, 1fr); }
+  .bizid .setkv dd { text-align: left; padding-left: 0; }
+}
+.yt-later .yt-bar, .yt-later .yt-sw { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* Owner's decisions: three short points on how the answers are used, side by side on a computer. */
+.how { list-style: none; margin: 0; padding: var(--s2) var(--s5) var(--s5); display: grid; gap: var(--s4); }
+.how li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.how-t { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
+.how-d { margin: 4px 0 0; color: var(--muted); font-size: var(--f-sm); line-height: 1.5; }
+.howcard > header + .how { border-top: 0; }
+@media (min-width: 1050px) {
+  .how { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s6); padding-top: var(--s2); }
+}
+/* Same bar shape and amber as the Months page's headline bars. */
+.yt-bar { height: 6px; border-radius: 999px; }
+.yt-due .yt-bar, .yt-due .yt-sw { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
+/* Early in a year only a few months show, so their bars grow wider and the chart reads full rather than as thin sticks in wide gaps. */
+@media (min-width: 861px) {
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.a,
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.b { width: 30%; max-width: 34px; }
+  .chart .cols:not(:has(> .col:nth-child(7))) .col .bar.a:not(:has(+ .bar)) { width: 40%; max-width: 44px; }
+}
+/* A row of three in a top card's key: each name sits right beside its figure, and the free width goes between the three, not inside each. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+    grid-template-columns: 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) .hk { white-space: nowrap; }
+}
+/* People lists on a phone: the name keeps the whole first line and the amount sits at the end of the grey line under it,
+   so "Clearwater Linen Service" reads on one line instead of folding beside its figure. A status badge sits just before the amount. */
+@media (max-width: 860px) {
+  .plist > li:has(> .pt .who):has(> .sub) > .pt { flex: 0 0 100%; }
+  .plist > li:has(> .pt .who):has(> .sub) > .pa { order: 6; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { flex: 0 1 auto; }
+}
+
+/* People and access on a wide screen: the people beside what each role can do, so each list keeps a readable width
+   instead of three short facts spread across the whole page with wide empty bands between them. */
+.people-workspace { display: grid; gap: var(--s5); align-items: start; }
+.people-workspace > * { min-width: 0; }
+@media screen and (min-width: 1200px) { .people-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+.people-side { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
+@media screen and (min-width: 1200px) { .people-side .how { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } }
+
 </style>
 </head>
 <body>
@@ -5467,7 +5540,12 @@ function accountActivity(code, which) {
           columns: [
             { label: "Date", phoneOnly: true, cell: (x) => x.date ? shortDate(x.date) : "" },
             { label: "Date", phone: false, cell: (x) => x.date ? longDate(x.date) : "" },
-            { label: "Description", wide: true, cell: (x) => x.voucher_no ? [x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`))] : h("em", {}, x.narration) },
+            // A payout's reference ("SQ-20261120") goes under its name in a quiet line, so the name keeps one line on a phone.
+            { label: "Description", wide: true, cell: (x) => {
+              if (!x.voucher_no) return h("em", {}, x.narration);
+              const m = /^(.*\S) ([A-Z][A-Z0-9]*-[A-Z0-9-]+)$/.exec(x.narration || "");
+              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
+            } },
             { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
             // Income and cost accounts start fresh each year, so they show each line's amount and the period's total;
@@ -5550,14 +5628,15 @@ function settings(route) {
           years.length ? h("section", { class: "card fill" }, h("header", {}, h("h2", {}, "Financial years", h("span", { class: "count" }, String(years.length)))),
             rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label, href: link(["year-end"]),
               sub: spanOf(y.starts_on, y.ends_on), flag: y.closed ? badge("neutral", "Closed") : badge("next", y === current ? "Under way" : "Open") })))) : null,
+          current ? yearTrack(current, s.periods) : null,
         ];
       },
-      people: () => [accessCard(people), rolesCard(people)],
+      people: () => h("div", { class: "people-workspace" }, accessCard(people), h("div", { class: "people-side" }, rolesCard(people), signinCard(people))),
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => [backupCard(s.backup), backupHistory(s.backups)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
-      decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
+      decisions: () => [h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ cls: "stack dec", onclick: () => decisionSheet(d), title: d.question,
           lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"),
@@ -5566,6 +5645,14 @@ function settings(route) {
           sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line phone-only" }, `Since ${shortDate(d.effective_on)}`)],
           flag: h("span", { class: "rx wide-only" }, `Since ${shortDate(d.effective_on)}`) })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
+      // How the answers above are used, in three short points side by side, so the page explains itself without a wall of text.
+      s.decisions.length ? h("section", { class: "card howcard", "aria-labelledby": "h-how" }, h("header", {}, h("h2", { id: "h-how" }, "How a decision works")),
+        h("ul", { class: "how" }, [
+          ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z|M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14|M12 17h.01", "slate", "Asked once", "When an entry could be recorded more than one way, the owner answers the question a single time."],
+          ["M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", "blue", "Applied from its date", "Every entry from that day on follows the answer, so months compare like for like."],
+          ["M12 3l7 3v6c0 4.5-3 7.5-7 9c-4-1.5-7-4.5-7-9V6z", "indigo", "Changed only by the owner", "A new answer starts on its own date. Closed months keep the answer they were filed with."],
+        ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2)))))) : null,
+      ],
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
         s.audit.length ? h("div", { class: "activity" }, activityList(s.audit.slice(0, 40), 14))
@@ -5719,6 +5806,30 @@ function confirmRestore(found, fileName) {
 }
 
 /** Settings: the months of the books. Open months first; closed ones on request, since there are dozens. */
+/** The year under way as twelve months in a row, so the business page shows how far its books are closed at a glance:
+    green once a month is closed, amber when it has ended and waits to be closed, blue while it runs, grey for months to come. */
+function yearTrack(year, periods) {
+  const now = today();
+  const months = periods.filter((p) => p.starts_on >= year.starts_on && p.ends_on <= year.ends_on).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  if (!months.length) return null;
+  const state = (p) => p.status === "closed" ? "closed" : p.ends_on < now ? "due" : p.starts_on <= now ? "now" : "later";
+  const words = { closed: "Closed", due: "To close", now: "Under way", later: "Ahead" };
+  const lastClosed = months.filter((p) => p.status === "closed").pop();
+  const closedCount = months.filter((p) => p.status === "closed").length;
+  const due = months.filter((p) => state(p) === "due").length;
+  const used = ["closed", "due", "now", "later"].filter((k) => months.some((p) => state(p) === k));
+  return h("section", { class: "card yeartrack-card", "aria-labelledby": "h-yeartrack" },
+    h("header", {}, h("h2", { id: "h-yeartrack" }, year.label), h("a", { class: "btn", href: link(["settings", "months"]) }, "View months")),
+    h("div", { class: "yt-head" },
+      h("div", {}, h("p", { class: "yt-k" }, "Books closed through"), h("p", { class: "yt-v" }, lastClosed ? longDate(lastClosed.ends_on) : "No month closed yet")),
+      h("div", { class: "yt-side" }, h("p", { class: "yt-k" }, "Months closed"), h("p", { class: "yt-v" }, `${closedCount} of ${months.length}`))),
+    h("ol", { class: "yt-track" }, months.map((p) => h("li", { class: `yt-${state(p)}`, title: `${monthName(p.starts_on.slice(0, 7))}: ${words[state(p)]}` },
+      h("span", { class: "yt-bar", "aria-hidden": "true" }), h("span", { class: "yt-m" }, MONTHS[Number(p.starts_on.slice(5, 7)) - 1].slice(0, 3)),
+      h("span", { class: "visually-hidden" }, words[state(p)])))),
+    h("div", { class: "yt-foot" },
+      h("ul", { class: "yt-key" }, used.map((k) => h("li", { class: `yt-${k}` }, h("span", { class: "yt-sw", "aria-hidden": "true" }), words[k]))),
+      h("p", { class: "muted small" }, due ? `${due} ended ${due === 1 ? "month waits" : "months wait"} to be closed` : "Every ended month is closed")));
+}
 function monthsCard(periods) {
   const section = h("section", { class: "card", "aria-labelledby": "h-months" });
   const open = periods.filter((p) => p.status !== "closed").slice().reverse(), closed = periods.filter((p) => p.status === "closed").slice().reverse();
@@ -5734,9 +5845,9 @@ function monthsCard(periods) {
     p.status === "closed" ? h("span", { class: "mstate" }, icon("M6 11h12v9H6z|M9 11V8a3 3 0 0 1 6 0v3"), "Closed")
       // A month that has ended reads as one to close, in the warning tone; the month under way stays in the quiet blue.
       : p.ends_on < today() ? h("span", { class: "mopen due" }, "To close") : h("span", { class: "mopen" }, "Under way"));
-  const yearRows = (rows) => {
+  const yearRows = (rows, after = null) => {
     const out = [];
-    let year = null;
+    let year = after;
     rows.forEach((p) => {
       const y = p.starts_on.slice(0, 4);
       if (y !== year) { year = y; out.push(h("li", { class: "myear", "aria-hidden": "true" }, y)); }
@@ -5744,9 +5855,10 @@ function monthsCard(periods) {
     });
     return out;
   };
-  const shown = open.length ? open : closed.slice(0, 1);
-  const rest = open.length ? closed : closed.slice(1);
-  const list = h("ul", { class: "mlist" }, shown.map(row));
+  // The open months and the last few closed ones show at once, so the list reads as a record and not a single row; older months fold away.
+  const recent = closed.slice(0, 4);
+  const rest = closed.slice(4);
+  const list = h("ul", { class: "mlist" }, open.map(row), recent.length && open.length ? h("li", { class: "myear", "aria-hidden": "true" }, "Recently closed") : null, recent.map(row));
   const more = rest.length ? h("button", { class: "more-row", type: "button", onclick: () => {
     list.append(...yearRows(rest));
     more.remove();
@@ -5998,6 +6110,16 @@ function rolesCard(people) {
       return { lead: tile(icons[k][0], icons[k][1]), title: name, sub: what, flag: h("span", { class: "rx" }, n ? `${n} ${n === 1 ? "person" : "people"}` : "No one yet") };
     })));
 }
+/** How sign-in works here, in three short points beside the people list, so the page explains itself. */
+function signinCard(people) {
+  if (!state.me.signin_on || !people) return null;
+  return h("section", { class: "card howcard", "aria-labelledby": "h-signin" }, h("header", {}, h("h2", { id: "h-signin" }, "How sign-in works")),
+    h("ul", { class: "how" }, [
+      ["M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z|M12 15v2", "indigo", "A sign-in for each person", "Everyone uses their own email address and password, so the record shows who did what."],
+      ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z|M5.6 5.6l12.8 12.8", "slate", "Turning someone off", "They can no longer sign in. Their entries and history stay in the books."],
+      ["M4 6h16|M4 12h16|M4 18h10", "blue", "Every change is kept", "Who added, changed or closed what, and when, is listed under Activity."],
+    ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2))))));
+}
 function accessCard(people) {
   const me = state.me.user;
   if (!state.me.signin_on) {
@@ -6017,7 +6139,7 @@ function accessCard(people) {
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(", ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
-    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
+    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null].filter(Boolean).join(", "),
