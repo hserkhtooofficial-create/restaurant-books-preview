@@ -2561,6 +2561,13 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .rx.who > span:first-child { color: var(--text); }
 .rx.who > span + span { color: var(--muted); font-size: var(--f-sm); }
 
+/* Recent activity on a phone: the person under the title, the detail under the person; only the time at the end. */
+@media (max-width: 860px) {
+  .rows .row .rs .by { display: block; color: var(--text); }
+  .rows .row .rs .also { display: block; }
+  .rx.who > span:last-child { color: var(--muted); font-size: var(--f-sm); }
+}
+
 </style>
 </head>
 <body>
@@ -4167,11 +4174,15 @@ function activityList(items) {
     const d = dayOf(a.at);
     if (d !== last) { out.push({ day: /^\d{4}-\d{2}-\d{2}$/.test(d) ? shortDate(d) : d }); last = d; }
     const [title, sub] = activity(a);
-    const span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
-    // What else happened on one line, when and who on the next, so the time and the person are never cut off.
-    // What happened, with any detail under it; who did it and when at the row's end.
-    out.push({ cls: "stack", lead: activityTile(a.action), title, sub: sub || null,
-      flag: h("span", { class: "rx who" }, a.actor ? h("span", {}, a.actor) : null, span ? h("span", {}, span) : null) });
+    let span = a.since && when(a.since, true) !== when(a.at, true) ? `${when(a.since, true)} to ${when(a.at, true)}` : when(a.at, true);
+    // "10:16 AM to 10:23 AM" reads as "10:16 to 10:23 AM" when both ends share the half of the day.
+    span = span.replace(/^(\d+:\d+) (AM|PM) to (\d+:\d+) \2$/, "$1 to $3 $2");
+    // What happened, with any detail under it; who did it and when at the row's end. On a phone the person moves
+    // under the title, so the title keeps the width and only the time sits at the end.
+    const who = a.actor ? h("span", { class: "narrow-only by" }, a.actor) : null;
+    out.push({ cls: "stack", lead: activityTile(a.action), title,
+      sub: who || sub ? h("span", {}, who, sub ? h("span", { class: "also" }, sub) : null) : null,
+      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null, span ? h("span", {}, span) : null) });
   }
   return rowList(out);
 }
