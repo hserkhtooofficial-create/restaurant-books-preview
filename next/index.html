@@ -3801,7 +3801,7 @@ async function expenseDialog() {
         field("Date", h("input", { name: "date", type: "date", required: true, value: today() }))),
       h("div", { class: "row2" },
         field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, shortAccount(a.title))))),
-        h("label", { class: "field" }, "Category", h("select", { name: "category", required: true },
+        h("label", { class: "field" }, "Cost account", h("select", { name: "category", required: true },
           h("option", { value: "", selected: true, disabled: true }, "Choose a cost account"), costs.map((a) => h("option", { value: a.code }, a.title))))),
       field("What it was for", h("input", { name: "what", maxlength: 120, autocomplete: "off", placeholder: "For example: Weekly linen service" }), "Optional."),
     ],
@@ -5119,18 +5119,19 @@ function monthsHero(periods) {
  *  what it owns between what is owed to others and the owner's stake. Shares only in the key, so no figure shows twice. */
 function accountsHero(accounts) {
   const sum = (k) => accounts.filter((a) => a.class === k).reduce((n, a) => n + (a.balance || 0), 0);
-  return worthHero(sum("asset"), sum("liability"));
+  // Every entry to date, so the label says so: the balance sheet beside it stops at the month it shows.
+  return worthHero(sum("asset"), sum("liability"), null, "What the business owns today");
 }
 /** What the business owns, what it owes beside it, and a strip of who has a claim on what it owns: others, or the owner.
  *  The balance sheet adds a line that says whether its two sides agree. */
-function worthHero(owns, owes, check) {
+function worthHero(owns, owes, check, title = "What the business owns") {
   if (!owns && !owes) return null;
   const stake = owns - owes;
   const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1", onCard: true }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
     { keepOrder: true, single: true, label: "What the business owns" }) : null;
   const foot = stake < 0 ? statusLine(false, `It owes ${dollars(-stake)} more than it owns`)
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
-  return h("div", { class: "metrics" }, metric("What the business owns", owns, null, "hero", null, null, {
+  return h("div", { class: "metrics" }, metric(title, owns, null, "hero", null, null, {
     side: [dollars(owes), strip ? marked("t-m1", "it owes") : "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
 }
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
@@ -5331,7 +5332,7 @@ function accessCard(people) {
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(" · ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(active))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
+    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // One line under the name: the role, then when they last signed in. The time is on their sheet.
@@ -5828,7 +5829,7 @@ function trade(route) {
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
               { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
-              lateP && { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
+              lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : ""; } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
