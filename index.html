@@ -2894,6 +2894,19 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) > li:nth-child(2) { grid-column: 6 / span 4; grid-row: 1; border-top: 0; }
 }
 
+/* In a table's status column a pill and its date start at the column's left edge, like the rows with a date alone. */
+td:not(.num) > .st { justify-content: flex-start; }
+
+/* Between a laptop and a phone the email column takes the room the names need, so names stay on one line and the email waits for the customer's page. */
+@media screen and (min-width: 861px) and (max-width: 1199px) { th.c-mail, td.c-mail { display: none; } }
+/* On a narrow computer the share bar gives up width first, so account names keep one line. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  .namebar { grid-template-columns: minmax(0, 1fr) 132px; column-gap: var(--s4); }
+  .tbn { grid-template-columns: 52px minmax(0, 1fr) 132px; column-gap: var(--s4); }
+}
+/* The rail's colour runs the full height of a long page, also where the page is printed or shown inside another app's frame. */
+@media screen and (min-width: 861px) { .app { background: linear-gradient(to right, var(--rail) var(--side), transparent var(--side)); } }
+
 </style>
 </head>
 <body>
@@ -3565,11 +3578,11 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
   const columns = allColumns.filter(Boolean);
   const deskColumns = columns.filter((c) => !c.phoneOnly && !c.phoneSub);
   const capId = caption ? "cap" + (++table.n) : null;
-  const head = h("thead", {}, h("tr", {}, deskColumns.map((c) => h("th", { scope: "col", class: c.num ? "num" : null }, c.label))));
+  const head = h("thead", {}, h("tr", {}, deskColumns.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.label))));
   const body = h("tbody", {}, rows.map((r) => {
     const href = rowHref && rowHref(r);
     const tr = h("tr", { class: href ? "go" : null }, deskColumns.map((c, i) =>
-      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : ""].join(" ").trim() || null }, c.primary && c.num ? withSign(c.cell(r)) : c.cell(r))));
+      h("td", { class: [c.num ? "num" : "", c.wide ? "wide" : "", i === 0 ? "lead" : "", c.cls || ""].join(" ").trim() || null }, c.primary && c.num ? withSign(c.cell(r)) : c.cell(r))));
     if (href) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) { rowActivate?.(r); location.hash = href; } });
     return tr;
   }));
@@ -3956,7 +3969,9 @@ function overview() {
               ...d.accounts.map((a) => ({ done: true, title: `${a.title} reconciled`, detail: `Through ${shortDate(period.ends_on, state.month.slice(0, 4))}`, go: link(["reconciliation", a.code]) })),
             ], "Closed. Its figures can't change unless it is reopened, with a reason on record.")
             : h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")))
-          : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
+          : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."),
+            !period || period.status === "closed" || d.close_blockers.length || viewOnly() ? null : h("footer", { class: "year-actions close-actions" },
+              h("button", { class: "btn primary", type: "button", onclick: () => closeMonthDialog(period) }, `Close ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`)))),
     ];
   });
 }
@@ -6700,7 +6715,7 @@ function trade(route) {
           people.length ? table({ stack: true,
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(", "))), wide: true },
-              { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
+              { label: "Email", phone: false, cls: "c-mail", cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
@@ -7112,6 +7127,16 @@ function yearEnd() {
             checklist(y.checks, summary))),
         h("footer", { class: "year-actions" }, workbook, close));
     });
+  });
+}
+/** Locks a month whose steps are all done. Earlier months still open close with it, oldest first. */
+function closeMonthDialog(period) {
+  const name = monthName(period.starts_on.slice(0, 7));
+  formDialog({
+    title: `Close ${name}?`,
+    intro: `Entries dated ${shortDate(period.starts_on)} to ${shortDate(period.ends_on)} are locked, along with any earlier month still open. Reports keep these figures, and a month can be reopened later with a reason on record.`,
+    fields: [], submitLabel: `Close ${name}`, busyLabel: "Closing…",
+    onSubmit: async () => { await send("/api/months/close", { company: state.company, through: period.ends_on }); refresh(`${name} is closed.`); },
   });
 }
 function closeYearDialog(y) {
