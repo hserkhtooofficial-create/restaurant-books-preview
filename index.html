@@ -3181,6 +3181,18 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 @media (max-width: 860px) {
   .sb-cell { grid-template-areas: "k v" "n ."; align-items: baseline; }
 }
+/* Pass 34: in a trial balance row with a second line (the bank, the card), the share bar and the figures sit on the name's line, as every list row does. */
+@media (min-width: 861px) {
+  .tb > .tbr:has(.tbb) { align-items: start; }
+  .tb > .tbr:has(.tbb) > .tbn { align-items: start; }
+  .tb > .tbr:has(.tbb) > .tbn > .sharebar { grid-row: 1; align-self: center; }
+  .tb > .tbr:has(.tbb) > .num { line-height: 1.35; }
+}
+
+/* Pass 34: the "less" line of a strip key (taken off, paid out, deductions) has no piece of the bar, so its marker is an
+   outline rather than a filled dot that would name a colour the bar does not show. */
+.hs-key.rows li.less .dot, .metric.hero.ov .hs-key.rows .less .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.metric.hero.ov .hs-key.rows .less .dot { box-shadow: inset 0 0 0 1.5px var(--hero-muted); }
 
 </style>
 </head>
@@ -6026,7 +6038,7 @@ function settings(route) {
     const notes = {
       business: "", people: people ? ((n, off) => off ? `${n} active, ${off} off` : `${n} with access`)(people.people.filter((p) => p.active).length, people.people.filter((p) => !p.active).length) : state.me.signin_on ? "" : "Off",
       connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
-      accounts: `${s.accounts.filter((a) => a.used !== false).length} accounts`, decisions: `${s.decisions.length} in effect`,
+      accounts: `${s.accounts.filter((a) => a.used !== false).length} in use`, decisions: `${s.decisions.length} in effect`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
     };
     if (!page) {
@@ -6355,7 +6367,7 @@ function accountsHero(accounts) {
   // behind one toggle.
   const strip = partsStrip(kinds, { keepOrder: true, max: 5, pct: false, toggle: "By kind", label: "Accounts by kind", fmt: (n) => `${n} account${n === 1 ? "" : "s"}` });
   return h("div", { class: "metrics" }, metric("Accounts in use", String(used.length), null, "hero", null, null, {
-    side: [String(idle), "with no entries yet"], below: strip,
+    side: idle ? [String(idle), "more, not used yet"] : null, below: strip,
     foot: h("div", { class: "rtl" }, statusLine(true, "Every entry posts to one of these accounts")) }));
 }
 /** What the business owns, what it owes beside it, and a strip of who has a claim on what it owns: others, or the owner.
