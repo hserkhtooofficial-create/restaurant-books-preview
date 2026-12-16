@@ -3073,6 +3073,8 @@ td:not(.num) > .st { justify-content: flex-start; }
 /* A saved copy or a decision on a computer: its trailing date sits on the row's middle, level with the day or question. */
 @media (min-width: 861px) {
   .rows .row.stack.dec > .rv { align-self: center !important; }
+  .rows .row.stack.dec.keyed { grid-template-columns: 36px minmax(0, 1fr) auto !important; }
+  .rows .row.stack.dec.keyed > .rv { grid-column: 3 !important; justify-self: end; justify-content: flex-end; }
 }
 
 </style>
