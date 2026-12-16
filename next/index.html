@@ -3243,6 +3243,18 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .acct-group ul.plist > li > .pt { grid-column: 1 / -1; }
   .acct-group ul.plist > li > .pa { grid-area: 2 / 2; }
 }
+/* Pass 36, the same rule for row lists (Transactions, Banking, Overview): the grey line stays in the words' column and never
+   runs under the amount, and on a phone every money row keeps at least one amount's width for its figure, so the words in
+   every row stop at the same line and the amounts end on the same edge. */
+.rows .row .rs { grid-column: 2; }
+.rows .row.nolead .rs { grid-column: 1; }
+@media (max-width: 860px) {
+  .rows .row:has(> .rv > .num) { grid-template-columns: auto minmax(0, 1fr) minmax(5.5rem, max-content); }
+  .rows .row.go:has(> .rv > .num) { grid-template-columns: auto minmax(0, 1fr) minmax(5.5rem, max-content) 16px; }
+  .rows .row.nolead:has(> .rv > .num) { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, max-content); }
+  .rows .row.nolead.go:has(> .rv > .num) { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, max-content) 16px; }
+  .rows .row:has(> .rv > .num) .rs { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; }
+}
 
 </style>
 </head>
@@ -4583,7 +4595,8 @@ function entryPhoneRow(v) {
   let title = text, kind = ENTRY_KIND[v.origin] || "";
   if (cut > 0 && cut < text.length - 2) { title = text.slice(cut + 2); kind = text.slice(0, cut); title = title[0].toUpperCase() + title.slice(1); }
   const bank = String(v.accounts || "").split(" · ").map(shortAccount).find((n) => n.includes("••"));
-  return { title, sub: [kind, bank && bank.replace(/ ••/g, "\u00a0••")].filter(Boolean).join(" · ") || touched(v.accounts, 1) };
+  // The account shows by its last four ("••4821"), so the line under the name ends before the amount's column.
+  return { title, sub: [kind, bank && bank.slice(bank.indexOf("••"))].filter(Boolean).join(" · ") || touched(v.accounts, 1) };
 }
 function transactions(route) {
   const { from, to } = range();
