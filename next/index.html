@@ -3166,6 +3166,7 @@ function signAll(root) {
   });
 }
 function withSign(node) {
+  if (typeof node === "string") return signed(node);
   // Every bare figure in the amount cell, but not the words beside it ("of $9,702.00", "Past due").
   const visit = (n) => {
     if (n.nodeType === 3) { const v = (n.nodeValue ?? n.textContent ?? "").trim(); if (v && signed(v) !== v) n.nodeValue = signed(v); return; }
@@ -5800,7 +5801,7 @@ function trade(route) {
         metric(t.party === "customer" ? "Customers owe you" : "You owe suppliers", owing.reduce((n, p) => n + p.owed, 0),
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
           // The total on the left, how many owe on the right, and the biggest ones in the key.
-          { side: owing.length ? [`${owing.length} of ${people.length}`, `${t.party}s`] : null,
+          { side: owing.length ? [`${owing.length} of ${people.length}`, t.party === "customer" ? "customers owe you" : "suppliers are owed"] : null,
             below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}`, toggle: `By ${t.party}` }) : null,
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
@@ -5810,7 +5811,8 @@ function trade(route) {
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
               { label: "Email", phone: false, cell: (p) => p.email ? h("span", { class: "muted" }, p.email) : null },
-              { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
+              // A column only when someone is late: a column of blanks says nothing.
+              lateP && { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : null) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
@@ -5851,8 +5853,8 @@ function trade(route) {
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
             { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))) },
-            { label: "Total", num: true, phone: false, cell: (d) => money(d.total) },
-            { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" ? "—" : money(d.owed) },
+            { label: "Total", num: true, phone: false, cell: (d) => dollars(d.total) },
+            { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" || d.owed === 0 ? h("span", { class: "muted" }, "—") : dollars(d.owed) },
           ],
           rows,
           // On a phone: what is still owed on an open one, and its total once it is settled.
