@@ -3819,7 +3819,9 @@ function originTile(origin) {
 }
 /** The accounts an entry touches, as a short line: the first two and how many more. */
 function touched(list, keep = 2) {
-  const names = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
+  // A bank or card account leads, since the signed amount beside the entry is that account's money in or out.
+  const all = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
+  const names = all.filter((n) => n.includes("••")).concat(all.filter((n) => !n.includes("••")));
   return names.length <= keep ? names.join(" · ") : `${names.slice(0, keep).join(" · ")} · ${names.length - keep} more`;
 }
 /** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
