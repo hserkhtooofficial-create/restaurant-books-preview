@@ -2856,6 +2856,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .ledger-card table.ledger td.c-acc { white-space: normal; text-wrap: pretty; }
   .ledger-card table.ledger td.c-what { min-width: 180px; }
 }
+/* A key of exactly three on a narrower computer: one stacked column, so no cell of a two-column grid sits empty. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li,
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(even) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
+}
 
 </style>
 </head>
@@ -5549,7 +5557,7 @@ function accountActivity(code, which) {
             { label: "Description", wide: true, cell: (x) => {
               if (!x.voucher_no) return h("em", {}, x.narration);
               const m = /^(.*\S) ([A-Z][A-Z0-9]*-[A-Z0-9-]+)$/.exec(x.narration || "");
-              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
+              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry\u00a0${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
             } },
             { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
