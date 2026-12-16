@@ -3076,6 +3076,11 @@ td:not(.num) > .st { justify-content: flex-start; }
   .rows .row.stack.dec.keyed { grid-template-columns: 36px minmax(0, 1fr) auto !important; }
   .rows .row.stack.dec.keyed > .rv { grid-column: 3 !important; justify-self: end; justify-content: flex-end; }
 }
+/* A settings row on a phone: the name gives way to its note, so the chevron always stays inside the card. */
+@media (max-width: 860px) {
+  .card.setmenu .menu .grow { flex: 1 1 auto; min-width: 0; }
+  .card.setmenu .menu a > svg:last-child { flex: none; }
+}
 
 </style>
 </head>
@@ -5897,7 +5902,7 @@ function settings(route) {
     const years = s.years.filter((y) => y.starts_on <= today());
     const open = s.periods.filter((p) => p.starts_on <= today() && p.status !== "closed").length;
     const notes = {
-      business: "", people: people ? ((n, off) => `${n} with access` + (off ? `, ${off} off` : ""))(people.people.filter((p) => p.active).length, people.people.filter((p) => !p.active).length) : state.me.signin_on ? "" : "Off",
+      business: "", people: people ? ((n, off) => off ? `${n} active, ${off} off` : `${n} with access`)(people.people.filter((p) => p.active).length, people.people.filter((p) => !p.active).length) : state.me.signin_on ? "" : "Off",
       connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
       accounts: `${s.accounts.filter((a) => a.used !== false).length} accounts`, decisions: `${s.decisions.length} in effect`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
@@ -7341,6 +7346,16 @@ function yearSpan(y) {
   const [a, b] = [shortDate(y.starts_on), longDate(y.ends_on)];
   return y.starts_on.slice(0, 4) === y.ends_on.slice(0, 4) ? `${a} to ${b}` : `${longDate(y.starts_on)} to ${b}`;
 }
+/** A year under way is on track when every month that has ended is closed, allowing the month just gone while it is
+    still being closed; otherwise the line says how many ended months wait and opens Months. */
+function yearUnderWay(y) {
+  const first = y.starts_on.slice(0, 7);
+  const ended = Array.from({ length: y.months_total }, (_, i) => monthRange(addMonths(first, i)).to)
+    .filter((end) => end < today()).length;
+  const waiting = Math.max(0, ended - 1 - y.months_closed);
+  return waiting ? statusLine(false, `${waiting} ended ${waiting === 1 ? "month is" : "months are"} not closed yet`, "#/settings/months")
+    : statusLine(true, `${y.months_closed} of ${y.months_total} months closed`);
+}
 function yearFigures(y, soFar) {
   const sales = sellsOverCounter() ? "sales" : "income", loss = y.net_income < 0;
   // A year under way counts every entry to today, so it names the day: "to Dec 10", not a vague "so far".
@@ -7348,7 +7363,7 @@ function yearFigures(y, soFar) {
   const parts = resultParts(y.revenue, y.net_income, `${sales}${upTo}`);
   const foot = y.status === "closed" ? statusLine(true, `All ${y.months_total} months closed`)
     : y.status === "ended" ? statusLine(false, "The year has ended and is not closed yet")
-    : statusLine(true, `${y.months_closed} of ${y.months_total} months closed`);
+    : yearUnderWay(y);
   return h("div", { class: "year-hero" },
     metric(marked(parts.mark, `${loss ? "Loss" : "Profit"}${upTo}`), y.net_income, null, "hero", null, null, { ...parts, foot: h("div", { class: "rtl" }, foot) }));
 }
