@@ -2766,6 +2766,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rows .row:has(> .rv > :nth-child(2)) { padding-left: calc(var(--s4) + 32px + 10px); }
   .rows .row.nolead:has(> .rv > :nth-child(2)) { padding-left: var(--s4); }
 }
+/* Phone Banking: an account's flag sits on the name's line, so the bank and its number run the full width beneath it. */
+@media (max-width: 860px) {
+  .rows .row.acct > .rv { grid-row: 1 !important; align-self: center !important; }
+  .rows .row.acct .rs { grid-column: 2 / 4 !important; }
+  .rows .row.acct > .tile { grid-row: 1 / span 2 !important; align-self: start !important; margin-top: 2px; }
+}
 
 </style>
 </head>
