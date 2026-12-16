@@ -4993,7 +4993,7 @@ function settings(route) {
     const years = s.years.filter((y) => y.starts_on <= today());
     const open = s.periods.filter((p) => p.starts_on <= today() && p.status !== "closed").length;
     const notes = {
-      business: "", people: people ? ((n, off) => `${n} ${n === 1 ? "person" : "people"}${off ? ` · ${off} turned off` : ""}`)(people.people.filter((p) => p.active).length, people.people.filter((p) => !p.active).length) : state.me.signin_on ? "" : "Off",
+      business: "", people: people ? `${people.people.filter((p) => p.active).length} with access` : state.me.signin_on ? "" : "Off",
       connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
       accounts: `${s.accounts.filter((a) => a.used !== false).length} in use`, decisions: `${s.decisions.length} in effect`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
