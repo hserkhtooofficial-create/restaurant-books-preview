@@ -2838,15 +2838,6 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
     grid-template-columns: 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto minmax(var(--s6), 1fr) 8px auto auto auto; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) .hk { white-space: nowrap; }
 }
-/* People lists on a phone: the name keeps the whole first line and the amount sits at the end of the grey line under it,
-   so "Clearwater Linen Service" reads on one line instead of folding beside its figure. A status badge sits just before the amount. */
-@media (max-width: 860px) {
-  .plist > li:has(> .pt .who):has(> .sub) > .pt { flex: 0 0 100%; }
-  .plist > li:has(> .pt .who):has(> .sub) > .pa { order: 6; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { margin-left: 0; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { flex: 0 1 auto; }
-}
-
 /* People and access on a wide screen: the people beside what each role can do, so each list keeps a readable width
    instead of three short facts spread across the whole page with wide empty bands between them. */
 .people-workspace { display: grid; gap: var(--s5); align-items: start; }
@@ -2866,24 +2857,6 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li,
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(even) { grid-column: 1 / -1; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
-}
-/* A person's row on a phone with a status: the name has the first line; the detail, the status and the amount share the second
-   as three columns, so a long reference wraps inside its own column and the amount never drops to a line of its own. */
-@media (max-width: 860px) {
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1 / -1; grid-row: 1; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
-  /* Receipts: payee names are short and the date-and-account line is long, so the amount sits beside the name and the receipt state under it. */
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1; grid-row: 1; }
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 2; grid-row: 1; margin-left: 0; }
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
-  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: end; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
 }
 /* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
 .plist .ps .small.due-soon { color: var(--warn); font-weight: 500; }
@@ -3146,6 +3119,14 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 .close-key .open .rtl-sw { background: color-mix(in srgb, var(--accent) 70%, var(--fill)); box-shadow: none; }
 /* A statement still being matched works its tie in the top card on a computer, so its lists run the full width. */
 @media screen and (min-width: 861px) { .stmt-work.stmt-work:has(> .stmt-main:not(:empty) + section.narrow-only) { display: flex; } }
+
+/* Pass 29, alignment as a rule: on a phone every list row keeps the amount at the end of its first line and the status at
+   the end of its second, so amounts end on one vertical line and statuses end on the same line under them, whatever the
+   name's or the amount's length. Figures in every list use equal-width digits so cents line up down the column. */
+@media (max-width: 860px) {
+  .plist > li > .pa, .plist > li > .ps, .rows .rv, .rows .rv > * { font-variant-numeric: tabular-nums lining-nums; }
+  .plist > li > .ps { justify-content: flex-end; text-align: right; }
+}
 
 </style>
 </head>
@@ -3858,7 +3839,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
       v.querySelectorAll(".deskonly").forEach((n) => n.remove());
       if (blank(v)) return;
       if (c.phoneSub) words.push(v);
-      else if (c.label && v.querySelector(".badge,.st") && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
+      else if (c.label && (c.status || /^status$/i.test(c.label) || v.querySelector(".badge,.st")) && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
       else if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
       else if (!c.label) acts.push(v);
       else if (!c.num && !v.querySelector(".num,button,a.btn,progress,.bar")) words.push(v);
