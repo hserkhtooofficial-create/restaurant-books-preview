@@ -1482,8 +1482,10 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Long phone lists: the first eight rows, then "Show all". */
 .phone-row { display: none; }
 @media (max-width: 860px) {
-  .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+9) { display: none; }
+  .table-wrap.clip ul.plist:not(.ptotal) > li:nth-child(n+6) { display: none; }
   .table-wrap.clip .phone-row { display: flex; }
+  .rowclip.clip ul.rows > li:nth-child(n+11) { display: none; }
+  .rowclip.clip .phone-row { display: flex; }
 }
 /* An empty date shows its mm/dd/yyyy as a quiet hint, like any other placeholder. */
 .field input[type="date"][data-empty]::-webkit-datetime-edit { color: var(--faint); }
@@ -1530,7 +1532,9 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .hstrip .t-m0 { background: var(--accent); }
 .hstrip .t-m1 { background: #7a9cf0; }
 .hstrip .t-m2 { background: #bfd0f8; }
-@media (prefers-color-scheme: dark) { .hstrip .t-m1 { background: #5b7fd8; } .hstrip .t-m2 { background: #34497a; } }
+/* A fourth part (the trial balance's key runs to four) takes a quiet slate, so it reads apart from the blues. */
+.hstrip .t-m3 { background: #a7b0c0; }
+@media (prefers-color-scheme: dark) { .hstrip .t-m1 { background: #5b7fd8; } .hstrip .t-m2 { background: #34497a; } .hstrip .t-m3 { background: #5a6476; } }
 .hs-key.rows { grid-template-columns: 1fr; gap: 0; margin-top: var(--s2); }
 .hs-key.rows li { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; min-height: 30px; }
 .hs-key.rows li + li { border-top: 1px solid var(--divider); }
@@ -1625,6 +1629,13 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 /* A key that gives shares only (the amounts are in the list under it): the share is the row's value, at the right edge. */
 .hs-key.rows li:not(:has(.hv)) { grid-template-columns: 8px minmax(0, 1fr) auto; }
 .hs-key.rows li:not(:has(.hv)) .hp { color: var(--hero-text); font-size: 0.8125rem; font-weight: 600; }
+/* Every line shares one set of columns, so the percents and amounts line up down the key whatever their widths. */
+@supports (grid-template-columns: subgrid) {
+  .hs-key.rows { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .hs-key.rows li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .hs-key.rows li:not(:has(.hv)) { grid-template-columns: subgrid; }
+  .hs-key.rows li:not(:has(.hv)) .hp { grid-column: 3 / -1; }
+}
 /* A file picker reads as a drop area with the app's own button, not the browser's grey control. */
 .field input[type="file"] { padding: var(--s3); min-height: 64px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); color: var(--muted); font-size: var(--f-table); cursor: pointer; }
 .field input[type="file"]::file-selector-button { margin-right: var(--s3); min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm); border: 1px solid var(--accent-line, var(--line-strong)); background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
@@ -1847,6 +1858,9 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .top h1 { font-size: clamp(1.625rem, 2.5vw, 2.125rem); font-weight: 650; line-height: 1.13; letter-spacing: -0.038em; }
   .subbar { padding-bottom: var(--s5); }
   .period { border-radius: var(--r-sm); box-shadow: var(--shadow-xs); }
+  .subbar .period { margin-left: auto; }
+  /* The trailing spacer only helps a row that scrolls; on a wide screen it leaves a one-sided gap after the last tab or chip. */
+  .chips:not(.scrolls)::after, .utabs:not(.scrolls)::after { content: none; }
   .ov-fig { font-size: clamp(2.3rem, 3.5vw, 3rem); }
   .dialog header h2 { font-size: 1.4375rem; }
 }
@@ -1923,6 +1937,8 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 .overview-workspace { display: grid; gap: var(--s4); min-width: 0; }
 .overview-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); grid-column: 1 / -1; min-width: 0; }
 .overview-balances .metric { height: 100%; }
+/* Until the two-column layout, the sales card takes the full width, so no empty column opens beside it. */
+@media screen and (max-width: 1119px) { .overview-workspace .metrics > .metric.ov { grid-column: 1 / -1; } }
 @media screen and (min-width: 1120px) {
   .overview-workspace {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1980,9 +1996,12 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 }
 
 @media screen and (min-width: 1060px) {
-  .ledger-card { display: grid; grid-template-columns: 1fr minmax(0, 1.6fr); }
-  .ledger-card > header { padding-right: var(--s3); }
-  .ledger-card > .filters { border-top: 0; padding-block: var(--s2); align-self: center; }
+  /* One toolbar row: the title, then search and status filling the middle, then New at the far right. */
+  .ledger-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .ledger-card > header { display: contents; }
+  .ledger-card > header > h2 { grid-column: 1; grid-row: 1; padding: var(--s4) var(--s5); }
+  .ledger-card > header > .btn { grid-column: 3; grid-row: 1; margin-right: var(--s5); }
+  .ledger-card > .filters { grid-column: 2; grid-row: 1; border-top: 0; border-bottom: 0; padding: var(--s3) 0 var(--s3) var(--s4); max-width: 560px; width: 100%; justify-self: end; margin-right: var(--s3); }
   .ledger-card > :not(header, .filters) { grid-column: 1 / -1; }
   .ledger-card > .entries { border-top: 1px solid var(--divider); }
   .ledger-card .entries > .card-note { padding-block: var(--s2); }
@@ -2092,13 +2111,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
   .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
   .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     column-gap: var(--s6);
   }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :is(.k, .vrow, .n) { grid-column: 1; }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > .hstrip {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :is(.k, .vrow, .n) { grid-column: 1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > .hstrip {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: center;
@@ -2106,7 +2125,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
     padding-inline-start: var(--s6);
     border-inline-start: 1px solid var(--divider);
   }
-  main > .metrics > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
 }
 
 .receipt-body:not(:has(.receipt-paper)) { grid-template-columns: minmax(0, 1fr); }
@@ -2183,6 +2202,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .metric.hero.ov .hstrip .t-m0 { background: #a7c9ff; }
   .metric.hero.ov .hstrip .t-m1 { background: #72a0ea; }
   .metric.hero.ov .hstrip .t-m2 { background: #718bb3; }
+  .metric.hero.ov .hstrip .t-m3 { background: #55688a; }
   .metric.hero.ov .disclosure-toggle:focus-visible { outline-color: var(--hero-muted); }
 
   .disclosure-toggle {
@@ -2304,6 +2324,18 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 @media (max-width: 860px) { .sheet .share { display: none; } }
 .card.export .export-row .grow { flex: 1 1 auto; }
 @media (min-width: 861px) { .sheet.with-share tr.subtotal td .muted { display: none; } }
+
+/* A closed year's month-by-month chart, folded on a phone. */
+@media (max-width: 680px) {
+  .card.year .year-months > .disclosure-toggle { padding: 0 var(--s4); min-height: 48px; color: var(--text); font-weight: 500; border-bottom: 1px solid var(--line); }
+  .card.year .year-months > .disclosure-toggle svg { color: var(--faint); }
+}
+
+/* An entry's description is what it was, so it gets up to two lines rather than losing its name to an ellipsis;
+   the accounts line under it stays one line. */
+@media (max-width: 860px) {
+  .entries .rows .row .rn { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: pretty; }
+}
 
 </style>
 </head>
@@ -3286,7 +3318,7 @@ function overview() {
           // The list is what needs doing now, whichever month is shown; a past month says so, so a later statement in it doesn't
           // read as part of that month.
           h("header", {}, h("h2", { id: "h-attention" }, "Needs attention", d.attention.length ? h("span", { class: "count" }, String(d.attention.length)) : null),
-            to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today())}`) : null),
+            to < today() && d.attention.length ? h("span", { class: "muted small" }, `As of ${shortDate(today(), state.month.slice(0, 4))}`) : null),
           queue)),
       d.trend && d.trend.some((m) => m.revenue || m.expenses) ? h("section", { class: "card", "aria-labelledby": "h-trend" },
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
@@ -3508,9 +3540,15 @@ function originTile(origin) {
   return tile("M4 20h4L19 9l-4-4L4 16z|M13 7l4 4", "slate");
 }
 /** The accounts an entry touches, as a short line: the first two and how many more. */
-function touched(list) {
+function touched(list, keep = 2) {
   const names = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
-  return names.length <= 2 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} · ${names.length - 2} more`;
+  return names.length <= keep ? names.join(" · ") : `${names.slice(0, keep).join(" · ")} · ${names.length - keep} more`;
+}
+/** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
+function touchedLine(list) {
+  const nb = (t) => t.replace(/ ••/g, "\u00a0••");
+  const wide = nb(touched(list)), phone = nb(touched(list, 1));
+  return wide === phone ? wide : [h("span", { class: "on-wide" }, wide), h("span", { class: "on-phone" }, phone)];
 }
 function transactions(route) {
   const { from, to } = range();
@@ -3530,7 +3568,7 @@ function transactions(route) {
       for (const v of rows) { const last = days[days.length - 1]; if (last && last.date === v.date) last.rows.push(v); else days.push({ date: v.date, rows: [v] }); }
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
         rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
-          title: v.narration || "(no description)", sub: touched(v.accounts).replace(/ ••/g, "\u00a0••"),
+          title: v.narration || "(no description)", sub: touchedLine(v.accounts),
           amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))]))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
         q || st ? h("a", { class: "btn", href: link(["transactions"]) }, "Clear filters") : null)]));
       more.replaceChildren(rows.length < d.count ? h("button", { class: "btn", type: "button", onclick: async (e) => {
@@ -3987,7 +4025,8 @@ function reconciliation(route) {
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
         // Days as bands on every account, bank or card, so the two read the same way.
-        txns.length ? [rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)])),
+        // A phone shows the first days and a Show all row, so a busy month doesn't run on for screens.
+        txns.length ? [phoneClip(h("div", { class: "rowclip" }, rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
@@ -4506,6 +4545,8 @@ function reports(route) {
   if (kind === "account") return accountActivity(route.parts[2], which);
   const names = { income: "Profit and loss", balance: "Balance sheet", trial: "Trial balance", ...(chargesSalesTax() || kind === "sales-tax" ? { "sales-tax": "Sales tax" } : {}) };
   // On a phone the strip has to fit in one row, so the first report goes by the name accountants use for it.
+  // An address for a report that isn't there (a mistyped link, or sales tax on a business that charges none) opens the profit and loss.
+  if (!names[kind]) { history.replaceState(null, "", link(["reports"])); return reports({ ...route, parts: ["reports"] }); }
   const tabName = (k, name) => k === "income" ? [h("span", { class: "on-wide" }, name), h("span", { class: "on-phone", "aria-hidden": "true" }, "P&L")] : name;
   const keep = which === "month" ? {} : { period: which };
   // Only a month's report is moved with the month pill; a quarter or a year says its own dates instead.
@@ -5095,7 +5136,7 @@ function groupsOf(accounts, open) {
       table({ stack: true, columns: [
         { label: "Number", cell: (a) => a.code },
         { label: "Name", wide: true, cell: (a) => [h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, a.title), a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null] },
-        { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
+        inUse < rows.length && { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
         { label: kind === "revenue" || kind === "expense" ? "This year" : "Balance", num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
       ], rows })));
   }
@@ -5377,11 +5418,12 @@ function sales(route) {
         h("header", {}, h("h2", { id: "h-ch" }, "Sales channels", chs.length ? h("span", { class: "count" }, String(chs.length)) : null)),
         chs.length ? [
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
-          // One row a channel: its sales this month on the right, and under them what it still holds.
-          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: h("span", { class: `channel-mark ${channelTone(c.id)}`, "aria-hidden": "true" }), title: c.title,
+          // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
+          // printed twice; the row opens the channel's own page with its sales by day.
+          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title,
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
-            amount: h("span", { class: "num" }, dollars(c.net_sales)),
-            flag: h("span", { class: "rx" }, c.holding ? `${dollars(c.holding)} to pay out` : "All paid out") })))]
+            amount: c.holding ? h("span", { class: "num" }, dollars(c.holding)) : null,
+            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") })))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       connectionsCard(con),
     ];
@@ -5389,14 +5431,14 @@ function sales(route) {
 }
 
 /** A long phone list shows its first rows and a "Show all" row; a computer's table always shows every row. */
-function phoneClip(wrap, count, noun, keep = 8) {
+function phoneClip(wrap, count, noun, keep = 5) {
   if (count <= keep + 2 || !wrap || !wrap.querySelector) return wrap;
-  const list = wrap.querySelector("ul.plist:not(.ptotal)");
-  if (!list) return wrap;
+  const list = wrap.querySelector("ul.plist:not(.ptotal), ul.rows");
+  if (!list || !list.parentNode) return wrap;
   wrap.classList.add("clip");
   const more = h("button", { class: "more-row phone-row", type: "button", onclick: () => { wrap.classList.remove("clip"); more.remove(); } },
     `Show all ${count} ${noun}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
-  list.after(more);
+  list.parentNode.insertBefore(more, list.nextSibling);
   return wrap;
 }
 function salesChannel(id) {
@@ -5501,7 +5543,7 @@ function connectionsCard(con) {
         { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
         { label: "Feeds", phone: false, cell: (k) => k.channel ? "Pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || "" },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
-        { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
+        con.connections.some((k) => k.state === "needs-keys" || k.state === "paused") && { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
         { label: "", phone: false, cell: (k) => actions(k) },
       ],
       rows: con.connections, phoneAmount: (k) => actions(k),
@@ -6039,7 +6081,8 @@ function yearEnd() {
         const moved = y.net_income < 0 ? `${dollars(-y.net_income)} loss taken from` : `${dollars(y.net_income)} profit moved to`;
         return h("section", { class: "card year" }, head,
           yearFigures(y, false),
-          chart,
+          // A closed year's months are history: on a phone they wait behind a tap, so the years read as a short list of results.
+          mobileDisclosure(`year-months-${y.label}`, "Month by month", chart, "year-months"),
           h("div", { class: "year-closed" },
             h("span", { class: "tick-round", "aria-hidden": "true" }, icon("M5 12.5l4.5 4.5L19 7.5")),
             h("p", {}, `Closed by ${c.by} on ${longDate(c.at.slice(0, 10))}. ${moved} ${y.retained_account || "retained earnings"} in `,
