@@ -3335,6 +3335,18 @@ a.card-link svg { transform: translateX(4px); }
 @media screen and (min-width: 861px) {
   .me-card .actions > .btn.quiet:is(:last-child, :has(+ [hidden]:last-child)) { margin-inline-end: calc(-1 * var(--s2) - 1px); }
 }
+@media screen and (min-width: 861px) {
+  /* pass 41: the attention list's chevrons end on the card header's edge ("As of Dec 10"), like every other row arrow */
+  .queue .arrow svg { transform: translateX(5px); }
+}
+@media screen and (min-width: 1120px) {
+  /* pass 41: the two balance tiles use the cards' side padding, so their icon and chevron share the attention card's edges below */
+  .overview-workspace .overview-balances .metric { padding-inline: var(--s5); }
+}
+@media screen and (min-width: 1200px) {
+  /* pass 41: the bank and close cards split on the same line as the sales card and the attention card above them */
+  .overview-workspace .grid.two.ov-tail { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: var(--s5); }
+}
 
 </style>
 </head>
@@ -6556,7 +6568,8 @@ function accountsCard(accounts) {
       toggle.setAttribute("aria-pressed", String(all));
       draw(all);
       toggle.firstChild.textContent = all ? `Hide ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries` : `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`;
-    } }, h("span", {}, `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`));
+      toggle.lastChild.replaceChildren(icon(all ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"));
+    } }, h("span", {}, `Show ${unused.length} account${unused.length === 1 ? "" : "s"} with no entries`), h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6")));
     section.append(toggle);
   }
   return section;
