@@ -3426,8 +3426,9 @@ a.card-link svg { transform: translateX(4px); }
   .table-wrap.sheet tr:has(+ tr:is(.total, .grand, .subtotal)) td { border-bottom-color: transparent; }
 }
 /* Pass 45. An account's bank lines at full width: the columns size to what they hold, so a detail such as a bill number
-   with its check number stays on one line beside the payee instead of wrapping one row taller than the rest. */
-@media screen and (min-width: 1200px) {
+   with its check number stays on one line beside the payee instead of wrapping one row taller than the rest. Narrower
+   screens keep the fixed columns, where a long detail wraps rather than pushing the table past the card. */
+@media screen and (min-width: 1360px) {
   .acct-split > section:last-child table { table-layout: auto; }
   .acct-split table.ledger th.c-what, .acct-split table.ledger td.c-what { width: auto; }
   .acct-split table.ledger td.c-acc { white-space: nowrap; }
