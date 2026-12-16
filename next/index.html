@@ -3321,6 +3321,10 @@ a.card-link svg { transform: translateX(4px); }
 @media screen and (min-width: 861px) {
   .rows > li + li:not(.rday) > .row { background-size: calc(100% - var(--s5)) 1px; }
 }
+/* pass 41: a quiet (text) button that ends a row puts its words, not its padding, on the content edge */
+@media screen and (min-width: 861px) {
+  .backup-actions > .btn.quiet:last-child, .card > header > .btn.quiet:last-child { margin-inline-end: calc(-1 * var(--s2) - 1px); }
+}
 
 </style>
 </head>
