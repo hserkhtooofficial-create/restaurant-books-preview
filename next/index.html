@@ -2906,6 +2906,13 @@ td:not(.num) > .st { justify-content: flex-start; }
 }
 /* The rail's colour runs the full height of a long page, also where the page is printed or shown inside another app's frame. */
 @media screen and (min-width: 861px) { .app { background: linear-gradient(to right, var(--rail) var(--side), transparent var(--side)); } }
+/* Owner's decisions: the date column has one width, so every answer starts on the same line. On a narrow computer the
+   answer sits under its question instead of squeezing beside it. */
+@media (min-width: 861px) { .rows .row.dec > .rv { min-width: 8.5em; justify-content: flex-end; text-align: right; } }
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  .rows .row.stack.dec > .rm { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .rows .row.stack.dec .rs { grid-column: 1 !important; grid-row: 2 !important; color: var(--muted); }
+}
 
 </style>
 </head>
@@ -6539,16 +6546,16 @@ function connectionsHero(list) {
   const behind = on.filter((k) => k.synced_through && daysBetween(k.synced_through, today()) > 3);
   const off = list.length - on.length;
   const oldest = on.filter((k) => k.synced_through).sort((a, b) => a.synced_through.localeCompare(b.synced_through))[0];
-  // The figure on the right is the oldest day brought in, when one feed is behind the rest; otherwise how many feeds come from a bank or card.
-  // When it shows the oldest day, the status line does not repeat a date that would read against it.
+  // The figure on the right is the day everything is in through: the oldest one when a feed is behind the rest.
   const lagging = oldest && oldest.synced_through !== latest;
   const msg = off ? [false, `${off} ${off === 1 ? "is" : "are"} not bringing anything in`]
     : behind.length ? [false, `${behind.length === 1 ? shortAccount(behind[0].target || behind[0].name) + " has" : behind.length + " have"} nothing new for a few days`]
-      : [true, lagging ? "Every feed is up to date" : latest ? `Everything is in through ${shortDate(latest)}` : "Nothing waiting to come in"];
+      : [true, latest ? "Every feed is up to date" : "Nothing waiting to come in"];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
+    // The right figure is a date, so it never repeats the counts in the strip below.
     side: lagging ? [shortDate(oldest.synced_through), "every feed in through"]
-      : [String(feeds.length), feeds.length === 1 ? "bank or card feed" : "bank and card feeds"],
+      : latest ? [shortDate(latest), "brought in through"] : null,
     below: heroFacts([
       // Counts, not names: the table below already names each one.
       sales.length ? ["Sales and delivery", `${sales.length} ${sales.length === 1 ? "service" : "services"}`] : null,
