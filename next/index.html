@@ -5423,7 +5423,7 @@ function cashRows(r, acct, keep, p = null, cmpCells = () => null, cols = "2") {
     h("tr", { class: "section" }, h("td", { colspan: cols }, title)),
     first || null,
     // A line that moved no cash in either column is left out: a row of $0.00 only adds reading.
-    list.filter((l) => l.amount || l.prev).map(row),
+    list.filter((l) => l.amount || (p && l.prev)).map(row),
     h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), cmpCells(total, ptotal))];
   return [
     group("Running the business", r.operating, r.operating_total, "Cash from running the business",
