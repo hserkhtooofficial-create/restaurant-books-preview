@@ -2110,7 +2110,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 }
 
 @media screen and (min-width: 1200px) {
-  .expense-workspace { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s5); }
+  .expense-workspace { grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: var(--s5); }
   .expense-workspace th, .expense-workspace td { padding-inline: var(--s2); }
   .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
   .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
@@ -2418,6 +2418,33 @@ td:last-child:has(> .btn.more:only-child) { width: 1%; text-align: right; white-
 .channel-mark.t-m1 { background: #7a9cf0; }
 @media (prefers-color-scheme: dark) { .channel-mark.t-m1 { background: #5b7fd8; } }
 .ov-vs .channel-label { gap: 6px; }
+
+/* Batch 5, desktop. Lists of records that a computer shows as a real table (the month's entries, a bank account's lines, a
+   statement's items): a header row, the date in a column of its own, names given the room to stay on one line. */
+@media (max-width: 860px) { .wide-only { display: none !important; } }
+@media (min-width: 861px) { .narrow-only { display: none; } }
+table.ledger td { height: 52px; }
+table.ledger td.c-date { width: 1%; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+table.ledger td.c-what { color: var(--ink); font-weight: 500; min-width: 220px; }
+table.ledger .cellwho { display: flex; align-items: center; gap: var(--s3); }
+table.ledger .cellwho > .avatar { width: 30px; height: 30px; font-size: 0.72rem; }
+table.ledger .cellwho > .tile { width: 28px; height: 28px; border-radius: 8px; }
+table.ledger .cellwho > .tile svg { width: 16px !important; height: 16px !important; }
+table.ledger td.c-acc { color: var(--muted); white-space: nowrap; }
+table.ledger td.c-st { width: 1%; white-space: nowrap; }
+table.ledger td.c-act { width: 1%; text-align: right; }
+table.ledger td.num { width: 1%; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.hero-facts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--s4); margin: var(--s4) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--divider); }
+.hero-facts > div { min-width: 0; }
+.hero-facts dt { font-size: var(--f-xs); color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+.hero-facts dd { margin: 0; color: var(--ink); font-weight: 600; font-size: var(--f-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-facts dd .num { text-align: left; }
+/* Batch 5: a settings tile's count sits on the tile's bottom line, so the counts of a row line up whatever the description's length. */
+@media screen and (min-width: 861px) {
+  .settings-workspace > .setmenu:not(.me) .menu a { grid-template-rows: auto 1fr; }
+  .settings-workspace > .setmenu:not(.me) .menu .mnote { align-self: end; }
+}
 
 </style>
 </head>
@@ -3301,7 +3328,8 @@ function partsStrip(items, o = {}) {
   // the bar's shape, and the detail is a tap away. A two-line key is short enough to stay. Desktop always shows the key.
   // A part marked onCard is the card's own headline or side figure: it keeps its piece of the bar, and the card's label
   // carries its colour (marked()), so the key lists only the other parts and no figure shows twice.
-  const keyed = shown.map((l, i) => [l, i]).filter(([l]) => !l.onCard);
+  // Batch 5: it is still named in the key, with its share, so every colour in the bar has a line; its figure reads "As above".
+  const keyed = shown.map((l, i) => [l, i]);
   const fold = o.toggle !== false && keyed.length + (less ? 1 : 0) >= 3;
   const keyId = fold ? `hs-key-${++partsStripSeq}` : null;
   return h("div", { class: "hstrip mix" + (fold ? " folds" : "") },
@@ -3312,7 +3340,7 @@ function partsStrip(items, o = {}) {
       h("span", {}, o.toggle || "Breakdown"), icon("M6 9l6 6 6-6")) : null,
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" }, amt(l)))),
+      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " muted" : "") }, l.onCard ? "As above" : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
@@ -3369,9 +3397,14 @@ function overview() {
       return h("li", {}, h("a", { href: a.go },
         badge(a.kind === "warning" ? "warn" : "info", a.kind === "warning" ? "Needs action" : "To review"),
         h("span", { class: "attention-icon", "aria-hidden": "true" }, icon(section?.icon || "M12 8v4|M12 16h.01")),
-        h("span", { class: "attention-copy" }, h("span", { class: "t" }, a.date ? `${shortDate(a.date, vy)} statement to reconcile` : plain(a.title)),
+        h("span", { class: "attention-copy" }, h("span", { class: "t" }, a.date ? `${shortDate(a.date, vy)} statement to reconcile` : draftTitle(a)),
           h("span", { class: "d" }, " ", shortAccount(plain(a.detail)))),
         h("span", { class: "arrow", "aria-hidden": "true" }, icon(CHEVRON))));
+    };
+    // A draft names the month it is dated in, so it never reads against the month's close list beside it ("None waiting").
+    const draftTitle = (a) => {
+      const m = /state=draft&month=(\d{4}-\d{2})/.exec(a.go || "");
+      return m && m[1] !== state.month ? plain(a.title).replace(/ to approve$/, ` from ${MONTHS[Number(m[1].slice(5)) - 1]} to approve`) : plain(a.title);
     };
     const SHOWN = 3;
     const attention = d.attention.slice();
@@ -3433,7 +3466,7 @@ function overview() {
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
           : period.status === "closed" ? h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record."))
-          : checklist(d.close_checks || [], d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
+          : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
     ];
   });
 }
@@ -3562,6 +3595,12 @@ function metric(label, cents, note, kind, href, mark, extra = {}) {
     !extra.noteFirst && note != null && note !== "" ? h("div", { class: "n" }, note) : null,
     extra.foot || null);
 }
+/** Facts under a headline on a computer, where the card is wide: each a small label over its value, so a wide card is not
+ *  one figure and an empty band. A phone's card is narrow and already full, so it leaves them out. */
+function heroFacts(pairs) {
+  const list = pairs.filter(Boolean);
+  return list.length ? h("dl", { class: "hero-facts wide-only", style: `--n:${list.length}` }, list.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))) : null;
+}
 /** The one tile for figures that sit together under a page's headline: the same card as every other tile, two to a row on a phone. */
 function stats(items) {
   return h("div", { class: "metrics" }, items.filter(Boolean).map(([label, cents, note, chip]) => metric(label, cents, note, null, null, null, { chip })));
@@ -3658,9 +3697,16 @@ function transactions(route) {
       const days = [];
       for (const v of rows) { const last = days[days.length - 1]; if (last && last.date === v.date) last.rows.push(v); else days.push({ date: v.date, rows: [v] }); }
       list.replaceChildren(...(rows.length ? [h("p", { class: "card-note" }, q || st ? `${rows.length} of ${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)} ${rows.length === 1 ? "matches" : "match"}` : `${d.count} ${d.count === 1 ? "entry" : "entries"} in ${monthName(state.month)}`),
-        rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
+        // A computer reads the month as a ledger: a header row, the date in its own column, the accounts with room for their names.
+        deskTable([
+          { label: "Date", cls: "c-date", cell: (v) => shortDate(v.date, state.month.slice(0, 4)) },
+          { label: "Description", cls: "c-what", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", {}, v.narration || "(no description)")) },
+          { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
+          rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
+          { label: "Amount", num: true, cell: (v) => dollars(v.amount) }].filter(Boolean), rows, (v) => withEntry(v.no)),
+        narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin),
           title: v.narration || "(no description)", sub: touchedLine(v.accounts),
-          amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))]))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
+          amount: h("span", { class: "num" }, dollars(v.amount)), flag: entryState(v) }))])))] : [empty(q || st ? "No entries match" : "No entries this month", q || st ? "Try a different search, or clear the filters." : "Entries dated in this month will appear here.",
         q || st ? h("a", { class: "btn", href: link(["transactions"]) }, "Clear filters") : null)]));
       more.replaceChildren(rows.length < d.count ? h("button", { class: "btn", type: "button", onclick: async (e) => {
         e.target.disabled = true; e.target.textContent = "Loading…";
@@ -4052,7 +4098,9 @@ function reconciliation(route) {
                   ok ? h("span", { class: "rs-line okline" }, icon(TICK_PATH), "Reconciled through " + shortDate(thru))
                     : h("span", { class: "rs-line" }, thru ? "Reconciled through " + shortDate(thru) : "Not reconciled yet")],
                 amount: repeats(x) ? null : h("span", { class: "num" }, dollars(x.ledger_balance)),
-                flag: x.unmatched ? badge("warn", `${x.unmatched} to match`) : late ? badge("warn", "Behind") : null,
+                // An agreeing account whose statement is open only waits to be finished: say so, as its own page does.
+                flag: x.unmatched ? badge("warn", `${x.unmatched} to match`)
+                  : late ? badge("warn", bank.reconciliations.some((r) => r.account === x.code && r.statement_end === st.expected && r.status !== "complete") ? "Ready to finish" : "Behind") : null,
               };
             }))),
           statements(bank.reconciliations, bank.accounts),
@@ -4122,9 +4170,15 @@ function reconciliation(route) {
         // A phone shows the first days and a Show all row, so a busy month doesn't run on for screens.
         // A quiet account (most days one line, as on a card) puts each date in its row instead: a band over every row reads as
         // a stack of headings.
-        txns.length ? [phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
+        txns.length ? [deskTable([
+            { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
+            { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
+            { label: "Detail", cls: "c-acc", cell: (t) => line(t).sub || "" },
+            { label: "Status", cls: "c-st", cell: (t) => line(t).flag },
+            { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }], txns, (t) => line(t).href),
+          narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(" · ") }; })
-          : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9),
+          : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9)),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
@@ -4145,6 +4199,19 @@ function rowList(items) {
       h("span", { class: "rv" }, it.amount || null, it.flag || null),
       it.href || it.onclick ? h("span", { class: "rc", "aria-hidden": "true" }, icon(CHEVRON)) : anyGo ? h("span", { class: "rc", "aria-hidden": "true" }) : null))));
 }
+/** The same records as a real table on a computer: a header row and a column for each fact, so a date, a name and an
+ *  amount line up down the page. A phone keeps the list of rows. `cols` are {label, num, cell, cls}; `href(r)` opens a row. */
+function deskTable(cols, rows, href) {
+  return h("div", { class: "table-wrap wide-only" }, h("table", { class: "ledger" },
+    h("thead", {}, h("tr", {}, cols.map((c) => h("th", { scope: "col", class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.label)))),
+    h("tbody", {}, rows.map((r) => {
+      const to = href && href(r);
+      const tr = h("tr", { class: to ? "go" : null }, cols.map((c) => h("td", { class: [c.num ? "num" : "", c.cls || ""].join(" ").trim() || null }, c.cell(r))));
+      if (to) tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = to; });
+      return tr;
+    }))));
+}
+function narrowOnly(node) { return h("div", { class: "narrow-only" }, node); }
 /** Who a bank line is with, in plain words. The books' own record names it best ("Produce, Rocky Mountain Fresh Produce");
  *  a line not yet in the books is cleaned from the bank's descriptor ("ACH DEBIT ROCKY MOUNTAIN FRESH PRO 631192"). */
 function bankPayee(t) {
@@ -4288,7 +4355,11 @@ function reconDetail(account, id) {
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
             side: r.difference ? [dollars(Math.abs(r.difference)), "still to explain"] : [dollars(0), "difference"],
-            below: r.difference ? null : partsStrip([
+            below: r.difference ? heroFacts([
+              ["Balance in the books", h("span", { class: "num" }, dollars(r.ledger_balance))],
+              lines ? [`${word[0].toUpperCase() + word.slice(1)} lines to match`, h("span", { class: "num" }, `${lines} · ${dollars(Math.abs(r.unmatched_bank.reduce((n, t) => n + t.amount, 0)))}`)] : null,
+              outItems.length ? [`Not at ${bankWord} by ${shortDate(r.statement_end)}`, h("span", { class: "num" }, `${outItems.length} · ${dollars(Math.abs(outIn - outOut))}`)] : null])
+              : partsStrip([
               { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
               { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
               { title: "less", amount: -outIn }],
@@ -4310,8 +4381,13 @@ function reconDetail(account, id) {
       h("div", { class: "stmt-work" }, h("div", { class: "stmt-main" },
       r.unmatched_bank.length ? h("section", { class: "card", "aria-labelledby": "h-un" },
         h("header", {}, h("h2", { id: "h-un" }, `Not matched to the books`, h("span", { class: "count" }, String(r.unmatched_bank.length)))),
-        rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: longDate(t.date),
-          amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; })),
+        deskTable([
+          { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, r.statement_end.slice(0, 4)) },
+          { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
+          { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) },
+          viewOnly() ? null : { label: "", cls: "c-act", cell: (t) => h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }].filter(Boolean), r.unmatched_bank),
+        narrowOnly(rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: longDate(t.date),
+          amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; }))),
         h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
         h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end, r.statement_end.slice(0, 4))}`, h("span", { class: "count" }, String(outItems.length)))),
@@ -4320,10 +4396,16 @@ function reconDetail(account, id) {
           : "Checks and deposits in the books that the bank hadn't shown by then. They explain the difference."),
         // Named like bank lines: who it is with first, what it was and its date under it; one that reached the bank after
         // the statement closed says so beside its amount.
-        rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
+        deskTable([
+          { label: "Date", cls: "c-date", cell: (o) => shortDate(o.date, r.statement_end.slice(0, 4)) },
+          { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration }); return h("span", { class: "cellwho" }, avatar(p.name), h("span", {}, p.name)); } },
+          { label: "What it was", cls: "c-acc", cell: (o) => bankPayee({ booked_as: o.narration, description: o.narration }).what || "" },
+          outItems.some((o) => o.later) ? { label: "Since", cls: "c-st", cell: (o) => o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : "" } : null,
+          { label: "Amount", num: true, cell: (o) => flow(o.amount) }].filter(Boolean), outItems, (o) => withEntry(o.voucher_no)),
+        narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
             sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
-            amount: flow(o.amount) }; }))) : null),
+            amount: flow(o.amount) }; })))) : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
       r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
@@ -5649,7 +5731,8 @@ function connectionsCard(con) {
     con.connections.length ? table({
       columns: [
         { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, `${FEEDS[k.feeds] || "Feed"} · ${where(k)}`)) },
-        { label: "Feeds", phone: false, cell: (k) => k.channel ? "Pays into " + (k.deposit_title || k.deposit_account) : k.target || k.account || "" },
+        // The service's own column already names a bank or card, so this one says where its lines go in the books.
+        { label: "Feeds", phone: false, cell: (k) => k.channel ? "Payouts to " + shortAccount(k.deposit_title || k.deposit_account) : k.account ? `Account ${k.account} in the books` : k.target || "" },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
         con.connections.some((k) => k.state === "needs-keys" || k.state === "paused") && { label: "Status", cell: (k) => k.state === "needs-keys" ? badge("warn", "Needs permission") : k.state === "paused" ? badge("plain", "Paused") : null },
         { label: "", phone: false, cell: (k) => actions(k) },
@@ -5669,8 +5752,14 @@ function connectionsHero(list) {
   const msg = off ? [false, `${off} ${off === 1 ? "is" : "are"} not bringing anything in`]
     : behind.length ? [false, `${behind.length === 1 ? shortAccount(behind[0].target || behind[0].name) + " has" : behind.length + " have"} nothing new for a few days`]
       : [true, list.length === 1 ? "On and up to date" : `All ${list.length} are on and up to date`];
+  const oldest = on.filter((k) => k.synced_through).sort((a, b) => a.synced_through.localeCompare(b.synced_through))[0];
+  const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
   return h("div", { class: "metrics" }, metric("Bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
     side: latest ? [shortDate(latest), "latest activity"] : null,
+    below: heroFacts([
+      sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
+      feeds.length ? ["Bank and card feeds", `${feeds.length} account${feeds.length === 1 ? "" : "s"}`] : null,
+      oldest && oldest.synced_through !== latest ? ["Furthest behind", `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}, ${shortDate(oldest.synced_through)}`] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
 
@@ -5829,7 +5918,7 @@ function trade(route) {
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
               { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
-              lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : ""; } },
+              lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
@@ -5922,7 +6011,7 @@ function tradeDoc(t, route, no) {
             d.owed > 0 && d.owed < d.total ? h("div", { class: "muted small" }, `of ${dollars(d.total)}`) : null)),
         d.status !== "void" && pct > 0 ? h("div", { style: "margin-top:16px" }, h("div", { class: "progress", role: "img", "aria-label": `${pct}% paid` }, h("span", { style: `width:${pct}%` }))) : null,
         h("dl", { class: "kv trade-facts" },
-          h("dt", {}, "Number"), h("dd", {}, d.reference),
+          // The number is the page's title, so the facts start with the dates.
           h("dt", {}, "Issued"), h("dd", {}, longDate(d.issued_on)),
           h("dt", {}, "Due"), h("dd", {}, longDate(d.due_on)),
           d.memo ? [h("dt", {}, "Note"), h("dd", {}, d.memo)] : null,
@@ -5935,13 +6024,14 @@ function tradeDoc(t, route, no) {
         table({
           columns: [
             { label: "Description", cell: (l) => [l.description, h("span", { class: "sub" }, `${l.account} · ${l.account_title}`)] },
-            { label: "Amount", num: true, cell: (l) => money(l.amount) },
+            // The first figure in a column carries the dollar sign, as do totals; the lines between them don't.
+            { label: "Amount", num: true, cell: (l) => (l === d.lines[0] ? dollars : money)(l.amount) },
           ],
           rows: d.lines,
           foot: [
             d.tax ? [h("tr", { class: "minor" }, h("td", {}, "Subtotal"), h("td", { class: "num" }, money(subtotal))), h("tr", { class: "minor" }, h("td", {}, "Sales tax"), h("td", { class: "num" }, money(d.tax)))] : null,
             // One line and no tax: the line is the total, so it isn't said a second time.
-            d.tax || d.lines.length > 1 ? h("tr", {}, h("td", {}, "Total"), h("td", { class: "num" }, money(subtotal + d.tax))) : null,
+            d.tax || d.lines.length > 1 ? h("tr", {}, h("td", {}, "Total"), h("td", { class: "num" }, dollars(subtotal + d.tax))) : null,
           ],
         })),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
@@ -5950,7 +6040,7 @@ function tradeDoc(t, route, no) {
           columns: [
             { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, `${p.account_title}`)], wide: true },
             { label: "Entry", stackLabel: true, cell: (p) => h("a", { href: withEntry(p.voucher_no) }, `Entry ${p.voucher_no}`) },
-            { label: "Amount", num: true, cell: (p) => money(p.amount) },
+            { label: "Amount", num: true, cell: (p) => (p === d.payments[0] ? dollars : money)(p.amount) },
           ],
           rows: d.payments,
         }) : h("p", { class: "quiet-empty" }, d.status === "void" ? "This document was voided." : `No payments yet. When money is ${t.payDone}, record it here.`)),
@@ -6279,7 +6369,7 @@ function expenses() {
     const waiting = w.rows.slice().sort((a, b) => b.date.localeCompare(a.date) || order[a.status] - order[b.status]);
     const columns = [
       { label: "Paid to", wide: true, cell: purchaseLine },
-      { label: "Paid from", phone: false, cell: (r) => paidFrom(r.paid_from) },
+      { label: "Paid from", phone: false, cell: (r) => h("span", { class: "nowrap" }, paidFrom(r.paid_from).replace(/ ••/g, "\u00a0••")) },
       { label: "Amount", num: true, primary: true, cell: (r) => amount(r.amount) },
       { label: "Receipt", cell: (r) => receiptBadge(r.status) },
     ];
