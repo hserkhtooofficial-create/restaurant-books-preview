@@ -3300,7 +3300,9 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 }
 /* A row's "more" button ends on the content edge, the same line as the card header's button, not 8px inside it. */
 td:last-child:has(> .btn.icon.more) { text-align: right; }
-td:last-child > .btn.icon.more { margin-inline-end: -8px; }
+td:last-child > .btn.icon.more { margin-inline-end: -13px; }
+/* A row chevron's stroke ends about 5px inside its 16px box, so the glyph is moved onto the content edge the figures end on. */
+.rows .rc svg { transform: translateX(5px); }
 
 </style>
 </head>
