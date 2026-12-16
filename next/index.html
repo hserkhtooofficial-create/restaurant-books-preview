@@ -2836,11 +2836,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) .hk { white-space: nowrap; }
 }
 /* People lists on a phone: the name keeps the whole first line and the amount sits at the end of the grey line under it,
-   so "Clearwater Linen Service" reads on one line instead of folding beside its figure. */
+   so "Clearwater Linen Service" reads on one line instead of folding beside its figure. Rows with a status keep the usual layout. */
 @media (max-width: 860px) {
-  .plist > li:has(.pt .who):not(:has(.pa .sub, .pa .ps, .pa .pal)) > .pt { grid-column: 1 / -1; grid-row: 1; }
-  .plist > li:has(.pt .who):not(:has(.pa .sub, .pa .ps, .pa .pal)) > .pa { grid-column: 2; grid-row: 1; align-self: end; line-height: 1.4; }
-  .plist > li:has(.pt .who):not(:has(.pa .sub, .pa .ps, .pa .pal)) > .pt .sub { padding-right: 7.5em; }
+  .plist > li:has(> .pt .who):has(> .sub):not(:has(> .ps)) > .pt { flex: 0 0 100%; }
+  .plist > li:has(> .pt .who):has(> .sub):not(:has(> .ps)) > .pa { order: 5; }
 }
 
 </style>
