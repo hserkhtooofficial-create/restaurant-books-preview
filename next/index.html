@@ -5413,7 +5413,7 @@ function cashHero(r) {
 function cashRows(r, acct, keep, p = null, cmpCells = () => null, cols = "2") {
   const code = (c) => String(c)[0];
   // What each change means in plain words, under its account: money tied up or freed, owed more or paid down.
-  const why = (l) => /depreciation|amortization/i.test(l.title) ? "A cost that took no cash"
+  const why = (l) => !l.amount ? "No change" : /depreciation|amortization/i.test(l.title) ? "A cost that took no cash"
     : code(l.code) === "1" ? (l.amount > 0 ? "Less money tied up here" : "More money tied up here")
       : code(l.code) === "2" ? (l.amount > 0 ? "Owed more, not paid yet" : "Paid down")
         : l.amount > 0 ? "Put in" : "Taken out";
