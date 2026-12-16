@@ -2628,6 +2628,13 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .share-fill { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--accent) 55%, var(--line)); }
   .share-pct { flex: none; width: 3.25em; text-align: right; font-size: var(--f-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 }
+@media (min-width: 861px) {
+  /* Every group's table shares one set of columns, so the bars and figures line up from group to group. */
+  .acct-group table { table-layout: fixed; width: 100%; }
+  .acct-group th:first-child { width: 96px; }
+  .acct-group th:last-child { width: 172px; }
+  .acct-group th:nth-child(3):not(:last-child) { width: 128px; }
+}
 
 </style>
 </head>
@@ -2875,7 +2882,7 @@ function badge(kind, text) { return h("span", { class: "badge " + kind }, text);
 /** A quiet bar and percent for one row's part of its group, shown beside the name on a computer only, so a long
  *  table's middle carries how much each account weighs instead of a blank band. */
 function shareBar(part, whole, of) {
-  const pct = whole > 0 ? Math.abs(part) / whole * 100 : 0;
+  const pct = whole > 0 && part > 0 ? part / whole * 100 : 0;
   if (!(pct > 0)) return h("span", { class: "share", "aria-hidden": "true" });
   const shown = pct < 1 ? "<1%" : `${Math.round(pct)}%`;
   return h("span", { class: "share", title: `${shown} of ${of}` },
@@ -5672,7 +5679,7 @@ function groupsOf(accounts, open) {
     const rows = accounts.filter((a) => a.class === kind);
     if (!rows.length) continue;
     const inUse = rows.filter((a) => a.active).length;
-    const whole = rows.reduce((t, a) => t + Math.abs(a.balance || 0), 0);
+    const whole = rows.reduce((t, a) => t + Math.max(a.balance || 0, 0), 0);
     out.push(h("details", { class: "acct-group", "data-kind": kind, open: open && open.has(kind) ? true : null },
       h("summary", {}, chevron(), kind === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[kind],
         h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`)),
