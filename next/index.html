@@ -1916,7 +1916,6 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 
 @media screen and (max-width: 860px) {
   .dialog .entry-form > .entry-workspace { gap: var(--s4); }
-  .entry-workspace > .entry-details > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .entry-details + .entry-editor { border-top: 1px solid var(--divider); padding-top: var(--s4); }
   .entry-workspace .document-extras { border-top: 1px solid var(--divider); padding-top: var(--s4); }
   .entry-details .row2.pair { align-items: start; }
@@ -2983,6 +2982,18 @@ td:not(.num) > .st { justify-content: flex-start; }
 .year-closed p { flex: 1 1 auto; }
 .year-closed > .btn { flex: none; margin-left: auto; }
 @media (max-width: 860px) { .year-closed { flex-wrap: wrap; } .year-closed > .btn { width: 100%; justify-content: center; } }
+.card.year .cols > .col.now > .ml { color: var(--faint); font-weight: 400; }
+.card.year .cols > .col:not(.later) > .ml { color: var(--muted); }
+/* Entry sheets on a computer: a close button in the corner, both panels on white, and the details stacked one field to a row. */
+.entry-header .entry-x { display: none; }
+@media screen and (min-width: 681px) {
+  .dialog .entry-form > .entry-header { position: relative; padding-right: calc(var(--s5) + 40px); }
+  .entry-header .entry-x { display: inline-flex; position: absolute; right: var(--s3); top: 50%; transform: translateY(-50%); width: 40px; height: 40px; min-height: 40px; }
+}
+@media screen and (min-width: 1024px) {
+  .entry-workspace > .entry-details { background: var(--surface); border-color: var(--line); }
+  .entry-details .row2.pair { grid-template-columns: minmax(0, 1fr); }
+}
 
 </style>
 </head>
@@ -4392,7 +4403,9 @@ function accountPicker(accounts, name, chosen) {
 function entryHeader(close, title, intro) {
   return h("header", { class: "entry-header" },
     h("button", { class: "btn quiet entry-cancel", type: "button", onclick: close }, "Cancel"),
-    h("h2", {}, title), intro ? h("p", { class: "muted small" }, intro) : null);
+    h("h2", {}, title), intro ? h("p", { class: "muted small" }, intro) : null,
+    // A computer closes the sheet from its corner, as any window; a phone keeps Cancel at the top left.
+    h("button", { class: "btn icon quiet entry-x", type: "button", "aria-label": "Close", onclick: close }, icon("M6 6l12 12|M18 6L6 18")));
 }
 
 /** A sheet's footer with a second way to save: Cancel, a quiet choice, and the main one. */
@@ -7031,8 +7044,8 @@ function partyDialog(t) {
     title: `Add a ${t.party}`,
     fields: [
       field("Name", h("input", { name: "name", required: true, autocomplete: "organization", maxlength: 120 })),
-      field("Email", h("input", { name: "email", type: "email", autocomplete: "email", inputmode: "email" }), "Optional."),
-      field("Pays within (days)", h("input", { name: "terms_days", type: "number", min: 0, max: 365, value: 30, inputmode: "numeric" }), `Sets the due date of new ${t.one}s.`),
+      field("Email (optional)", h("input", { name: "email", type: "email", autocomplete: "email", inputmode: "email" })),
+      field("Payment terms, in days", h("input", { name: "terms_days", type: "number", min: 0, max: 365, value: 30, inputmode: "numeric" }), `A new ${t.one} is due this many days after its date.`),
     ],
     submitLabel: `Add ${t.party}`, busyLabel: "Adding…",
     onSubmit: async (data) => {
@@ -7130,7 +7143,7 @@ async function docDialog(t, people, docs = []) {
           h("div", { class: "entry-lines" }, lines),
           h("button", { class: "btn quiet addline", type: "button", onclick: () => { addLine(); lines.lastChild.querySelector("input").focus(); } }, icon("M12 5v14|M5 12h14"), "Add a line"),
           h("div", { class: "document-extras" },
-            t.taxed && chargesSalesTax() ? field("Sales tax charged", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Optional. Excluded from sales.") : null,
+            t.taxed && chargesSalesTax() ? field("Sales tax charged (optional)", h("input", { name: "tax", inputmode: "decimal", placeholder: "0.00", oninput: recount }), "Kept apart from sales.") : null,
             field("Note (optional)", h("input", { name: "memo", maxlength: 200 })))),
         problem),
       // The running total sits with the button, so it stays in view while the lines are typed.
