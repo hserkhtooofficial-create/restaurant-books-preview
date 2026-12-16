@@ -1574,6 +1574,8 @@ a.hchart:focus-visible { outline: none; box-shadow: var(--ring); }
 .rtl-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--fill); }
 .rtl-months .done .rtl-bar { background: var(--ok); }
 .rtl-months .started .rtl-bar { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
+/* On Banking a statement under way reads blue, as its "In progress" badge does; on Months an ended month waiting to close stays amber. */
+.rtl-months:not(.close-strip) .started .rtl-bar { background: var(--accent); }
 .rtl-m { font-size: 0.6875rem; line-height: 1; color: var(--hero-muted); font-variant-numeric: tabular-nums; }
 .rtl-months li:last-child .rtl-m { color: var(--hero-text); font-weight: 600; }
 /* A row's state in words, green with a tick when nothing waits on it. */
@@ -2375,6 +2377,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .stmt-work:has(> .stmt-main:not(:empty) + section) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 0.9fr); gap: var(--s5); align-items: start; }
   .stmt-work > section { position: sticky; top: var(--s4); }
 }
+}
 /* Desktop row tables: amounts line up on the right edge of one fixed column. */
 @container rows (min-width: 760px) {
   .rows .row, .rows .row.go, .rows .row.nolead, .rows .row.nolead.go { grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, 1.6fr) 184px; }
@@ -3132,6 +3135,17 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .bookfacts li:nth-child(3n) { border-right: 1px solid var(--line); }
   .bookfacts li:last-child { border-right: 0; }
 }
+
+/* Banking's month strip key, like the year track's: a small swatch and a word for each state shown. */
+.rtl-key { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--f-sm); color: var(--hero-muted, var(--muted)); }
+.rtl-key li { display: inline-flex; align-items: center; gap: 6px; }
+.rtl-sw { width: 10px; height: 10px; border-radius: 3px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.rtl-key .done .rtl-sw { background: var(--ok); box-shadow: none; }
+.rtl-key .started .rtl-sw { background: var(--accent); box-shadow: none; }
+.close-key .started .rtl-sw { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
+.close-key .open .rtl-sw { background: color-mix(in srgb, var(--accent) 70%, var(--fill)); box-shadow: none; }
+/* A statement still being matched works its tie in the top card on a computer, so its lists run the full width. */
+@media screen and (min-width: 861px) { .stmt-work.stmt-work:has(> .stmt-main:not(:empty) + section.narrow-only) { display: flex; } }
 
 </style>
 </head>
@@ -4959,7 +4973,8 @@ function reconciliation(route) {
       return { href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null, lead: avatar(p.name), title: p.name,
         // A matched line with nothing more from the bank says which account the books put it in ("Cash on hand"), so no detail is blank.
         sub: p.what || (open ? "Not in the books yet" : t.status === "pending" ? "Not posted at the bank yet" : p.isCheck ? "Paper check"
-          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? `Booked to ${t.booked_to}` : ""),
+          // "Checking (First Mountain Bank ••4821)" shortens to "Checking ••4821", so the detail stays on one line.
+          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? `Booked to ${t.booked_to.replace(/\s*\([^)]*?(••\d+)\)/, " $1")}` : ""),
         amount: flow(card ? -t.amount : t.amount), flag: open ? badge("warn", "To match") : t.status === "pending" ? h("span", { class: "rx" }, "Pending") : t.status === "dropped" ? h("span", { class: "rx" }, "Dropped") : null };
     };
     const byDay = [];
@@ -5155,6 +5170,9 @@ function reconTimeline(bank, st, toMatch) {
   return [
     h("ol", { class: "rtl-months solo", "aria-label": "Statements reconciled, by month: " + months.map((m, i) => `${monthName(m)} ${states[i] === "done" ? "reconciled" : states[i] === "started" ? "under way" : "not started"}`).join(", ") },
       months.map((m, i) => h("li", { class: states[i] }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
+    // A key for the colours the strip uses, in the order they run, as the other top cards have.
+    h("ul", { class: "rtl-key", "aria-hidden": "true" }, ["done", "started", "open"].filter((k) => states.includes(k))
+      .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Reconciled", started: "Under way", open: "Not started" }[k]))),
     h("div", { class: "rtl" }, statusLine(msg[1] === "ok", msg[0], first ? link(["reconciliation", first.code]) : null))];
 }
 // Each decision row gets a mark for what it is about, so a list of policies does not read as one repeated icon.
@@ -5217,11 +5235,14 @@ function reconDetail(account, id) {
         return h("div", { class: "metrics" },
           metric(`Statement balance, ${shortDate(r.statement_end)}`, r.statement_balance, null, "hero", null, null, {
             side: r.difference ? [dollars(r.difference), "difference to explain"] : [dollars(0), "difference"],
+            // While a difference is left, the top card works the tie on a computer (the books, what wasn't at the bank yet,
+            // the books adjusted), so the statement and the sum read together. A phone, which leaves these out, gets the
+            // worked tie as a card under the lists.
             below: r.difference ? heroFacts([
               ["Balance in the books", h("span", { class: "num" }, dollars(r.ledger_balance))],
-              // Counts only: the amount still to explain is the figure beside the headline, and the tie card has the rest.
-              outItems.length ? [`Not at ${bankWord} by ${shortDate(r.statement_end)}`, `${outItems.length} ${card ? "charge" : "item"}${outItems.length === 1 ? "" : "s"}`] : null,
-              lines ? [`${word[0].toUpperCase() + word.slice(1)} lines to match`, `${lines} line${lines === 1 ? "" : "s"}`] : null])
+              outIn ? [card ? "Charges not yet posted" : "Deposits not yet at the bank", h("span", { class: "num" }, "−" + dollars(outIn))] : null,
+              outOut ? [card ? "Payments not yet posted" : "Checks not yet cleared", h("span", { class: "num" }, "+" + dollars(outOut))] : null,
+              ["Books, adjusted", h("span", { class: "num" }, dollars(r.adjusted_ledger_balance))]])
               : partsStrip([
               { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
               { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
@@ -5273,7 +5294,7 @@ function reconDetail(account, id) {
             amount: flow(o.amount) }; })))) : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
-      r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
+      r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" + (r.difference ? " narrow-only" : "") }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
           // Outstanding items as they sit in the books (a check written is negative, a deposit on its way positive);
@@ -5634,7 +5655,7 @@ function reports(route) {
     return list.map((f) => ({ ...f, prev: m.get(f.code) || 0 })).concat((was || []).filter((f) => !have.has(f.code)).map((f) => ({ ...f, amount: 0, prev: f.amount })))
       .sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
   };
-  const change = (d) => (d === 0 ? "–" : (d > 0 ? "+" : "−") + money(Math.abs(d)));
+  const change = (d) => (d === 0 ? "—" : (d > 0 ? "+" : "−") + money(Math.abs(d)));
   const cmpCells = (cur, prev) => (prior ? [h("td", { class: "num cmp" }, amount(prev || 0)), h("td", { class: "num cmp chg" }, change(cur - (prev || 0)))] : null);
   // "Checking (First Mountain Bank ••4821)" reads as the account, then its bank in a quiet line, so a name never runs to three lines.
   const acct = (f) => {
@@ -6282,6 +6303,8 @@ function monthsHero(periods) {
       side: [String(periods.filter((p) => p.status === "closed").length), "months closed"],
       foot: [h("ol", { class: "rtl-months solo close-strip", "aria-label": "Months, newest last: " + months.map((m) => `${monthName(m)} ${word(m)}`).join(", ") },
           months.map((m) => h("li", { class: state(m) }, h("span", { class: "rtl-bar" }), h("span", { class: "rtl-m" }, MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3))))),
+        h("ul", { class: "rtl-key close-key", "aria-hidden": "true" }, ["done", "started", "open"].filter((k) => months.some((m) => state(m) === k))
+          .map((k) => h("li", { class: k }, h("span", { class: "rtl-sw" }), { done: "Closed", started: "To close", open: "Under way" }[k]))),
         h("div", { class: "rtl" }, statusLine(msg[1], msg[0], waiting.length ? link(["overview"]) : null))] }));
 }
 
@@ -7206,12 +7229,12 @@ function tradeDoc(t, route, no) {
         table({
           columns: [
             { label: "Description", cell: (l) => [l.description, h("span", { class: "sub" }, shortAccount(l.account_title))] },
-            // The first figure in a column carries the dollar sign, as do totals; the lines between them don't.
-            { label: "Amount", num: true, cell: (l) => (l === d.lines[0] ? dollars : money)(l.amount) },
+            // Every money figure carries its dollar sign, as the lists and reports do.
+            { label: "Amount", num: true, cell: (l) => dollars(l.amount) },
           ],
           rows: d.lines,
           foot: [
-            d.tax ? [h("tr", { class: "minor" }, h("td", {}, "Subtotal"), h("td", { class: "num" }, money(subtotal))), h("tr", { class: "minor" }, h("td", {}, "Sales tax"), h("td", { class: "num" }, money(d.tax)))] : null,
+            d.tax ? [h("tr", { class: "minor" }, h("td", {}, "Subtotal"), h("td", { class: "num" }, dollars(subtotal))), h("tr", { class: "minor" }, h("td", {}, "Sales tax"), h("td", { class: "num" }, dollars(d.tax)))] : null,
             // One line and no tax: the line is the total, so it isn't said a second time.
             d.tax || d.lines.length > 1 ? h("tr", {}, h("td", {}, "Total"), h("td", { class: "num" }, dollars(subtotal + d.tax))) : null,
           ],
