@@ -3690,6 +3690,8 @@ function overview() {
     // A draft names the month it is dated in, so it never reads against the month's close list beside it ("None waiting").
     const draftTitle = (a) => {
       const m = /state=draft&month=(\d{4}-\d{2})/.exec(a.go || "");
+      // A card account's lines are card lines, as on its own page.
+      if (/ bank lines? to match$/.test(a.title || "") && /card|visa|amex|mastercard/i.test(a.detail || "")) return plain(a.title).replace(" bank line", " card line");
       return m && m[1] !== state.month ? plain(a.title).replace(/ draft entr(y|ies) to approve$/, (_, e) => ` ${MONTHS[Number(m[1].slice(5)) - 1]} draft${e === "ies" ? "s" : ""} to approve`) : plain(a.title);
     };
     const SHOWN = 3;
@@ -4040,7 +4042,7 @@ function transactions(route) {
       h("div", { class: "filters searchrow" },
         h("label", { class: "field grow", for: "f-q" }, h("span", { class: "visually-hidden" }, "Search"), search),
         h("label", { class: "field" }, h("span", { class: "visually-hidden" }, "Status"), h("select", { onchange: (e) => setFilter({ state: e.target.value }) },
-          h("option", { value: "", selected: st === "" }, "All"), h("option", { value: "posted", selected: st === "posted" }, "Posted"), h("option", { value: "draft", selected: st === "draft" }, "Drafts")))),
+          h("option", { value: "", selected: st === "" }, "All entries"), h("option", { value: "posted", selected: st === "posted" }, "Posted only"), h("option", { value: "draft", selected: st === "draft" }, "Drafts only")))),
       list, more);
     if (q) queueMicrotask(() => { search.focus(); search.setSelectionRange(q.length, q.length); });
     return card;
