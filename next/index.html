@@ -2167,16 +2167,8 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .subbar:has(.overview-create) .period { flex: 1 1 0; min-width: 0; width: auto; }
   .subbar .overview-create { display: inline-flex; flex: none; min-height: 44px; gap: 5px; padding-inline: var(--s3); }
 
-  .metric.hero.ov {
-    --hero-text: #f7faff;
-    --hero-muted: #dae6fc;
-    --overview-line: #45608a;
-    --ok: #a3e8c5;
-    --bad: #ffc2bb;
-    padding: var(--s4) var(--s4) var(--s2);
-    background: #1a3260;
-    border-color: transparent;
-  }
+  /* The same pale card as on a wide screen, so the overview reads as one design on both. */
+  .metric.hero.ov { padding: var(--s4) var(--s4) var(--s2); }
   .metric.hero.ov .ov-fig { font-size: clamp(1.85rem, 9.25vw, 2.5rem); letter-spacing: -0.045em; }
   .metric.hero.ov .ov-top { align-items: end; gap: var(--s2); }
   .metric.hero.ov .ov-label { font-size: var(--f-table); }
@@ -2203,10 +2195,6 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .overview-comparison dd { margin: 0; color: var(--hero-text); font-variant-numeric: tabular-nums; text-align: end; }
   .metric.hero.ov .hs-key.rows .less, .metric.hero.ov .hs-key.rows .less .hv { color: var(--hero-muted); }
   .metric.hero.ov .hs-key.rows .less .dot { background: var(--hero-muted); }
-  .metric.hero.ov .hstrip .t-m0 { background: #a7c9ff; }
-  .metric.hero.ov .hstrip .t-m1 { background: #72a0ea; }
-  .metric.hero.ov .hstrip .t-m2 { background: #718bb3; }
-  .metric.hero.ov .hstrip .t-m3 { background: #55688a; }
   .metric.hero.ov .disclosure-toggle:focus-visible { outline-color: var(--hero-muted); }
 
   .disclosure-toggle {
@@ -2384,18 +2372,18 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 .settings-workspace .mdesc { display: none; }
 @media screen and (min-width: 861px) {
   .settings-workspace, .settings-workspace:is(*) { grid-template-columns: minmax(0, 1fr) !important; gap: var(--s6); }
-  .settings-workspace > .setmenu { background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
-  .settings-workspace > .setmenu > .overline { padding: 0 0 var(--s3); }
-  .settings-workspace > .setmenu .menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); padding: 0; overflow: visible; }
-  .settings-workspace > .setmenu .menu li + li > * { background-image: none; }
-  .settings-workspace > .setmenu .menu a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; grid-template-rows: auto auto; align-items: start; column-gap: var(--s3); row-gap: 0;
+  .settings-workspace > .setmenu:not(.me) { background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+  .settings-workspace > .setmenu:not(.me) > .overline { padding: 0 0 var(--s3); }
+  .settings-workspace > .setmenu:not(.me) .menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); padding: 0; overflow: visible; }
+  .settings-workspace > .setmenu:not(.me) .menu li + li > * { background-image: none; }
+  .settings-workspace > .setmenu:not(.me) .menu a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; grid-template-rows: auto auto; align-items: start; column-gap: var(--s3); row-gap: 0;
     min-height: 96px; height: 100%; padding: var(--s5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-xs); }
-  .settings-workspace > .setmenu .menu a:hover { background-color: var(--surface); border-color: var(--accent-soft); }
-  .settings-workspace > .setmenu .menu a > .tile { grid-row: 1 / span 2; }
-  .settings-workspace > .setmenu .menu .grow { white-space: normal; overflow: visible; font-weight: 600; padding-top: 2px; }
-  .settings-workspace > .setmenu .menu .mdesc { display: block; margin-top: 4px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
-  .settings-workspace > .setmenu .menu .mnote { grid-column: 2; grid-row: 2; justify-self: start; margin-top: var(--s2); white-space: nowrap; text-align: start; }
-  .settings-workspace > .setmenu .menu a > svg:last-child { grid-column: 3; grid-row: 1; align-self: start; margin-top: 4px; }
+  .settings-workspace > .setmenu:not(.me) .menu a:hover { background-color: var(--surface); border-color: var(--accent-soft); }
+  .settings-workspace > .setmenu:not(.me) .menu a > .tile { grid-row: 1 / span 2; }
+  .settings-workspace > .setmenu:not(.me) .menu .grow { white-space: normal; overflow: visible; font-weight: 600; padding-top: 2px; }
+  .settings-workspace > .setmenu:not(.me) .menu .mdesc { display: block; margin-top: 4px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
+  .settings-workspace > .setmenu:not(.me) .menu .mnote { grid-column: 2; grid-row: 2; justify-self: start; margin-top: var(--s2); white-space: nowrap; text-align: start; }
+  .settings-workspace > .setmenu:not(.me) .menu a > svg:last-child { grid-column: 3; grid-row: 1; align-self: start; margin-top: 4px; }
 }
 
 /* A closed year is history on every screen: its result shows, and its months wait behind one quiet toggle. */
@@ -3232,7 +3220,8 @@ function overviewHero(d, asOfDay, reconciled) {
   const days = sales.length || new Date(Number(state.month.slice(0, 4)), mi + 1, 0).getDate();
   const day = asOfDay ? Number(asOfDay.slice(8, 10)) : days;
   // Last month at the same point: the same day of the month, or its last day when it was shorter.
-  const at = (v) => (v.length ? v[Math.min(day, v.length) - 1] : null);
+  // A finished month is set against the whole of last month (October's 31st counts against a 30-day November).
+  const at = (v) => (v.length ? v[(asOfDay ? Math.min(day, v.length) : v.length) - 1] : null);
   const span = asOfDay ? `${mon} 1–${day}` : month;
   const pspan = asOfDay ? `${pmon} 1–${Math.min(day, prevSales.length || day)}` : MONTHS[Number(prevKey.slice(5, 7)) - 1];
   const pSales = at(prevSales), pNet = at(prevNet), pCosts = pSales != null && pNet != null ? pSales - pNet : null;
@@ -4876,9 +4865,9 @@ function settings(route) {
     const years = s.years.filter((y) => y.starts_on <= today());
     const open = s.periods.filter((p) => p.starts_on <= today() && p.status !== "closed").length;
     const notes = {
-      business: "", people: people ? `${people.people.filter((p) => p.active).length}` : state.me.signin_on ? "" : "Off",
-      connections: `${(con.connections || con || []).length || 0}`, months: `${open} open`,
-      accounts: `${s.accounts.filter((a) => a.used !== false).length} in use`, decisions: `${s.decisions.length}`,
+      business: "", people: people ? ((n) => `${n} ${n === 1 ? "person" : "people"}`)(people.people.filter((p) => p.active).length) : state.me.signin_on ? "" : "Off",
+      connections: `${(con.connections || con || []).length || 0} connected`, months: `${open} open`,
+      accounts: `${s.accounts.filter((a) => a.used !== false).length} in use`, decisions: `${s.decisions.length} in effect`,
       backup: s.backup ? `Last ${shortDate(String(s.backup.at).slice(0, 10))}` : "Not yet", activity: "",
     };
     if (!page) {
