@@ -2691,6 +2691,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .more-row.more-above { border-top: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 .mlist .mopen.due { background: var(--warn-soft, #fdf3e1); color: var(--warn, #9a5b00); }
 @media (min-width: 861px) { .sharebar.cr .share-fill { background: color-mix(in srgb, var(--muted) 45%, var(--line)); } }
+.col.part .bar:not(.neg) { opacity: 0.55; }
+.col .ml .mlp { margin-left: 4px; color: var(--muted); font-weight: 400; }
 
 </style>
 </head>
@@ -3232,7 +3234,9 @@ function frame(title, context, showPeriod, phoneAction) {
   let about = String(context || "");
   if (showPeriod !== false) {
     const m = monthName(state.month);
-    if (about === m) about = "";
+    // A whole month's dates ("Nov 1 to 30, 2026") only repeat the pill too; a part month or a longer span still says its dates.
+    const whole = monthRange(state.month);
+    if (about === m || about === spanOf(whole.from, whole.to)) about = "";
     else if (about.startsWith(m + ", ") || about.startsWith(m + " · ")) about = about.slice(m.length + 2).replace(/^./, (c) => c.toUpperCase());
   }
   const said = [about, viewOnly() ? "View only" : ""].filter(Boolean);
@@ -3798,8 +3802,11 @@ function plot(axis, months, column) {
       h("div", { class: "cols" + (months.length <= 7 ? " few" : ""), style: months.length === 12 ? null : `grid-template-columns: repeat(${months.length}, minmax(0, 1fr))` }, months.map((ym, i) => {
         const m = Number(ym.slice(5, 7));
         const { label, body, later } = column(ym, i);
-        return h("button", { type: "button", class: "col" + (ym === state.month ? " now" : "") + (later ? " later" : ""), disabled: later || !(ym >= first && ym <= last), "aria-label": label, title: label, onclick: () => setMonth(ym) },
-          body, h("span", { class: "ml" }, MONTHS_SHORT[m - 1]));
+        // The month under way is only part of a month: its bars are lighter, and where there is room its label says how far it runs.
+        const part = !later && ym === today().slice(0, 7) && today() < monthRange(ym).to;
+        const said = part ? `${label} (to ${shortDate(today())})` : label;
+        return h("button", { type: "button", class: "col" + (ym === state.month ? " now" : "") + (later ? " later" : "") + (part ? " part" : ""), disabled: later || !(ym >= first && ym <= last), "aria-label": said, title: said, onclick: () => setMonth(ym) },
+          body, h("span", { class: "ml" }, MONTHS_SHORT[m - 1], part && months.length <= 4 ? h("span", { class: "mlp" }, `to ${Number(today().slice(8, 10))}`) : null));
       }))));
 }
 /** Display channels by type and name. Their colors follow their IDs across businesses and screens. */
