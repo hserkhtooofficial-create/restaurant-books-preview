@@ -2695,6 +2695,13 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .col .ml .mlp { margin-left: 4px; color: var(--muted); font-weight: 400; }
 /* The year's figures already end on a hairline, so the chart under them doesn't draw a second one. */
 .card.year .year-hero ~ * .chart { border-top: 0; }
+/* A list card beside a taller card shares the height out among its rows, rather than ending on an empty band. */
+@media (min-width: 861px) {
+  .card.fill { display: flex; flex-direction: column; }
+  .card.fill > .rows { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .card.fill > .rows > li { flex: 1 1 0; display: flex; }
+  .card.fill > .rows > li > .row { flex: 1 1 auto; }
+}
 
 </style>
 </head>
@@ -5449,8 +5456,8 @@ function settings(route) {
               fact("Currency", "US dollars"),
               fact("Time zone", zoneName(s.company.time_zone)),
               fact("Financial year", years.length ? `${MONTHS[Number(years[0].starts_on.slice(5, 7)) - 1]} to ${MONTHS[Number(years[0].ends_on.slice(5, 7)) - 1]}` : "None set up"))),
-          years.length ? h("section", { class: "card" }, h("header", {}, h("h2", {}, "Financial years", h("span", { class: "count" }, String(years.length)))),
-            rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label,
+          years.length ? h("section", { class: "card fill" }, h("header", {}, h("h2", {}, "Financial years", h("span", { class: "count" }, String(years.length)))),
+            rowList(years.slice().reverse().map((y) => ({ lead: tile("M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", y.closed ? "slate" : "blue"), title: y.label, href: link(["year-end"]),
               sub: spanOf(y.starts_on, y.ends_on), flag: h("span", { class: "rx" + (y.closed ? "" : " live") }, y.closed ? "Closed" : y === current ? "Under way" : "Open") })))) : null,
         ];
       },
