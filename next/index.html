@@ -3312,6 +3312,11 @@ a.card-link svg { transform: translateX(4px); }
 @media screen and (min-width: 861px) {
   .trade-pane > header { padding-inline: calc(var(--s4) + 3px) var(--s4); }
 }
+@media screen and (min-width: 861px) {
+  /* the same gutter on header and list, so "Back to list" ends on the amounts with classic or overlay scrollbars */
+  .trade-pane > header { overflow: hidden; scrollbar-gutter: stable; }
+  .trade-pane > .trade-pane-records { scrollbar-gutter: stable; }
+}
 
 </style>
 </head>
