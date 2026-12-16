@@ -7899,7 +7899,7 @@ function expenses() {
     ];
     const waitingCard = waiting.length ? h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
-      h("p", { class: "card-note" }, ((n) => `Receipts still open from the past year, newest first` + (n ? `. ${n} of them ${n === 1 ? "is" : "are"} from ${monthName(state.month)}.` : "."))(
+      h("p", { class: "card-note" }, ((n) => `Open receipts from the past year, newest first` + (n ? `. ${n} ${n === 1 ? "is" : "are"} from ${monthName(state.month)}.` : "."))(
         waiting.filter((r) => r.date.slice(0, 7) === state.month).length)),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },

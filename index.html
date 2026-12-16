@@ -3376,7 +3376,7 @@ a.card-link svg { transform: translateX(4px); }
   .setkv dd { padding-right: var(--s4); }
 }
 /* These books: the first row's top line sits on the header's own line, so the two read as one. */
-.bookfacts { margin-top: -1px; }
+.card > header + .bookfacts { border-top: 0; margin-top: 0; } /* each fact brings its own top line */
 /* The "…" button is see-through now, so on a phone its dots, not its round box, end on the Connect button's right edge. */
 @media (max-width: 860px) {
   .plist > li > .pa:has(> .btn.icon.more) { right: calc(var(--s4) - 13px); }
@@ -3387,6 +3387,31 @@ a.card-link svg { transform: translateX(4px); }
 @media (max-width: 860px) {
   .dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s4) - 46px) 1px; }
   .dialog .sheetlist .menu li + li > :has(> .initial), .dialog .sheetlist .menu li + li > .pick:has(> svg:first-child) { background-size: calc(100% - var(--s4) - 40px) 1px; }
+}
+/* A status that closes a table's row ends on the card's right inset, like the header button above it. */
+@media screen and (min-width: 861px) {
+  table :is(th, td).c-end { text-align: right; width: 1%; white-space: nowrap; }
+}
+
+/* Pass 43: a row menu's dots are centred on the whole row, not on the first grid row the button's column names. */
+@media (max-width: 860px) {
+  ul.plist > li > .pa:has(> .btn.icon.more) { grid-area: auto; }
+}
+/* Pass 43: on a phone the two balance tiles keep the cards' 16px side inset, so their icons, figures and chevrons sit on the
+   same lines as the sales card above and the attention list below. */
+@media screen and (max-width: 680px) {
+  .overview-workspace .overview-balances > .metric { padding-inline: var(--s4); }
+}
+/* Pass 43: on a phone too, the attention list's chevrons end on the card's right inset ("As of Dec 10", the tiles' chevrons above). */
+@media (max-width: 860px) {
+  .queue .arrow svg { transform: translateX(5px); }
+}
+/* Pass 43: on a phone a purchase whose receipt is settled ("Receipt kept", "Not needed") says nothing on its second line's
+   right: the card's note gives the rule, and only a receipt that needs you is marked. The date and what it was for then
+   have the whole line, so "Repairs and maintenance" reads in full instead of breaking off. */
+@media (max-width: 860px) {
+  .card.receipts ul.plist > li > .ps:has(.st) { display: none; }
+  .card.receipts ul.plist > li:has(> .ps .st) > .sub { grid-column: 1 / -1; }
 }
 
 </style>
@@ -7860,7 +7885,7 @@ function expenses() {
           // Where the receipts stand, in one line under the figures: the list of what waits is the card below.
           // The card is about this month, so its line counts this month's receipts; the year's open ones are counted on the card below.
           foot: h("div", { class: "rtl" }, ((open) => open
-            ? statusLine(false, `${open} of this month's receipts ${open === 1 ? "needs" : "need"} you` + (w.rows.length > open ? `, ${w.rows.length} in the past year` : ""))
+            ? statusLine(false, w.rows.length > open ? `${w.rows.length} receipts need you, ${open} from this month` : `${open} of this month's receipts ${open === 1 ? "needs" : "need"} you`)
             : statusLine(true, w.rows.length ? "Every receipt from this month is in and checked" : "Every receipt is in and checked"))(
             ((ks) => e.rows.filter((r) => ks.has(`${r.date}|${r.payee}|${r.amount}`)).length)(new Set(w.rows.map((r) => `${r.date}|${r.payee}|${r.amount}`))))) }),
       null);
@@ -7870,11 +7895,11 @@ function expenses() {
       { label: "Paid to", wide: true, cell: purchaseLine },
       { label: "Paid from", phone: false, cell: (r) => h("span", { class: "nowrap" }, paidFrom(r.paid_from).replace(/ ••/g, "\u00a0••")) },
       { label: "Amount", num: true, primary: true, cell: (r) => amount(r.amount) },
-      { label: "Receipt", cell: (r) => receiptBadge(r.status) },
+      { label: "Receipt", cls: "c-end", cell: (r) => receiptBadge(r.status) },
     ];
     const waitingCard = waiting.length ? h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
-      h("p", { class: "card-note" }, ((n) => `Receipts still open from the past year, newest first` + (n ? `. ${n} of them ${n === 1 ? "is" : "are"} from ${monthName(state.month)}.` : "."))(
+      h("p", { class: "card-note" }, ((n) => `Open receipts from the past year, newest first` + (n ? `. ${n} ${n === 1 ? "is" : "are"} from ${monthName(state.month)}.` : "."))(
         waiting.filter((r) => r.date.slice(0, 7) === state.month).length)),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
     const categories = e.by_category.length ? h("section", { class: "card" },
