@@ -3303,6 +3303,11 @@ td:last-child:has(> .btn.icon.more) { text-align: right; }
 td:last-child > .btn.icon.more { margin-inline-end: -13px; }
 /* A row chevron's stroke ends about 5px inside its 16px box, so the glyph is moved onto the content edge the figures end on. */
 .rows .rc svg { transform: translateX(5px); }
+/* The same for the chevron at the end of a top card's status line, a tile's label and a card's link: the stroke ends on the edge. */
+.rtl-go svg, .metric .k .go svg { transform: translateX(5px); }
+a.card-link svg { transform: translateX(4px); }
+/* The year card's "Month by month" chevron ends on the content edge, like the figures above it. */
+.card.year .year-months > .disclosure-toggle svg { margin-inline-end: -3px; }
 
 </style>
 </head>
