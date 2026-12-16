@@ -6111,7 +6111,8 @@ function taxAccountName(title) {
 function salesTax(r, tabs, keep) {
   const owed = r.accounts.filter((a) => a.owed_at_end > 0);
   const payButton = owed.length ? h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment") : null;
-  const sales = r.areas.filter((a) => a.days > 0);
+  // The areas follow the accounts card above (largest share first), so Colorado leads in both tables.
+  const sales = r.areas.filter((a) => a.days > 0).sort((a, b) => b.tax - a.tax);
   const single = r.accounts.length === 1;
   const cleared = !single && owed.length > 1 && r.owed_at_start > 0 && Math.round(r.paid * 100) === Math.round(r.owed_at_start * 100) && r.owed_at_end > 0;
   // A business that charges no sales tax gets one plain line, not four tiles of $0.00.

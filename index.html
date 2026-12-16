@@ -3426,6 +3426,30 @@ a.card-link svg { transform: translateX(4px); }
   .table-wrap.sheet tr:has(+ tr:is(.total, .grand, .subtotal)) td { border-bottom-color: transparent; }
 }
 
+/* Pass 47: on a computer the Entries toolbar is one row, so the search, the status menu and New entry share one height. */
+@media screen and (min-width: 1060px) {
+  .ledger-card > .filters .field :is(input, select) { min-height: 36px; }
+  .ledger-card > header > .btn { min-height: 36px; }
+}
+
+/* Pass 47: on a computer the Statements card and the month's transactions beside it end on one line; the statement
+   buttons sit at the foot of their card, and any spare height opens above them rather than under the card. */
+@media screen and (min-width: 1200px) {
+  .acct-split { align-items: stretch; }
+  .acct-split > :first-child { position: static; display: flex; flex-direction: column; }
+  .acct-split > :first-child > .card-actions { margin-top: auto; }
+  .acct-split > section:last-child { display: flex; flex-direction: column; }
+  .acct-split > section:last-child > :last-child { margin-top: auto; }
+}
+
+/* Pass 47: an account's bank lines keep one line each on a computer. The date needs no more than "Jun 30", the payee
+   column gives back a little, and the grey detail sits a step smaller than the payee, as a second-rank column. */
+@media screen and (min-width: 1200px) {
+  .acct-split > section:last-child :is(th, td):first-child { width: 84px; }
+  .acct-split table.ledger :is(th, td).c-what { width: 36%; }
+  .acct-split table.ledger td.c-acc { font-size: 0.875rem; }
+}
+
 </style>
 </head>
 <body>
@@ -5261,7 +5285,9 @@ function reconciliation(route) {
         // A matched line with nothing more from the bank says which account the books put it in ("Cash on hand"), so no detail is blank.
         sub: p.what || (open ? "Not in the books yet" : t.status === "pending" ? "Not posted at the bank yet" : p.isCheck ? "Paper check"
           // "Checking (First Mountain Bank ••4821)" shortens to "Checking ••4821", so the detail stays on one line.
-          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? `Booked to ${t.booked_to.replace(/\s*\([^)]*?(••\d+)\)/, " $1")}` : ""),
+          // A matched line names the account the books put it in, as a bank register's category does ("Bank and card charges");
+          // money moved between two of the business's own accounts names the other one by direction ("From Checking ••4821").
+          : t.booked_to && t.booked_to.toLowerCase() !== p.name.toLowerCase() ? ((acct) => /••\d+$/.test(acct) ? `${(card ? -t.amount : t.amount) > 0 ? "From" : "To"} ${acct}` : acct)(t.booked_to.replace(/\s*\([^)]*?(••\d+)\)/, " $1")) : ""),
         amount: flow(card ? -t.amount : t.amount), flag: open ? badge("warn", "To match") : t.status === "pending" ? h("span", { class: "rx" }, "Pending") : t.status === "dropped" ? h("span", { class: "rx" }, "Dropped") : null };
     };
     const byDay = [];
@@ -5309,9 +5335,13 @@ function reconciliation(route) {
         txns.length ? [((cols) => {
             // A computer shows the first 8 lines and a Show all row, so the table ends near the statements beside it, as a phone does, so a busy month doesn't run on.
             const box = h("div", { class: "wide-only" });
-            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, 8), (t) => line(t).href),
-              !all && txns.length > 8 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
-            draw(txns.length <= 10);
+            // The two cards sit side by side and end on one line, so the number of lines shown follows the statements beside
+            // them: a transaction row is a little taller than a statement row, and this card adds a Show all row and a total.
+            const sts = bank.reconciliations.filter((r) => r.account === account).length;
+            const first = Math.max(5, Math.min(8, Math.round(((sts <= 6 ? sts : 5) * 48 + 16) / 55)));
+            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, first), (t) => line(t).href),
+              !all && txns.length > first ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            draw(txns.length <= first + 2);
             return box;
           })([
             { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
@@ -6081,7 +6111,8 @@ function taxAccountName(title) {
 function salesTax(r, tabs, keep) {
   const owed = r.accounts.filter((a) => a.owed_at_end > 0);
   const payButton = owed.length ? h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment") : null;
-  const sales = r.areas.filter((a) => a.days > 0);
+  // The areas follow the accounts card above (largest share first), so Colorado leads in both tables.
+  const sales = r.areas.filter((a) => a.days > 0).sort((a, b) => b.tax - a.tax);
   const single = r.accounts.length === 1;
   const cleared = !single && owed.length > 1 && r.owed_at_start > 0 && Math.round(r.paid * 100) === Math.round(r.owed_at_start * 100) && r.owed_at_end > 0;
   // A business that charges no sales tax gets one plain line, not four tiles of $0.00.
