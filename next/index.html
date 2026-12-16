@@ -2894,6 +2894,9 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) > li:nth-child(2) { grid-column: 6 / span 4; grid-row: 1; border-top: 0; }
 }
 
+/* In a table's status column a pill and its date start at the column's left edge, like the rows with a date alone. */
+td:not(.num) > .st { justify-content: flex-start; }
+
 </style>
 </head>
 <body>
