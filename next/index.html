@@ -2568,6 +2568,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rx.who > span:last-child { color: var(--muted); font-size: var(--f-sm); }
 }
 
+/* Overview's last pair at a mid-width window: even halves, so the month-close steps keep to one line each and the two
+   cards end at about the same height instead of leaving a tall blank under the bank accounts. */
+@media (min-width: 861px) and (max-width: 1179px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
 </style>
 </head>
 <body>
@@ -3573,7 +3577,7 @@ function overview() {
       d.trend && d.trend.some((m) => m.revenue || m.expenses) ? h("section", { class: "card", "aria-labelledby": "h-trend" },
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
         trendChart(d.trend.map((m) => ({ month: m.month, a: m.revenue, b: m.net_income })), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" })) : null,
-      h("div", { class: "grid two" },
+      h("div", { class: "grid two ov-tail" },
         h("section", { class: "card", "aria-labelledby": "h-accounts" },
           h("header", {}, h("h2", { id: "h-accounts" }, d.accounts.length === 1 ? "Bank account" : d.accounts.some((a) => /card/i.test(a.kind || a.title || "")) ? "Bank and card accounts" : "Bank accounts"), h("a", { href: link(["reconciliation"]) }, "Reconcile")),
           d.accounts.length && (d.receivables || d.payables) ? h("p", { class: "card-note" }, `In ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, `, h("span", { class: "in nw" }, `${dollars(d.money_in)} came in`), " and ", h("span", { class: "nw" }, `${dollars(d.money_out)} went out`), ".") : null,
