@@ -3143,6 +3143,14 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .cat-row > .share { display: none; }
   .cat-row .cat-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* Pass 30, wide screen: the two purchase tables on Expenses share their column widths, so Paid from, Amount and Receipt
+   start on the same lines in both cards. */
+@media (min-width: 861px) {
+  .card.receipts table { table-layout: fixed; width: 100%; }
+  .card.receipts th:nth-child(2) { width: 30%; }
+  .card.receipts th:nth-child(3) { width: 9.5rem; }
+  .card.receipts th:nth-child(4) { width: 8.5rem; }
+}
 
 </style>
 </head>
