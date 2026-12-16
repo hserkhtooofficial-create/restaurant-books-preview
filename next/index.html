@@ -256,7 +256,7 @@ a.metric:hover { text-decoration: none; border-color: var(--line-strong); box-sh
 /* Tables */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--f-table); }
-.table-wrap > .caption { margin: 0; padding: 10px var(--s5); color: var(--muted); font-size: var(--f-sm); line-height: 1.45; border-bottom: 1px solid var(--line); max-width: none; }
+.table-wrap > .caption { margin: 0; padding: 10px var(--s5) 12px; color: var(--muted); font-size: var(--f-sm); line-height: 1.45; border-top: 1px solid var(--line); max-width: none; }
 /* The phone list is built beside every table and shown in its place on narrow screens. */
 .plist { list-style: none; margin: 0; padding: 0; display: none; }
 th, td { padding: 12px var(--s3); text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -3359,7 +3359,7 @@ function showCurrentTabs(root) {
  * A table on a wide screen and a list of rows on a phone. Both are built from the same columns.
  * On a phone each row shows its title on the left (the first wide column), its main amount on the right (the
  * column marked primary, else the last money column, else `phoneAmount`), and the other columns as small details
- * underneath. A column with no label (a button) sits at the end of the row. The caption is a note above the rows,
+ * underneath. A column with no label (a button) sits at the end of the row. The caption is a note under the rows,
  * never squeezed into a column.
  */
 function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowActivate, phoneAmount }) {
@@ -3452,7 +3452,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
     if (main == null && extra.length === 1) main = extra.pop().querySelector(".num").textContent;
     return h("li", { class: tr.className || null }, h("div", { class: "pt" }, label), main != null ? h("div", { class: "pa num" }, signed(main)) : null, extra.length ? h("div", { class: "pm" }, extra) : null);
   })) : null;
-  return h("div", { class: "table-wrap dual" }, caption ? h("p", { class: "caption", id: capId }, caption) : null, grid, list, totals);
+  return h("div", { class: "table-wrap dual" }, grid, list, totals, caption ? h("p", { class: "caption", id: capId }, caption) : null);
 }
 table.n = 0;
 /** On a phone a list reads like a statement in a banking app: every amount carries its dollar sign. "−1,234.00" becomes "−$1,234.00". */
