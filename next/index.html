@@ -2867,12 +2867,19 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* A person's row on a phone with a status: the name has the first line; the detail, the status and the amount share the second
    as three columns, so a long reference wraps inside its own column and the amount never drops to a line of its own. */
 @media (max-width: 860px) {
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1; grid-row: 1; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 2; grid-row: 1; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1 / -1; grid-row: 1; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
-  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: end; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
+  /* Receipts: payee names are short and the date-and-account line is long, so the amount sits beside the name and the receipt state under it. */
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1; grid-row: 1; }
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 2; grid-row: 1; margin-left: 0; }
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
+  .card.receipts .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: end; }
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
 }
 /* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
@@ -7167,7 +7174,7 @@ function expenses() {
       { label: "Amount", num: true, primary: true, cell: (r) => amount(r.amount) },
       { label: "Receipt", cell: (r) => receiptBadge(r.status) },
     ];
-    const waitingCard = waiting.length ? h("section", { class: "card" },
+    const waitingCard = waiting.length ? h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, "Waiting for you", h("span", { class: "count" }, String(waiting.length)))),
       h("p", { class: "card-note" }, "Receipts still open from the past year, newest first"),
       shortTable({ columns, rows: waiting }, 6, "receipt")) : null;
@@ -7180,7 +7187,7 @@ function expenses() {
     // A purchase already listed under Waiting for you is not listed again; the month's total still counts it.
     const key = (r) => `${r.date}|${r.payee}|${r.amount}`, waits = new Set(waiting.map(key));
     const rest = e.rows.filter((r) => !waits.has(key(r))), above = e.rows.length - rest.length;
-    const list = h("section", { class: "card" },
+    const list = h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
         viewOnly() ? null : h("button", { class: "btn primary sm", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New")),
       t.count ? h("p", { class: "card-note" }, `A receipt is kept for each one of ${dollars(e.receipt_needed_from)} or more` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
