@@ -3098,6 +3098,7 @@ td:not(.num) > .st { justify-content: flex-start; }
 /* An account's bank lines on a computer: the payee keeps its whole name and the detail wraps instead. */
 @media (min-width: 861px) {
   .acct-split .cellwho > span:last-child { max-width: 260px; }
+  .acct-split table.ledger th.c-what, .acct-split table.ledger td.c-what { width: 40%; }
   .acct-split table.ledger td.c-acc { white-space: normal; text-wrap: pretty; min-width: 120px; }
 }
 /* The report tabs on a phone: five equal segments, each label centred over its own underline, so the row has a clear end
@@ -6696,6 +6697,8 @@ function sales(route) {
           deskTable([
             { label: "Channel", cls: "c-what", cell: (c) => nameTag(c.title,
               h("span", { class: "sub" }, `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`)) },
+            // What each channel keeps of a dollar sold: the one figure that compares a point of sale with a delivery app.
+            { label: "Fee rate", num: true, cell: (c) => c.net_sales > 0 ? `${(c.costs / c.net_sales * 100).toFixed(1)}%` : "" },
             { label: "Fees", num: true, cell: (c) => dollars(c.costs) },
             { label: "Paid out", num: true, cell: (c) => dollars(c.paid_out) },
             { label: "Still held", num: true, cell: (c) => c.holding ? dollars(c.holding) : h("span", { class: "muted" }, "All paid out") },
