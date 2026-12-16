@@ -2106,9 +2106,10 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .settings-workspace > .me { grid-column: 1 / -1; }
   .business-workspace, .bank-workspace { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--s5); }
   .bank-workspace > :only-child { grid-column: 1 / -1; }
-  /* Accounts and statements side by side end level; imports run the full width under them. */
-  .bank-workspace { align-items: stretch; }
-  .bank-workspace > .bank-imports { grid-column: 1 / -1; }
+  /* Accounts with the imports under them on the left, the statements beside both, so the two columns end level. */
+  .bank-workspace { align-items: stretch; grid-template-rows: auto 1fr; }
+  .bank-workspace > :nth-child(2):not(:last-child) { grid-column: 2; grid-row: 1 / span 2; }
+  .bank-workspace > .bank-imports { grid-column: 1; grid-row: 2; }
 }
 
 @media screen and (min-width: 1200px) {
@@ -2384,7 +2385,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .settings-workspace > .setmenu:not(.me) .menu a > .tile { grid-row: 1 / span 2; }
   .settings-workspace > .setmenu:not(.me) .menu .grow { white-space: normal; overflow: visible; font-weight: 600; padding-top: 2px; }
   .settings-workspace > .setmenu:not(.me) .menu .mdesc { display: block; margin-top: 4px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
-  .settings-workspace > .setmenu:not(.me) .menu .mnote { grid-column: 2; grid-row: 2; justify-self: start; margin-top: var(--s2); white-space: nowrap; text-align: start; }
+  .settings-workspace > .setmenu:not(.me) .menu .mnote { grid-column: 2; grid-row: 2; justify-self: start; margin-top: var(--s2); white-space: nowrap; text-align: start; max-width: none; overflow: visible; }
   .settings-workspace > .setmenu:not(.me) .menu a > svg:last-child { grid-column: 3; grid-row: 1; align-self: start; margin-top: 4px; }
 }
 
@@ -3290,9 +3291,9 @@ function overviewHero(d, asOfDay, reconciled) {
         h("div", { class: "ov-label" }, word, h("span", { class: asOfDay ? null : "ov-month-label" }, `, ${span}`)),
         h("div", { class: "ov-fig" }, d.revenue < 0 ? "−$" : "$", figure(d.revenue))),
       cmp),
-    d.sales_by?.some((line) => line.amount > 0) ? mobileDisclosure("overview-breakdown", `${word} breakdown`,
-      h("section", { class: "overview-mix", "aria-label": `${word} breakdown` },
-        h("h3", {}, `${word} breakdown`),
+    d.sales_by?.some((line) => line.amount > 0) ? mobileDisclosure("overview-breakdown", `${word} by type`,
+      h("section", { class: "overview-mix", "aria-label": `${word} by type` },
+        h("h3", {}, `${word} by type`),
         partsStrip(d.sales_by, { single: true, max: 4, toggle: false, label: `${word} before deductions`, less: lessLabel(d.sales_by) }),
         has && pCosts != null && pNet != null ? h("dl", { class: "overview-comparison" },
           h("dt", {}, `${pspan} costs`), h("dd", {}, was(pCosts)),
@@ -3471,7 +3472,10 @@ function overview() {
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
-          : period.status === "closed" ? h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record."))
+          // A closed month keeps its finished steps in view, so the card shows what was done rather than standing empty.
+          : period.status === "closed" ? ((d.close_checks || []).length && d.close_checks.every((c) => c.done)
+            ? checklist(d.close_checks, "Closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")
+            : h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")))
           : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
     ];
   });
@@ -4337,7 +4341,7 @@ function statements(list, accounts, one) {
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("warn", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
-    }, 4, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
+    }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
 }
 
 function reconDetail(account, id) {
