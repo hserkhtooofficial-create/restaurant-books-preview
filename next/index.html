@@ -4169,7 +4169,7 @@ function reconciliation(route) {
             below: partsStrip([
               { title: card ? "Payments" : "Deposits at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? -t.amount : t.amount), 0), tone: "t-m0" },
               { title: card ? "Charges" : "Withdrawals at the bank", amount: txns.filter((t) => t.status !== "dropped").reduce((n, t) => n + Math.max(0, card ? t.amount : -t.amount), 0), tone: "t-out" }],
-            { keepOrder: true, label: `${monthName(state.month)} at the bank` }),
+            { keepOrder: true, pct: false, label: `${monthName(state.month)} at the bank` }),
             // Checks or deposits on their way are the normal gap between books and bank, not a problem: only lines still
             // to match make the line amber.
             foot: h("div", { class: "rtl" }, statusLine(!a.unmatched, a.unmatched ? (diff ? `${dollars(Math.abs(diff))} apart: ${diffNote.charAt(0).toLowerCase()}${diffNote.slice(1)}` : diffNote)
