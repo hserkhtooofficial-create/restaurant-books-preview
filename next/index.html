@@ -2820,6 +2820,9 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media (min-width: 1050px) {
   .how { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s6); padding-top: var(--s2); }
 }
+/* Same bar shape and amber as the Months page's headline bars. */
+.yt-bar { height: 6px; border-radius: 999px; }
+.yt-due .yt-bar, .yt-due .yt-sw { background: color-mix(in srgb, var(--warn) 55%, var(--fill)); }
 
 </style>
 </head>
@@ -5814,9 +5817,9 @@ function monthsCard(periods) {
     p.status === "closed" ? h("span", { class: "mstate" }, icon("M6 11h12v9H6z|M9 11V8a3 3 0 0 1 6 0v3"), "Closed")
       // A month that has ended reads as one to close, in the warning tone; the month under way stays in the quiet blue.
       : p.ends_on < today() ? h("span", { class: "mopen due" }, "To close") : h("span", { class: "mopen" }, "Under way"));
-  const yearRows = (rows) => {
+  const yearRows = (rows, after = null) => {
     const out = [];
-    let year = null;
+    let year = after;
     rows.forEach((p) => {
       const y = p.starts_on.slice(0, 4);
       if (y !== year) { year = y; out.push(h("li", { class: "myear", "aria-hidden": "true" }, y)); }
@@ -5824,11 +5827,12 @@ function monthsCard(periods) {
     });
     return out;
   };
-  const shown = open.length ? open : closed.slice(0, 1);
-  const rest = open.length ? closed : closed.slice(1);
-  const list = h("ul", { class: "mlist" }, shown.map(row));
+  // The open months and the last few closed ones show at once, so the list reads as a record and not a single row; older months fold away.
+  const recent = closed.slice(0, 4);
+  const rest = closed.slice(4);
+  const list = h("ul", { class: "mlist" }, open.map(row), yearRows(recent));
   const more = rest.length ? h("button", { class: "more-row", type: "button", onclick: () => {
-    list.append(...yearRows(rest));
+    list.append(...yearRows(rest, recent.length ? recent[recent.length - 1].starts_on.slice(0, 4) : null));
     more.remove();
   } }, `Show ${rest.length} closed ${rest.length === 1 ? "month" : "months"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : null;
   const note = h("p", { class: "card-note" }, "A closed month is locked, so its reports stay as they were filed. Each month closes from its checklist on the home screen.");
