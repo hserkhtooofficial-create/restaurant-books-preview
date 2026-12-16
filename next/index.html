@@ -4357,8 +4357,9 @@ function reconDetail(account, id) {
             side: r.difference ? [dollars(Math.abs(r.difference)), "still to explain"] : [dollars(0), "difference"],
             below: r.difference ? heroFacts([
               ["Balance in the books", h("span", { class: "num" }, dollars(r.ledger_balance))],
-              lines ? [`${word[0].toUpperCase() + word.slice(1)} lines to match`, h("span", { class: "num" }, `${lines} · ${dollars(Math.abs(r.unmatched_bank.reduce((n, t) => n + t.amount, 0)))}`)] : null,
-              outItems.length ? [`Not at ${bankWord} by ${shortDate(r.statement_end)}`, h("span", { class: "num" }, `${outItems.length} · ${dollars(Math.abs(outIn - outOut))}`)] : null])
+              // Counts only: the amount still to explain is the figure beside the headline, and the tie card has the rest.
+              outItems.length ? [`Not at ${bankWord} by ${shortDate(r.statement_end)}`, `${outItems.length} ${card ? "charge" : "item"}${outItems.length === 1 ? "" : "s"}`] : null,
+              lines ? [`${word[0].toUpperCase() + word.slice(1)} lines to match`, `${lines} line${lines === 1 ? "" : "s"}`] : null])
               : partsStrip([
               { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
               { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
@@ -4400,7 +4401,7 @@ function reconDetail(account, id) {
           { label: "Date", cls: "c-date", cell: (o) => shortDate(o.date, r.statement_end.slice(0, 4)) },
           { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration }); return h("span", { class: "cellwho" }, avatar(p.name), h("span", {}, p.name)); } },
           { label: "What it was", cls: "c-acc", cell: (o) => bankPayee({ booked_as: o.narration, description: o.narration }).what || "" },
-          outItems.some((o) => o.later) ? { label: "Since", cls: "c-st", cell: (o) => o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : "" } : null,
+          outItems.some((o) => o.later) ? { label: "Afterwards", cls: "c-st", cell: (o) => o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : "" } : null,
           { label: "Amount", num: true, cell: (o) => flow(o.amount) }].filter(Boolean), outItems, (o) => withEntry(o.voucher_no)),
         narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
@@ -5759,7 +5760,7 @@ function connectionsHero(list) {
     below: heroFacts([
       sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
       feeds.length ? ["Bank and card feeds", `${feeds.length} account${feeds.length === 1 ? "" : "s"}`] : null,
-      oldest && oldest.synced_through !== latest ? ["Furthest behind", `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}, ${shortDate(oldest.synced_through)}`] : null]),
+      oldest && oldest.synced_through !== latest ? ["Oldest update", `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}, ${shortDate(oldest.synced_through)}`] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
 
