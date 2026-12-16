@@ -2851,6 +2851,19 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 @media screen and (min-width: 1200px) { .people-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
 .people-side { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
 @media screen and (min-width: 1200px) { .people-side .how { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } }
+/* Transactions on a narrower computer (1024): the accounts take a second line rather than pushing the amount out of the card. */
+@media (min-width: 861px) and (max-width: 1279px) {
+  .ledger-card table.ledger td.c-acc { white-space: normal; text-wrap: pretty; }
+  .ledger-card table.ledger td.c-what { min-width: 180px; }
+}
+/* A key of exactly three on a narrower computer: one stacked column, so no cell of a two-column grid sits empty. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li,
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(even) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
+}
 
 </style>
 </head>
@@ -3776,8 +3789,8 @@ function partsStrip(items, o = {}) {
       h("span", {}, o.toggle || "Breakdown"), icon("M6 9l6 6 6-6")) : null,
     h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
-      // The card's own figure is not repeated: its line gives the share in the figure column, so no line ends empty.
-      h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `of ${o.of || "the total"}`) : amt(l)))),
+      // The card's own figure is not repeated: its line reads as one phrase in the figure column, so no line ends empty.
+      h("span", { class: "hp" }, o.pct === false || l.onCard ? null : pct(i)), h("span", { class: "hv" + (l.onCard ? " share" : "") }, l.onCard ? (o.pct === false ? "On the card" : `${pct(i)} of ${o.of || "the total"}`) : amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
       less ? h("li", { class: "less" }, h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "hk" }, o.less || "Less deductions"),
         h("span", { class: "hp" }), h("span", { class: "hv" }, "−" + dollars(less))) : null));
@@ -5544,7 +5557,7 @@ function accountActivity(code, which) {
             { label: "Description", wide: true, cell: (x) => {
               if (!x.voucher_no) return h("em", {}, x.narration);
               const m = /^(.*\S) ([A-Z][A-Z0-9]*-[A-Z0-9-]+)$/.exec(x.narration || "");
-              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
+              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry\u00a0${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
             } },
             { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
