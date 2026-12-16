@@ -3249,7 +3249,7 @@ function frame(title, context, showPeriod, phoneAction) {
     else if (about.startsWith(m + ", ") || about.startsWith(m + " · ")) about = about.slice(m.length + 2).replace(/^./, (c) => c.toUpperCase());
   }
   const said = [about, viewOnly() ? "View only" : ""].filter(Boolean);
-  document.getElementById("context").textContent = said.join(" · ");
+  document.getElementById("context").textContent = said.join(", ");
   document.getElementById("business-name").textContent = c ? c.name : "None";
   document.getElementById("business-chip-name").textContent = c ? c.name : "None";
   document.getElementById("business").dataset.initial = c ? initials(c.name) : "";
@@ -3978,7 +3978,7 @@ function touched(list, keep = 2) {
   // A bank or card account leads, since the signed amount beside the entry is that account's money in or out.
   const all = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
   const names = all.filter((n) => n.includes("••")).concat(all.filter((n) => !n.includes("••")));
-  return names.length <= keep ? names.join(" · ") : `${names.slice(0, keep).join(" · ")} · ${names.length - keep} more`;
+  return names.length <= keep ? names.join(", ") : `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
 }
 /** The same line for a list row: two accounts on a wide screen, one on a phone, so it ends in a count, never mid-word. */
 function touchedLine(list) {
@@ -4228,7 +4228,7 @@ async function showEntry(no) {
       h("div", { class: "sec" }, h("h3", {}, "Financial breakdown"),
         table({
           columns: [
-            { label: "Account", cell: (l) => [titles[l.line_no] || l.account, h("span", { class: "sub" }, l.account + (l.memo && !echoes(l.memo, titles[l.line_no]) ? " · " + l.memo : ""))] },
+            { label: "Account", cell: (l) => [titles[l.line_no] || l.account, h("span", { class: "sub" }, l.account + (l.memo && !echoes(l.memo, titles[l.line_no]) ? ", " + l.memo : ""))] },
             { label: "Debit", num: true, phone: false, cell: (l) => amount(l.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (l) => amount(l.credit, { blankZero: true }) },
           ],
@@ -4442,7 +4442,7 @@ function reconciliation(route) {
         h("section", { class: "card bank-imports", "aria-labelledby": "h-imp" }, h("header", {}, h("h2", { id: "h-imp" }, "Recent imports")),
           bank.imports.length ? rowList(bank.imports.slice(0, 4).map((i) => {
             const acc = bank.accounts.find((x) => x.code === i.account) || { title: i.account };
-            return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)}${i.rows_read > i.rows_new ? ` · ${i.rows_read - i.rows_new} already in` : ""}`,
+            return { lead: tile("M12 3v12|M7 10l5 5 5-5|M5 21h14", "slate"), title: shortAccount(acc.title), sub: `${shortDate(i.from)} to ${shortDate(i.to)}${i.rows_read > i.rows_new ? `, ${i.rows_read - i.rows_new} already in` : ""}`,
               amount: h("span", { class: "num" }, `${i.rows_new} new`) };
           })) : empty("No statements imported", "Each imported file is listed here with how many of its rows were new."))),
       ];
@@ -4525,7 +4525,7 @@ function reconciliation(route) {
             txns.some((t) => line(t).flag) ? { label: "Status", cls: "c-st", cell: (t) => line(t).flag } : null,
             { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
-          ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(" · ") }; })
+          ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(", ") }; })
           : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9)),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
@@ -4754,7 +4754,7 @@ function reconDetail(account, id) {
           { label: "Amount", num: true, cell: (o) => flow(o.amount) }].filter(Boolean), outItems, (o) => withEntry(o.voucher_no)),
         narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
-            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
+            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(", "),
             amount: flow(o.amount) }; })))) : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
@@ -4927,7 +4927,7 @@ async function matchDialog(account, t) {
         candidates.length ? h("div", { class: "picklist", role: "group", "aria-label": "Entries not yet matched" }, candidates.slice(0, 60).map((c) => {
           const key = c.voucher_no + "/" + c.line_no;
           return h("label", { class: "choice" }, h("input", { type: "checkbox", onchange: (e) => { e.target.checked ? picked.add(key) : picked.delete(key); update(); } }),
-            h("span", { class: "grow" }, c.narration || "(no description)", h("span", { class: "muted small", style: "display:block" }, `${longDate(c.date)} · Entry ${c.voucher_no}`)), h("span", { class: "num" + (c.amount < 0 ? " neg" : "") }, money(c.amount)));
+            h("span", { class: "grow" }, c.narration || "(no description)", h("span", { class: "muted small", style: "display:block" }, `${longDate(c.date)}, entry ${c.voucher_no}`)), h("span", { class: "num" + (c.amount < 0 ? " neg" : "") }, money(c.amount)));
         })) : h("p", { class: "muted small" }, "No unmatched entries on this account."),
         h("p", { class: "small", "aria-live": "polite" }, "Chosen so far: ", total, " of ", h("strong", {}, money(t.amount)), ". ", left),
         h("h3", {}, "Not in the books yet?"),
@@ -5903,7 +5903,7 @@ function accessCard(people) {
   const active = people.people.filter((p) => p.active).length, off = people.people.length - active;
   const several = state.companies.length > 1;
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
-  const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(" · ");
+  const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(", ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
@@ -6001,7 +6001,7 @@ function memberDialog(p) {
       try { await work(); close(); } catch (e) { problem.textContent = e.message; problem.hidden = false; }
     };
     const form = h("form", { method: "dialog", novalidate: true, onsubmit: (e) => e.preventDefault() },
-      h("header", {}, h("h2", {}, p.name), h("p", { class: "muted small" }, `${p.email} · ${lastSeen(p)}`)),
+      h("header", {}, h("h2", {}, p.name), h("p", { class: "muted small" }, `${p.email}, ${lastSeen(p)}`)),
       h("div", { class: "choices" },
         p.active ? [
           group("Access", roleChoices(p.role), "A change applies to their next step, without signing them out."),
@@ -6103,7 +6103,7 @@ function sales(route) {
           // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
           // printed twice; the row opens the channel's own page with its sales by day.
           rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
-            sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? ` · through ${shortDate(c.last_day)}` : ""}`,
+            sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`,
             amount: c.holding ? h("span", { class: "num" }, dollars(c.holding)) : null,
             flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") })))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
@@ -6142,7 +6142,7 @@ function salesChannel(id) {
     }) }, "Void…");
     // A day or a payout opens a short sheet: its figures, its entry, and the step that voids it. The rows stay one line.
     const sheet = (what, path, x, rows) => openDialog((close) => h("form", { method: "dialog" },
-      h("header", {}, h("h2", {}, `${what === "payout" ? "Payout" : "Sales"} on ${longDate(x.date)}`), h("p", { class: "muted small" }, [c.title, x.reference, x.voided ? "Voided" : null].filter(Boolean).join(" · "))),
+      h("header", {}, h("h2", {}, `${what === "payout" ? "Payout" : "Sales"} on ${longDate(x.date)}`), h("p", { class: "muted small" }, [c.title, x.reference, x.voided ? "Voided" : null].filter(Boolean).join(", "))),
       h("div", { class: "pad" }, h("dl", { class: "kv sums channel-detail" }, rows.filter(([, v]) => v).map(([k, v, strong]) => [h("dt", {}, k), h("dd", { class: "num" }, strong ? h("strong", {}, money(v)) : money(v))]),
         h("dt", {}, "In the books"), h("dd", {}, h("a", { href: withEntry(x.voucher_no), onclick: close }, `Entry ${x.voucher_no}`)))),
       h("footer", {}, x.voided || viewOnly() ? null : voidButton(what, path, x), h("button", { class: "btn primary", type: "button", onclick: close }, "Done"))));
@@ -6172,7 +6172,7 @@ function salesChannel(id) {
           c.payouts.length ? phoneClip(table({
             columns: [
               { label: "Payout", wide: true, cell: (p) => [h("button", { class: "linkish rowlink channel-row-action", type: "button", "aria-label": `Payout on ${longDate(p.date)}`, onclick: () => payoutSheet(p) }, shortDate(p.date, state.month.slice(0, 4))),
-                h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, ` · ${dollars(fees(p))} fees`) : null)] },
+                h("span", { class: "sub" }, p.reference, fees(p) ? h("span", { class: "phone-only" }, `, ${dollars(fees(p))} fees`) : null)] },
               { label: "Fees", num: true, phone: false, cell: (p) => amount(fees(p), { blankZero: true }) },
               c.payouts.some((p) => p.voided) && { label: "Status", cell: (p) => p.voided ? badge("plain", "Voided") : null },
               { label: "Paid out", num: true, primary: true, cell: (p) => amount(p.net_paid) },
@@ -6190,7 +6190,7 @@ function salesChannel(id) {
               { label: "Day", wide: true, cell: (d) => {
                 // On a phone the day keeps to two lines: its date, then tax and tips in one quiet line. Cash taken is in the day's sheet.
                 const tax = d.tax_to_remit + d.tax_by_platform;
-                const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(" · ");
+                const phone = [tax ? `Tax ${dollars(tax)}` : null, d.tips ? `Tips ${dollars(d.tips)}` : null].filter(Boolean).join(", ");
                 return [h("button", { class: "linkish rowlink channel-row-action", type: "button", "aria-label": `Sales on ${longDate(d.date)}`, onclick: () => daySheet(d) }, shortDate(d.date, state.month.slice(0, 4))),
                   d.cash_taken ? h("span", { class: "sub desk-only" }, `${dollars(d.cash_taken)} taken in cash`) : null,
                   phone ? h("span", { class: "sub phone-only" }, phone) : null];
@@ -6416,7 +6416,7 @@ function trade(route) {
           h("header", {}, h("h2", { id: "h-people" }, `All ${t.parties}`, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
           people.length ? table({ stack: true,
             columns: [
-              { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
+              { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(", "))), wide: true },
               { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
@@ -6439,7 +6439,7 @@ function trade(route) {
     }
     const head = who ? [backTo(link([route.section, t.parties]), t.Parties),
       h("div", { class: "person-head" }, avatar(who.name),
-        h("p", { class: "muted" }, [who.email, t.terms(who.terms_days)].filter(Boolean).join(" · ")))] : toolbar;
+        h("p", { class: "muted" }, [who.email, t.terms(who.terms_days)].filter(Boolean).join(", ")))] : toolbar;
     const listHref = link([route.section], { show: filter, party });
     const backRow = tradeReturn?.href === listHref && tradeReturn.company === state.company && tradeReturn.month === state.month
       ? tradeReturn : null;
@@ -6456,7 +6456,7 @@ function trade(route) {
             { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => {
               const date = shortDate(d.issued_on, state.month.slice(0, 4));
               const record = h("a", { href: detailHref(d), class: "rowlink trade-record", "data-trade-no": d.no }, who ? d.reference : d.party);
-              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference} · ${date}`);
+              const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference}, ${date}`);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
             { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "small " + dueTone(d, to) }, dueText(d, to))) },
@@ -6547,7 +6547,7 @@ function tradeDoc(t, route, no) {
         h("header", {}, h("h2", { id: "h-pay" }, "Payments"), h("span", { class: "muted small" }, d.payments.some((p) => p.paid_on > asOf(to)) ? `${dollars(d.paid)} by ${shortDate(asOf(to))}` : d.payments.length > 1 ? `${d.payments.length} payments` : "")),
         d.payments.length ? table({ stack: true,
           columns: [
-            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${p.account_title} · after ${shortDate(asOf(to))}` : `${p.account_title}`)], wide: true },
+            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${p.account_title}, after ${shortDate(asOf(to))}` : `${p.account_title}`)], wide: true },
             { label: "Entry", stackLabel: true, cell: (p) => h("a", { href: withEntry(p.voucher_no) }, `Entry ${p.voucher_no}`) },
             { label: "Amount", num: true, cell: (p) => (p === d.payments[0] ? dollars : money)(p.amount) },
           ],
@@ -6574,7 +6574,7 @@ function tradeDoc(t, route, no) {
         h("a", { href: link([route.section, String(item.no)], scope), "aria-current": item.no === d.no ? "page" : null },
           h("span", { class: "trade-pane-party" }, party ? item.reference : item.party),
           h("span", { class: "num" }, dollars(item.owed > 0 && item.status !== "void" ? item.owed : item.total)),
-          h("span", { class: "trade-pane-reference" }, party ? shortDate(item.issued_on, state.month.slice(0, 4)) : `${item.reference} · ${shortDate(item.issued_on, state.month.slice(0, 4))}`),
+          h("span", { class: "trade-pane-reference" }, party ? shortDate(item.issued_on, state.month.slice(0, 4)) : `${item.reference}, ${shortDate(item.issued_on, state.month.slice(0, 4))}`),
           docBadge(item.status))))));
     requestAnimationFrame(() => {
       const records = list.querySelector(".trade-pane-records");
@@ -6862,7 +6862,7 @@ function paidFrom(p) {
 function purchaseLine(r) {
   return h("span", { class: "who" }, avatar(r.payee), h("span", {},
     h("button", { class: "linkish rowlink", type: "button", onclick: () => purchaseSheet(r) }, r.payee),
-    h("span", { class: "sub" }, `${shortDate(r.date, state.month.slice(0, 4))} · ${whatOf(r)}`)));
+    h("span", { class: "sub" }, `${shortDate(r.date, state.month.slice(0, 4))}, ${whatOf(r)}`)));
 }
 /** What a purchase was for, starting with a capital: "Monthly service", or the cost account when the entry doesn't say. */
 function whatOf(r) {
