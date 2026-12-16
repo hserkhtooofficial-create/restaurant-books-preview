@@ -2496,25 +2496,25 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .settings-workspace .gdesc { display: none; }
 @media screen and (min-width: 861px) {
   .settings-workspace, .settings-workspace:is(*) { grid-template-columns: minmax(0, 1fr) !important; gap: var(--s5) !important; align-items: stretch; }
-  .settings-workspace > .setmenu { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; padding: 0; box-shadow: none; }
-  .settings-workspace > .setmenu > .overline { display: block; padding: var(--s5) var(--s5) 0; margin: 0; font-size: var(--f-base); font-weight: 600; color: var(--ink); }
-  .settings-workspace > .setmenu > .gdesc { display: block; padding: var(--s1) var(--s5) var(--s4); margin: 0; font-size: var(--f-sm); line-height: 1.45; color: var(--muted); }
-  .settings-workspace > .setmenu .menu { display: block; padding: 0; margin: 0; border-top: 1px solid var(--divider); background: none; border-radius: 0; overflow: visible; }
-  .settings-workspace > .setmenu .menu li + li > * { border-top: 1px solid var(--divider); background-image: none; }
-  .settings-workspace > .setmenu .menu a { display: flex; align-items: center; gap: var(--s4); min-height: 72px; height: auto; padding: var(--s4) var(--s5); background: none; border: 0; border-radius: 0; box-shadow: none; }
-  .settings-workspace > .setmenu .menu a:hover { background-color: var(--hover); text-decoration: none; }
-  .settings-workspace > .setmenu .menu a > .tile { grid-row: auto; }
-  .settings-workspace > .setmenu .menu .grow { flex: 1 1 auto; padding-top: 0; white-space: normal; overflow: visible; font-weight: 600; }
-  .settings-workspace > .setmenu .menu .mdesc { display: block; margin-top: 2px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
-  .settings-workspace > .setmenu .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); white-space: nowrap; text-align: end; }
-  .settings-workspace > .setmenu .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); flex: none; }
-  .settings-workspace > .setmenu.me > .me-card { border-top: 1px solid var(--divider); padding: var(--s4) var(--s5); background: none; border-radius: 0; }
+  .settings-workspace > .card.setmenu:is(.setmenu) { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; padding: 0; box-shadow: none; }
+  .settings-workspace > .card.setmenu:is(.setmenu) > .overline { display: block; padding: var(--s5) var(--s5) 0; margin: 0; font-size: var(--f-base); font-weight: 600; color: var(--ink); }
+  .settings-workspace > .card.setmenu:is(.setmenu) > .gdesc { display: block; padding: var(--s1) var(--s5) var(--s4); margin: 0; font-size: var(--f-sm); line-height: 1.45; color: var(--muted); }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu { display: block; padding: 0; margin: 0; border-top: 1px solid var(--divider); background: none; border-radius: 0; overflow: visible; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu li + li > * { border-top: 1px solid var(--divider); background-image: none; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu a { display: flex; align-items: center; gap: var(--s4); min-height: 72px; height: auto; padding: var(--s4) var(--s5); background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu a:hover { background-color: var(--hover); text-decoration: none; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu a > .tile { grid-row: auto; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu .grow { flex: 1 1 auto; padding-top: 0; white-space: normal; overflow: visible; font-weight: 600; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu .mdesc { display: block; margin-top: 2px; font: 400 var(--f-sm)/1.4 var(--font); color: var(--muted); }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu .mnote { margin: 0 0 0 auto; align-self: center; color: var(--muted); font-size: var(--f-sm); white-space: nowrap; text-align: end; }
+  .settings-workspace > .card.setmenu:is(.setmenu) .menu a > svg:last-child { margin: 0; align-self: center; color: var(--faint); flex: none; }
+  .settings-workspace > .card.setmenu:is(.setmenu).me > .me-card { border-top: 1px solid var(--divider); padding: var(--s4) var(--s5); background: none; border-radius: 0; }
 }
 @media screen and (min-width: 1100px) {
   .settings-workspace, .settings-workspace:is(*) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .settings-workspace > .setmenu.me, .settings-workspace > .setmenu.g-records { grid-column: 1 / -1; }
-  .settings-workspace > .setmenu.g-records .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .settings-workspace > .setmenu.g-records .menu li + li > * { border-top: 0; border-left: 1px solid var(--divider); }
+  .settings-workspace > .card.setmenu:is(.setmenu).me, .settings-workspace > .card.setmenu:is(.setmenu).g-records { grid-column: 1 / -1; }
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu li + li > * { border-top: 0; border-left: 1px solid var(--divider); }
 }
 
 </style>
