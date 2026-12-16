@@ -2702,6 +2702,14 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .card.fill > .rows > li { flex: 1 1 0; display: flex; }
   .card.fill > .rows > li > .row { flex: 1 1 auto; }
 }
+/* Chart of accounts: each kind's heading wears its colour from the strip above, so the list is the strip's key. */
+.acct-group summary .gdot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; margin-right: 2px; }
+.acct-group summary .gdot.t-m0 { background: var(--accent); }
+.acct-group summary .gdot.t-m1 { background: #7a9cf0; }
+.acct-group summary .gdot.t-m2 { background: #bfd0f8; }
+.acct-group summary .gdot.t-m3 { background: #a7b0c0; }
+.acct-group summary .gdot.t-m4 { background: #d5dae3; }
+@media (prefers-color-scheme: dark) { .acct-group summary .gdot.t-m1 { background: #5b7fd8; } .acct-group summary .gdot.t-m2 { background: #34497a; } .acct-group summary .gdot.t-m3 { background: #5a6476; } .acct-group summary .gdot.t-m4 { background: #3a4150; } }
 
 </style>
 </head>
@@ -5689,6 +5697,9 @@ function accountsHero(accounts) {
   const names = { asset: "Owns", liability: "Owes", equity: "Owner's stake", revenue: sellsOverCounter() ? "Sales" : "Income", expense: "Costs" };
   const kinds = Object.keys(names).map((k, i) => ({ title: names[k], amount: used.filter((a) => a.class === k).length, tone: `t-m${i}` }));
   const strip = partsStrip(kinds, { keepOrder: true, max: 5, toggle: false, pct: false, label: "Accounts by kind", fmt: (n) => String(n) });
+  // The groups right under this card are the strip's key: each heading carries its piece's colour and count, so the
+  // kinds and their counts are said once, not in a key here and again in the list.
+  if (strip) strip.querySelector(".hs-key")?.remove();
   return h("div", { class: "metrics" }, metric("Accounts in use", String(used.length), null, "hero", null, null, {
     side: [String(idle), "with no entries yet"], below: strip,
     foot: h("div", { class: "rtl" }, statusLine(true, "Every entry posts to one of these accounts")) }));
@@ -5811,7 +5822,7 @@ function groupsOf(accounts, open) {
     const inUse = rows.filter((a) => a.active).length;
     const whole = rows.reduce((t, a) => t + Math.max(a.balance || 0, 0), 0);
     out.push(h("details", { class: "acct-group", "data-kind": kind, open: open && open.has(kind) ? true : null },
-      h("summary", {}, chevron(), kind === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[kind],
+      h("summary", {}, chevron(), h("span", { class: `gdot t-m${["asset", "liability", "equity", "revenue", "expense"].indexOf(kind)}`, "aria-hidden": "true" }), kind === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[kind],
         h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`)),
       table({ stack: true, columns: [
         { label: "No.", cell: (a) => a.code },
