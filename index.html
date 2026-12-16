@@ -2568,6 +2568,19 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rx.who > span:last-child { color: var(--muted); font-size: var(--f-sm); }
 }
 
+/* Overview's last pair at a mid-width window: even halves, so the month-close steps keep to one line each and the two
+   cards end at about the same height instead of leaving a tall blank under the bank accounts. */
+@media (min-width: 861px) and (max-width: 1179px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .grid.two.ov-tail td .sub { white-space: normal; text-wrap: pretty; } }
+/* Pass 9: a chosen month that falls on an unnamed column keeps its name, and its two neighbours give theirs up, so three month
+   names never run together under the bars. */
+@media (max-width: 480px) {
+  .cols:not(.few) > .col.now:nth-last-child(even) + .col .ml, .cols:not(.few) > .col:has(+ .col.now:nth-last-child(even)) .ml { visibility: hidden; }
+}
+/* The sub-heading inside a year card reads as the heading of the steps under it, not smaller and paler than the steps. */
+.year-sub { color: var(--ink); font-size: var(--f-base); font-weight: 600; }
+.badge.neutral { background: var(--sunken); color: var(--muted); }
+@media (max-width: 860px) { .sheet tr.was-only { display: none; } }
+
 </style>
 </head>
 <body>
@@ -3573,7 +3586,7 @@ function overview() {
       d.trend && d.trend.some((m) => m.revenue || m.expenses) ? h("section", { class: "card", "aria-labelledby": "h-trend" },
         h("header", {}, h("h2", { id: "h-trend" }, `${sellsOverCounter() ? "Sales" : "Income"} and profit`), h("span", { class: "muted small" }, `Last 12 months, ${monthsCovered(d.trend.map((m) => m.month))}`)),
         trendChart(d.trend.map((m) => ({ month: m.month, a: m.revenue, b: m.net_income })), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" })) : null,
-      h("div", { class: "grid two" },
+      h("div", { class: "grid two ov-tail" },
         h("section", { class: "card", "aria-labelledby": "h-accounts" },
           h("header", {}, h("h2", { id: "h-accounts" }, d.accounts.length === 1 ? "Bank account" : d.accounts.some((a) => /card/i.test(a.kind || a.title || "")) ? "Bank and card accounts" : "Bank accounts"), h("a", { href: link(["reconciliation"]) }, "Reconcile")),
           d.accounts.length && (d.receivables || d.payables) ? h("p", { class: "card-note" }, `In ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, `, h("span", { class: "in nw" }, `${dollars(d.money_in)} came in`), " and ", h("span", { class: "nw" }, `${dollars(d.money_out)} went out`), ".") : null,
@@ -4182,7 +4195,9 @@ function activityList(items) {
     const who = a.actor ? h("span", { class: "narrow-only by" }, a.actor) : null;
     out.push({ cls: "stack", lead: activityTile(a.action), title,
       sub: who || sub ? h("span", {}, who, sub ? h("span", { class: "also" }, sub) : null) : null,
-      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null, span ? h("span", {}, span) : null) });
+      // A phone keeps only the time the batch ended, so a long range doesn't squeeze the title onto two lines.
+      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null,
+        span ? h("span", {}, ...(span.includes(" to ") ? [h("span", { class: "wide-only" }, span.split(" to ")[0] + " to "), span.split(" to ")[1]] : [span])) : null) });
   }
   return rowList(out);
 }
@@ -4924,7 +4939,9 @@ function reports(route) {
   const pair = (list, was) => {
     if (!prior) return list;
     const m = new Map((was || []).map((f) => [f.code, f.amount])), have = new Set(list.map((f) => f.code));
-    return list.map((f) => ({ ...f, prev: m.get(f.code) || 0 })).concat((was || []).filter((f) => !have.has(f.code)).map((f) => ({ ...f, amount: 0, prev: f.amount })));
+    // In account order, so a line used only last month sits among its neighbours, not after the last one.
+    return list.map((f) => ({ ...f, prev: m.get(f.code) || 0 })).concat((was || []).filter((f) => !have.has(f.code)).map((f) => ({ ...f, amount: 0, prev: f.amount })))
+      .sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
   };
   const change = (d) => (d === 0 ? "–" : (d > 0 ? "+" : "−") + money(Math.abs(d)));
   const cmpCells = (cur, prev) => (prior ? [h("td", { class: "num cmp" }, amount(prev || 0)), h("td", { class: "num cmp chg" }, change(cur - (prev || 0)))] : null);
@@ -4940,7 +4957,8 @@ function reports(route) {
   const span = () => String(2 + (share ? 1 : 0) + (prior ? 2 : 0));
   const lines = (title, list, total, totalLabel) => [
     h("tr", { class: "section" }, h("td", { colspan: span() }, title)),
-    list.length ? list.map((f) => h("tr", { class: "go", onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), shareCell(f.amount), cmpCells(f.amount, f.prev))) : h("tr", {}, h("td", { colspan: span(), class: "muted" }, "Nothing in this period")),
+    // A line at nothing now, kept only to set beside last month, leaves the phone, which shows no comparison.
+    list.length ? list.map((f) => h("tr", { class: "go" + (!f.amount && f.prev ? " was-only" : ""), onclick: (e) => { if (!e.target.closest("a")) location.hash = link(["reports", "account", f.code], keep); } }, h("td", {}, acct(f)), h("td", { class: "num" }, amount(f.amount)), shareCell(f.amount), cmpCells(f.amount, f.prev))) : h("tr", {}, h("td", { colspan: span(), class: "muted" }, "Nothing in this period")),
     h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), shareCell(total), cmpCells(total, list.reduce((a, f) => a + (f.prev || 0), 0))),
   ];
   const sheet = (rows) => h("div", { class: "table-wrap sheet" + (share ? " with-share" : "") }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Account"), h("th", { scope: "col", class: "num" }, prior ? curHead : "Amount"), share ? h("th", { scope: "col", class: "num share" }, `% of ${sellsOverCounter() ? "sales" : "income"}`) : null,
@@ -5059,6 +5077,7 @@ function salesTax(r, tabs, keep) {
   const payButton = owed.length ? h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment") : null;
   const sales = r.areas.filter((a) => a.days > 0);
   const single = r.accounts.length === 1;
+  const cleared = !single && owed.length > 1 && r.owed_at_start > 0 && Math.round(r.paid * 100) === Math.round(r.owed_at_start * 100) && r.owed_at_end > 0;
   // A business that charges no sales tax gets one plain line, not four tiles of $0.00.
   const none = !r.owed_at_start && !r.collected && !r.paid && !r.owed_at_end && !sales.length && !r.platform.sales && !r.invoices.count;
   if (none) return [tabs, h("section", { class: "card" }, empty("No sales tax in this period", "Nothing was charged, collected or paid. Tax charged on sales and invoices shows here once there is some."))];
@@ -5066,7 +5085,15 @@ function salesTax(r, tabs, keep) {
     tabs,
     // The top-card pattern: what is owed at the end on the left, when it was last paid on the right, and one strip of what
     // the amount is made of (carried in, collected), with what was paid taken off, so the lines add up to the headline.
-    h("div", { class: "metrics" }, metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
+    // When the payment cleared exactly what was owed at the start, the carried-in and paid lines cancel and the collected line
+    // only repeats the headline. Then the strip splits what is owed now by tax account, the right side gives the payment, and
+    // the account card stays on a wide screen, where its columns add the flow behind each account.
+    h("div", { class: "metrics" }, cleared ? metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
+      side: [dollars(r.paid), r.last_paid ? `paid on ${shortDate(r.last_paid.date)}` : "paid"],
+      below: partsStrip(owed.map((a, k) => ({ title: taxAccountName(a.title), amount: a.owed_at_end, tone: `t-m${k}` })), { keepOrder: true, rows: true, label: "Sales tax owed" }),
+      foot: h("div", { class: "rtl" }, statusLine(true, `Everything owed before ${shortDate(r.from)} is paid`),
+        payButton ? h("div", { class: "narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null) })
+    : metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
       side: r.last_paid ? [shortDate(r.last_paid.date), "last paid"] : null,
       below: partsStrip([
         { title: `Owed on ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
@@ -5076,7 +5103,7 @@ function salesTax(r, tabs, keep) {
       // With one tax account the account card only repeats the strip on a phone, so there the payment starts from the top card.
       foot: r.owed_at_end > 0 ? (single && payButton ? h("div", { class: "rtl narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null)
         : h("div", { class: "rtl" }, statusLine(true, "Nothing left to pay")) })),
-    h("section", { class: "card" + (single ? " wide-only" : "") },
+    h("section", { class: "card" + (single || cleared ? " wide-only" : "") },
       h("header", {}, h("h2", {}, "By account"), payButton),
       r.accounts.length ? table({
         columns: [
@@ -6546,7 +6573,7 @@ function yearEnd() {
     return years.map((y) => {
       const head = h("header", {},
         h("div", { class: "year-title" }, h("h2", {}, y.label), h("span", { class: "muted small" }, yearSpan(y))),
-        y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("", "Closed") : badge("next", "Under way"));
+        y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("neutral", "Closed") : badge("next", "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
       const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: yearSlots(y) }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
         // A month still to come shows last year's same month as an outline, so the rest of the year is not a blank band.
@@ -6568,8 +6595,9 @@ function yearEnd() {
             owner && y === lastClosed ? h("button", { class: "btn quiet", type: "button", onclick: () => reopenYearDialog(y) }, "Reopen the year") : null));
       }
       const done = y.checks.filter((k) => k.done).length;
+      // The months closed so far are in the figures above the chart, so the steps' summary doesn't say them again.
       const summary = y.status === "current"
-        ? `${done} of ${y.checks.length} steps done. ${y.months_closed} of ${y.months_total} months are closed so far.`
+        ? `${done} of ${y.checks.length} steps done.`
         : y.ready ? (y.checks.every((k) => k.done) ? "Ready to close: every step is done." : "Ready to close. Reconciling the bank first is recommended, so the year's figures are final.")
         : `${done} of ${y.checks.length} steps done.`;
       const close = owner && y === firstOpenEnded
