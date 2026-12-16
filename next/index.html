@@ -3333,7 +3333,7 @@ a.card-link svg { transform: translateX(4px); }
   .settings-workspace > .card.setmenu:is(.setmenu).g-records .menu li + li::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--s5) / -2); width: 1px; background: var(--divider); }
 }
 @media screen and (min-width: 861px) {
-  .me-card .actions > .btn.quiet:last-child { margin-inline-end: calc(-1 * var(--s2) - 1px); }
+  .me-card .actions > .btn.quiet:is(:last-child, :has(+ [hidden]:last-child)) { margin-inline-end: calc(-1 * var(--s2) - 1px); }
 }
 
 </style>
