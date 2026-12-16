@@ -5544,7 +5544,8 @@ function backupHistory(list) {
       let d = String(a.at).slice(0, 10);
       try { d = new Date(a.at).toLocaleDateString("en-CA", z ? { timeZone: z } : {}); } catch (e) { /* keep the stored day */ }
       const ago = Math.round((Date.parse(today()) - Date.parse(d)) / 86400000);
-      return { lead: tile("M12 4v11|M7 10l5 5 5-5|M5 20h14", i === 0 ? "green" : "slate"), title: longDate(d),
+      // A saved copy, not a button: an archive box, with who and when under the day on every screen.
+      return { cls: "stack", lead: tile("M4 5h16v4H4z|M5 9v10h14V9|M10 13h4", i === 0 ? "green" : "slate"), title: longDate(d),
         sub: a.actor ? `By ${a.actor} at ${when(a.at, true)}` : when(a.at, true),
         flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago < 14 ? `${ago} days ago` : ago < 45 ? `${Math.round(ago / 7)} weeks ago` : `${Math.round(ago / 30.44)} months ago`) }; })));
 }
@@ -6397,12 +6398,12 @@ function trade(route) {
         metric(t.party === "customer" ? "Customers owe you" : "You owe suppliers", owing.reduce((n, p) => n + p.owed, 0),
           owing.length ? null : `Every ${t.one} is paid`, "hero", null, null,
           // The total on the left, how many owe on the right, and the biggest ones in the key.
-          { side: owing.length ? [`${owing.length} of ${people.length}`, t.party === "customer" ? "customers owe you" : "suppliers are owed"] : null,
+          { side: owing.length ? [`${owing.length} of ${people.length}`, "have a balance"] : null,
             below: owing.length > 1 ? partsStrip(owing.map((p) => ({ title: p.name, amount: p.owed })), { label: `Owed by ${t.party}`, toggle: `By ${t.party}` }) : null,
             foot: owing.length ? h("div", { class: "rtl" }, statusLine(!lateP, lateP ? `${lateP} ${t.party}${lateP === 1 ? " is" : "s are"} past due` : "None of it is past due")) : null }));
       return [toolbar, partySummary,
         h("section", { class: "card", "aria-labelledby": "h-people" },
-          h("header", {}, h("h2", { id: "h-people" }, t.Parties, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
+          h("header", {}, h("h2", { id: "h-people" }, `All ${t.parties}`, h("span", { class: "count" }, `${people.length}`)), add("New", () => partyDialog(t))),
           people.length ? table({ stack: true,
             columns: [
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
