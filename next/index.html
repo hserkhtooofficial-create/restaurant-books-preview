@@ -2475,6 +2475,23 @@ table.ledger .cw2 > .clip { overflow: hidden; text-overflow: ellipsis; white-spa
 table.ledger .cw2-sub { font-size: var(--f-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero-action .btn { width: 100%; justify-content: center; }
 
+/* Pass 8 look and feel.
+   Depth in three steps: the page; sections that sit flat on it with one hairline; and one top card per page that rises a
+   little with a soft two-layer shadow, so the eye lands there first. Labels are sentence case at one small size, never
+   capitals with wide tracking, so tables and lists read like a sentence rather than a form. */
+:root { --shadow-hero: 0 1px 2px rgba(16, 24, 40, 0.04), 0 14px 32px -18px rgba(16, 24, 40, 0.22); }
+@media (prefers-color-scheme: dark) { :root { --shadow-hero: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 32px -18px rgba(0, 0, 0, 0.7); } }
+.card, .metric:not(.hero), .balancebar { box-shadow: none; }
+.metric.hero { box-shadow: var(--shadow-hero); }
+.metric.hero .k { font-size: var(--f-sm); }
+.card > header + * { border-top-color: var(--divider); }
+thead th { font-size: var(--f-sm); font-weight: 500; text-transform: none; letter-spacing: 0; }
+tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0; color: var(--text); }
+.aging .k, .year-sub, .overline, .business .label { text-transform: none; letter-spacing: 0; font-size: var(--f-sm); font-weight: 600; }
+.business .label { font-size: var(--f-xs); font-weight: 500; }
+.mlist .myear { letter-spacing: 0; }
+@media print { .metric.hero { box-shadow: none; } }
+
 </style>
 </head>
 <body>
@@ -3247,7 +3264,7 @@ function shortTable(opts, first, noun) {
     // A fresh copy of the total row each time: a table takes its cells apart for the phone, so one row can't serve twice.
     const foot = [].concat(opts.foot || []).flat().filter(Boolean).map((tr) => (tr.cloneNode ? tr.cloneNode(true) : tr));
     box.replaceChildren(table({ ...opts, foot, rows: all ? opts.rows : opts.rows.slice(0, first) }),
-      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${noun}${rest === 1 ? "" : "s"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${rest === 1 ? noun : noun.replace(/y$/, "ie") + "s"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
   };
   draw(opts.rows.length <= first + 2);
   return box;
@@ -3490,7 +3507,7 @@ function overview() {
               { label: "Account", cell: (a) => [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
                 h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? `Bank ${dollars(a.bank_balance)}` : "No statements yet",
                   // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
-                  a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].join(" · "))], wide: true },
+                  a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].join(", "))], wide: true },
               { label: "In the books", num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
             ],
             rows: d.accounts,
@@ -4389,7 +4406,7 @@ function reconDetail(account, id) {
   screen("the reconciliation", () => api("/api/recon", { company: state.company, id }), (r) => {
     const done = r.status === "complete";
     // A short title ("December statement") leaves the business chip room; the date and year are in the headline below.
-    frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)} · ${done ? "reconciled" : "in progress"}`, false);
+    frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)}, ${done ? "reconciled" : "in progress"}`, false);
     // A card's statement comes from the card company, not a bank, and its unpaid lines are charges and payments.
     const card = r.account_kind === "credit-card";
     const bankWord = card ? "the card company" : "the bank";
@@ -5010,7 +5027,9 @@ function accountActivity(code, which) {
   const { from, to, label } = reportPeriod(which || "month");
   frame("Account activity", "", (which || "month") === "month" ? true : spanOf(from, asOf(to)));
   screen("the account", () => api("/api/activity", { company: state.company, account: code, from, to }), (r) => {
-    frame(r.title, `Account ${code}`, (which || "month") === "month" ? true : spanOf(from, asOf(to)));
+    // The bank's name in brackets is a second line, so the title fits a phone: "Checking ••4821", then "Account 1010, First Mountain Bank".
+    const bank = (String(r.title).match(/\(([^()]*?)\s*••\d+\)\s*$/) || [])[1];
+    frame(shortAccount(r.title), bank ? `Account ${code}, ${bank}` : `Account ${code}`, (which || "month") === "month" ? true : spanOf(from, asOf(to)));
     const flip = r.credit_normal ? -1 : 1;
     const flow = /^[4-9]/.test(String(code));
     const debits = r.rows.reduce((s, x) => s + x.debit, 0), credits = r.rows.reduce((s, x) => s + x.credit, 0);
@@ -5027,10 +5046,10 @@ function accountActivity(code, which) {
             { title: "Taken off", amount: -taken },
           ].filter(Boolean), { keepOrder: true, rows: true, pct: false, toggle: false, less: r.credit_normal ? "Taken off (debits)" : "Taken off (credits)", label: "How the figure is made" }) : null })))(
         r.credit_normal ? credits : debits, r.credit_normal ? debits : credits),
-      h("section", { class: "card" }, h("header", {}, h("h2", {}, "Entries", h("span", { class: "count" }, String(r.rows.length)))),
-        table({
+      // The count is the top card's second figure, so the list's own header names the period instead of repeating it.
+      h("section", { class: "card" }, h("header", {}, h("h2", {}, "Entries"), h("span", { class: "muted small" }, spanOf(from, asOf(to)))),
+        shortTable({
           stack: true,
-          caption: `${r.rows.length} entr${r.rows.length === 1 ? "y" : "ies"}, ${spanOf(from, asOf(to))}.`,
           columns: [
             { label: "Date", phoneOnly: true, cell: (x) => x.date ? shortDate(x.date) : "" },
             { label: "Date", phone: false, cell: (x) => x.date ? longDate(x.date) : "" },
@@ -5048,7 +5067,7 @@ function accountActivity(code, which) {
           foot: flow
             ? h("tr", {}, h("td", { colspan: "2" }, `Total, ${spanOf(from, asOf(to))}`), h("td", { class: "num" }, money(debits)), h("td", { class: "num" }, money(credits)), h("td", { class: "num" }, money((debits - credits) * flip)))
             : h("tr", {}, h("td", { colspan: "2" }, `Balance at ${longDate(asOf(to))}`), h("td", { class: "num" }, money(debits)), h("td", { class: "num" }, money(credits)), h("td", { class: "num" }, money(r.carried_forward * flip))),
-        })),
+        }, 30, "entry")),
       accountSettings(r),
     ];
   });
@@ -6132,8 +6151,8 @@ function tradeDoc(t, route, no) {
             h("div", { class: "doc-state" }, ((n) => {
               if (d.status === "void") return docBadge("void");
               if (d.owed === 0) return marked("ok", d.last_paid_on ? `Paid in full on ${shortDate(d.last_paid_on, state.month.slice(0, 4))}` : "Paid in full");
-              if (n < 0) return marked("bad", `${-n} day${n === -1 ? "" : "s"} past due, was due ${shortDate(d.due_on)}`);
-              return marked(d.owed < d.total ? "warn" : "info", n === 0 ? "Due today" : `Due ${shortDate(d.due_on)}, in ${n} day${n === 1 ? "" : "s"}`);
+              if (n < 0) return marked("bad", `${-n} day${n === -1 ? "" : "s"} past due`);
+              return marked(d.owed < d.total ? "warn" : "info", n === 0 ? "Due today" : `Due in ${n} day${n === 1 ? "" : "s"}`);
             })(daysBetween(asOf(to), d.due_on)))),
           h("div", { class: "owed" }, h("div", { class: "muted small" }, d.status === "void" ? "Amount voided" : d.owed === 0 ? "Total" : d.owed < d.total ? "Still owed" : "Amount due"), h("div", { class: "big" }, money(d.status === "void" || d.owed === 0 ? d.total : d.owed)),
             d.owed > 0 && d.owed < d.total ? h("div", { class: "muted small" }, `of ${dollars(d.total)}`) : null)),
