@@ -2710,6 +2710,9 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .acct-group summary .gdot.t-m3 { background: #a7b0c0; }
 .acct-group summary .gdot.t-m4 { background: #d5dae3; }
 @media (prefers-color-scheme: dark) { .acct-group summary .gdot.t-m1 { background: #5b7fd8; } .acct-group summary .gdot.t-m2 { background: #34497a; } .acct-group summary .gdot.t-m3 { background: #5a6476; } .acct-group summary .gdot.t-m4 { background: #3a4150; } }
+/* A row whose only end-of-row item is wide-screen only (Owner's decisions) is a menu row on a phone and keeps its chevron. */
+@media (min-width: 861px) { .rows .rs > .rs-line.phone-only { display: none; } }
+@media (max-width: 860px) { .rows .row.stack:has(> .rv > .wide-only:only-child) > .rc { display: inline-flex; } }
 
 </style>
 </head>
@@ -5480,8 +5483,9 @@ function settings(route) {
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ cls: "stack", onclick: () => decisionSheet(d), title: d.question,
           // The question with its answer under it; when it took effect at the row's end. Who decided is on its sheet.
-          sub: String(d.choice || "").replace(/^./, (c) => c.toUpperCase()),
-          flag: h("span", { class: "rx" }, `Since ${shortDate(d.effective_on)}`) })))
+          // On a phone the date moves under the answer, so the question keeps the row's width and the row its chevron.
+          sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line phone-only" }, `Since ${shortDate(d.effective_on)}`)],
+          flag: h("span", { class: "rx wide-only" }, `Since ${shortDate(d.effective_on)}`) })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
@@ -6239,8 +6243,8 @@ function connectionsCard(con) {
     con.connections.length ? table({
       columns: [
         // On a phone the Feeds column folds into the row, so each connection still says where its lines land.
-        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, [h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", ")),
-          into(k) ? h("span", { class: "sub phone-only" }, into(k)) : null]) },
+        { label: "Service", wide: true, cell: (k) => nameTag(k.account && k.target ? shortAccount(k.target) : k.name, h("span", { class: "sub" }, [FEEDS[k.feeds] || "Feed", where(k) === "up to date" ? null : where(k)].filter(Boolean).join(", "),
+          into(k) ? h("span", { class: "phone-only" }, ", " + into(k).charAt(0).toLowerCase() + into(k).slice(1)) : null)) },
         // The service's own column already names a bank or card, so this one says where its lines go in the books.
         { label: "Feeds", phone: false, cell: (k) => into(k) },
         // Connected is the normal state, so it carries no label; only a pause or a missing permission is said.
