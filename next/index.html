@@ -3194,6 +3194,37 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
 .hs-key.rows li.less .dot, .metric.hero.ov .hs-key.rows .less .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
 .metric.hero.ov .hs-key.rows .less .dot { box-shadow: inset 0 0 0 1.5px var(--hero-muted); }
 
+/* Pass 35. A tax area's official name is long and is the whole point of its row, so on a phone it wraps under itself
+   instead of ending in an ellipsis; the tax keeps its place at the end of the first line. */
+@media (max-width: 860px) {
+  .plist > li > .pt.wrap, .plist > li > .pt.wrap * { white-space: normal; text-overflow: clip; overflow: visible; }
+  .plist > li > .pt.wrap { text-wrap: pretty; }
+  /* A report's figures sit a little closer to their labels, so labels like "Cash from running the business" stay on one line. */
+  .table-wrap.sheet td.num, .table-wrap.sheet th.num { padding-left: var(--s2); }
+  /* Cards on a phone share one inset with their header: the year track, the book facts and the sign-in steps. */
+  .yt-head { padding: var(--s4) var(--s4) 0; }
+  .yt-track { padding-left: var(--s4); padding-right: var(--s4); }
+  .yt-foot { padding-left: var(--s4); padding-right: var(--s4); }
+  .bookfacts a { padding-left: var(--s4); padding-right: var(--s4); }
+  .how { padding-left: var(--s4); padding-right: var(--s4); }
+  /* A closed year's note keeps its check beside the text, with the button full width under both. */
+  .year-closed { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); row-gap: var(--s3); align-items: start; }
+  .year-closed > .btn { grid-column: 1 / -1; width: 100%; margin-left: 0; }
+}
+/* The two facts at the top of the year track share their lines: both labels on one line, both figures on the next. */
+.yt-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s4); row-gap: 4px; align-items: baseline; }
+.yt-head > div { display: contents; }
+.yt-head > div:first-child > .yt-k { grid-area: 1 / 1; }
+.yt-head > div:first-child > .yt-v { grid-area: 2 / 1; margin: 0; }
+.yt-head > .yt-side > .yt-k { grid-area: 1 / 2; text-align: right; }
+.yt-head > .yt-side > .yt-v { grid-area: 2 / 2; text-align: right; margin: 0; }
+/* Year-end has no chosen month, so on a phone its month names simply take every other column, counting back from August. */
+@media (max-width: 480px) {
+  .card.year .cols > .col.now:nth-last-child(even) .ml { visibility: hidden; }
+  .card.year .cols:not(.few) > .col.now:nth-last-child(even) + .col .ml,
+  .card.year .cols:not(.few) > .col:has(+ .col.now:nth-last-child(even)) .ml { visibility: visible; }
+}
+
 </style>
 </head>
 <body>
@@ -3913,7 +3944,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
     });
     const amt = phoneAmount ? phoneAmount(r) : primaryAt >= 0 ? columns[primaryAt].cell(r) : null;
     const amtLabel = !phoneAmount && primaryAt >= 0 && columns[primaryAt].phoneLabel ? h("span", { class: "pal" }, columns[primaryAt].label) : null;
-    const title = h("div", { class: "pt" }, columns[titleAt].cell(r));
+    const title = h("div", { class: columns[titleAt].wrap ? "pt wrap" : "pt" }, columns[titleAt].cell(r));
     if (words.length) {
       let sub = title.querySelector(".sub");
       if (!sub) { sub = h("span", { class: "sub" }); title.append(sub); }
@@ -5891,7 +5922,7 @@ function salesTax(r, tabs, keep) {
       table({
         columns: [
           // The period is in the page's title; a date shows only when an area's sales stopped before its end.
-          { label: "Tax area", cell: (a) => [a.title, !a.last_day ? h("span", { class: "sub" }, "No sales in this period") : a.last_day < asOf(r.to) ? h("span", { class: "sub" }, `Last sale on ${shortDate(a.last_day)}`) : null] },
+          { label: "Tax area", wrap: true, cell: (a) => [a.title, !a.last_day ? h("span", { class: "sub" }, "No sales in this period") : a.last_day < asOf(r.to) ? h("span", { class: "sub" }, `Last sale on ${shortDate(a.last_day)}`) : null] },
           { label: "Rate", num: true, stackLabel: true, cell: (a) => ratePercent(a.rate_ppm) },
           { label: "Taxable sales", num: true, stackLabel: true, cell: (a) => h("span", { class: "num" }, dollars(a.taxable_sales)) },
           { label: "Tax collected", num: true, phone: false, cell: (a) => h("strong", {}, dollars(a.tax)) },
@@ -6509,7 +6540,7 @@ function groupsOf(accounts, open) {
 const ROLES = {
   owner: ["Owner", "Everything, including who has access"],
   bookkeeper: ["Bookkeeper", "Records and changes entries, reconciles"],
-  viewer: ["Viewer", "Sees every screen and report, changes nothing"],
+  viewer: ["Viewer", "Sees everything, changes nothing"],
 };
 function viewOnly() { return !!(state.me.user && state.me.user.role === "viewer"); }
 function isOwner() { return !!(state.me.user && state.me.user.role === "owner"); }
@@ -6609,7 +6640,7 @@ function accessCard(people) {
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(", ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add person")),
-    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}.`),
+    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access${off ? `, and ${off} ${off === 1 ? "is" : "are"} turned off` : ""}.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null].filter(Boolean).join(", "),
