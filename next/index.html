@@ -5091,7 +5091,7 @@ function salesTax(r, tabs, keep) {
     h("div", { class: "metrics" }, cleared ? metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
       side: [dollars(r.paid), r.last_paid ? `paid on ${shortDate(r.last_paid.date)}` : "paid"],
       below: partsStrip(owed.map((a, k) => ({ title: taxAccountName(a.title), amount: a.owed_at_end, tone: `t-m${k}` })), { keepOrder: true, rows: true, label: "Sales tax owed" }),
-      foot: h("div", { class: "rtl" }, statusLine(true, `What was owed on ${shortDate(r.from)} is paid, so all of this was collected since`),
+      foot: h("div", { class: "rtl" }, statusLine(true, `Everything owed before ${shortDate(r.from)} is paid`),
         payButton ? h("div", { class: "narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null) })
     : metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
       side: r.last_paid ? [shortDate(r.last_paid.date), "last paid"] : null,
