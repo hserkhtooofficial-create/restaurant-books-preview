@@ -2864,6 +2864,17 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(even) { grid-column: 1 / -1; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
 }
+/* A person's row on a phone with a status: the name has the first line; the detail, the status and the amount share the second
+   as three columns, so a long reference wraps inside its own column and the amount never drops to a line of its own. */
+@media (max-width: 860px) {
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps)::before { display: none; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pt { grid-column: 1 / -1; grid-row: 1; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { grid-column: 1; grid-row: 2; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .ps { grid-column: 2; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .pa { grid-column: 3; grid-row: 2; margin-left: 0; }
+  .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > :is(.pm, .pb) { grid-column: 1 / -1; }
+}
 
 </style>
 </head>
