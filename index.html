@@ -3155,6 +3155,14 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
    card's edge), so the headline figure, the key and the table's first column share one left edge. */
 @media (min-width: 861px) { .metric.hero { padding-inline: var(--s5); } }
 
+/* Pass 31: one row spec for every phone list. Names and amounts one step smaller, a 30px avatar with a 10px gap, and a 10px gap to the amount, so most names fit whole instead of ending in "…". */
+@media (max-width: 860px) {
+  .plist > li > .pt, .plist > li > .pt .rowlink, .plist > li > .pa, .rows .rn, .rows .rv > .num { font-size: 0.9375rem; }
+  .plist > li { column-gap: 10px; }
+  .plist > li:has(> .pt .who) { padding-left: calc(var(--s4) + 40px); }
+  .plist > li > .pt .who > .avatar { width: 30px; height: 30px; font-size: 0.6875rem; }
+}
+
 </style>
 </head>
 <body>
