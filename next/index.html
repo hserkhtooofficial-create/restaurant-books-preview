@@ -2536,6 +2536,23 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .tbs + .tbr { box-shadow: none; }
 @media (min-width: 1100px) { .tb > *:not(.tbs) { grid-template-columns: minmax(0, 1fr) 200px 200px; } }
 @media (max-width: 860px) { .tb > .tbs { padding-left: var(--s4); padding-right: var(--s4); } }
+/* Sales tax: the return's extra lines side by side on a wide screen, so short notes don't trail across an empty card. */
+.return-notes { display: grid; gap: var(--s4); margin: 0; }
+.return-notes dt { color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+.return-notes dd { margin: 0; color: var(--muted); line-height: 1.5; }
+@media (min-width: 861px) { .return-notes { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: var(--s6, 32px); } }
+/* Business details: the two cards end level, so the pair reads as one block. */
+@media screen and (min-width: 1050px) { .business-workspace { align-items: stretch; } }
+/* A stacked row with no leading icon (Owner's decisions): the question and its answer take the first column. */
+@container rows (min-width: 760px) {
+  .rows .row.stack.nolead { grid-template-columns: minmax(0, 1fr) auto; }
+  .rows .row.stack.nolead.go { grid-template-columns: minmax(0, 1fr) auto 16px; }
+  .rows .row.stack.nolead .rn, .rows .row.stack.nolead .rs { grid-column: 1 !important; }
+  .rows .row.stack.nolead > .rv { grid-column: 2 !important; }
+  .rows .row.stack.nolead > .rc { grid-column: 3 !important; }
+}
+/* An open account group lists its accounts, so the count beside its heading only repeated the top card's key. */
+.acct-group[open] > summary .count { display: none; }
 
 </style>
 </head>
@@ -5068,9 +5085,9 @@ function salesTax(r, tabs, keep) {
         caption: "Tax is worked out on each sale, so it can differ by a few cents from the rate times the total.",
       })) : null,
     (r.platform.sales || r.invoices.count) ? h("section", { class: "card" }, h("header", {}, h("h2", {}, "Also on the return")),
-      h("div", { class: "pad" }, h("dl", { class: "kv stacked" },
-        r.platform.sales ? [h("dt", {}, "Marketplace sales"), h("dd", {}, `${dollars(r.platform.sales)} in sales, on which the delivery platforms collected and paid ${dollars(r.platform.tax)} of tax themselves`)] : null,
-        r.invoices.count ? [h("dt", {}, "Invoiced sales"), h("dd", {}, `${r.invoices.count} invoice${r.invoices.count === 1 ? "" : "s"}, ${dollars(r.invoices.sales)} in sales with ${dollars(r.invoices.tax)} of tax`)] : null))) : null,
+      h("div", { class: "pad" }, h("dl", { class: "return-notes" },
+        r.platform.sales ? h("div", {}, h("dt", {}, "Marketplace sales"), h("dd", {}, `${dollars(r.platform.sales)} in sales, on which the delivery platforms collected and paid ${dollars(r.platform.tax)} of tax themselves`)) : null,
+        r.invoices.count ? h("div", {}, h("dt", {}, "Invoiced sales"), h("dd", {}, `${r.invoices.count} invoice${r.invoices.count === 1 ? "" : "s"}, ${dollars(r.invoices.sales)} in sales with ${dollars(r.invoices.tax)} of tax`)) : null))) : null,
   ];
 }
 
@@ -5220,8 +5237,10 @@ function settings(route) {
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
-        s.decisions.length ? rowList(s.decisions.map((d) => ({ onclick: () => decisionSheet(d), title: d.question,
-          sub: [h("span", { class: "rs-line ans" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line" }, [`Since ${shortDate(d.effective_on)}`, d.decided_by].filter(Boolean).join(" · "))] })))
+        s.decisions.length ? rowList(s.decisions.map((d) => ({ cls: "stack", onclick: () => decisionSheet(d), title: d.question,
+          // The question with its answer under it; when it took effect at the row's end. Who decided is on its sheet.
+          sub: String(d.choice || "").replace(/^./, (c) => c.toUpperCase()),
+          flag: h("span", { class: "rx" }, `Since ${shortDate(d.effective_on)}`) })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
@@ -5436,7 +5455,7 @@ function worthHero(owns, owes, check, title = "What the business owns") {
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
   const section = h("section", { class: "card", "aria-labelledby": "h-accounts" },
-    h("header", {}, h("h2", { id: "h-accounts" }, "All accounts", h("span", { class: "count" }, String(accounts.filter((a) => a.used !== false).length))),
+    h("header", {}, h("h2", { id: "h-accounts" }, "All accounts"),
       viewOnly() ? null : h("button", { class: "btn sm", type: "button", onclick: () => addAccountDialog(accounts) }, icon("M12 5v14|M5 12h14"), "Add")));
   if (!accounts.length) { section.append(empty("No accounts yet", "Add the starter chart of accounts, then adjust it to fit the business.")); return section; }
   // Accounts that have never had an entry stay out of the way until asked for, so each business sees its own chart.
@@ -5446,7 +5465,9 @@ function accountsCard(accounts) {
     const open = new Set([...groups.querySelectorAll("details[open]")].map((d) => d.dataset.kind));
     groups.replaceChildren(...groupsOf(all ? accounts : accounts.filter((a) => !unused.includes(a)), open));
   };
-  draw(false);
+  // A computer has room for the whole chart, so every group starts open there; a phone starts with the five headings.
+  if (matchMedia("(min-width: 861px)").matches) groups.replaceChildren(...groupsOf(accounts.filter((a) => !unused.includes(a)), new Set(["asset", "liability", "equity", "revenue", "expense"])));
+  else draw(false);
   section.append(groups);
   if (unused.length) {
     const toggle = h("button", { class: "more-row", type: "button", "aria-pressed": "false", onclick: () => {
@@ -5634,9 +5655,9 @@ function accessCard(people) {
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
-      // One line under the name: the role, then when they last signed in. The time is on their sheet.
-      sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null,
-        p.last_signed_in ? `signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "not signed in yet"].filter(Boolean).join(" · "),
+      // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
+      sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null].filter(Boolean).join(", "),
+      flag: h("span", { class: "rx" }, p.last_signed_in ? `Signed in ${shortDate(String(p.last_signed_in).slice(0, 10))}` : "Not signed in yet"),
       onclick: p.id === me.id || viewOnly() ? null : () => memberDialog(p) }))));
 }
 
@@ -5977,7 +5998,7 @@ function connectionsHero(list) {
     side: [String(sales.length), sales.length === 1 ? "sales app" : "sales apps"],
     below: heroFacts([
       sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
-      feeds.length ? ["Bank and card feeds", `${feeds.length} account${feeds.length === 1 ? "" : "s"}`] : null,
+      feeds.length ? ["Bank and card feeds", feeds.map((k) => shortAccount(k.target || k.name).replace(/ ••/g, "\u00a0••")).join(", ")] : null,
       oldest && oldest.synced_through !== latest ? ["Oldest update", `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}, ${shortDate(oldest.synced_through)}`] : null]),
     foot: h("div", { class: "rtl" }, statusLine(msg[0], msg[1])) }));
 }
