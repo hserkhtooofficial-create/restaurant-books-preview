@@ -6238,7 +6238,7 @@ function trade(route) {
         if (row) openRecord(Number(row.getAttribute("data-trade-no")));
       } },
         h("header", {}, h("h2", { id: "h-docs" }, who ? t.Title : `All ${t.one}s`), add("New", () => docDialog(t, people, allDocs))),
-        h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All"), chip("open", "Open", openN), chip("overdue", "Past due", late.length), chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
+        h("div", { class: "chiprow" }, h("nav", { class: "chips", "aria-label": "Show" }, chip("", "All"), chip("open", "Open", openN), late.length || filter === "overdue" ? chip("overdue", "Past due", late.length) : null, chip("paid", "Paid", live.filter((d) => d.status === "paid").length))),
         shown.length ? byMonth(shown, (d) => d.issued_on, (rows) => table({ stack: true,
           columns: [
             { label: who ? t.Title.replace(/s$/, "") : t.Party, cell: (d) => {
@@ -6309,7 +6309,8 @@ function tradeDoc(t, route, no) {
           // The number is the page's title, so the facts start with the dates.
           h("dt", {}, "Issued"), h("dd", {}, longDate(d.issued_on)),
           h("dt", {}, "Due"), h("dd", {}, longDate(d.due_on)),
-          d.memo ? [h("dt", {}, "Note"), h("dd", {}, d.memo)] : null,
+          // A note that only repeats a line item ("Catering, 75 guests") isn't shown twice.
+          d.memo && !(d.lines || []).some((l) => String(l.description || "").toLowerCase().startsWith(d.memo.toLowerCase())) ? [h("dt", {}, "Note"), h("dd", {}, d.memo)] : null,
           h("dt", {}, "In the books"), h("dd", {}, h("a", { href: withEntry(d.voucher_no) }, `Entry ${d.voucher_no}`), d.voided_by_no ? [", voided by ", h("a", { href: withEntry(d.voided_by_no) }, `entry ${d.voided_by_no}`)] : null)),
         d.owed > 0 && !viewOnly() ? h("div", { class: "actions docactions" },
           h("button", { class: "btn primary", type: "button", onclick: () => payDialog(t, d) }, t.payVerb),
