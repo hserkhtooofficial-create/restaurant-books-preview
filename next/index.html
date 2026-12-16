@@ -3839,7 +3839,7 @@ function table({ caption, columns: allColumns, rows, foot, stack, rowHref, rowAc
       v.querySelectorAll(".deskonly").forEach((n) => n.remove());
       if (blank(v)) return;
       if (c.phoneSub) words.push(v);
-      else if (c.label && v.querySelector(".badge,.st") && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
+      else if (c.label && (c.status || /^status$/i.test(c.label) || v.querySelector(".badge,.st")) && !v.querySelector(".num")) status.push(...[...v.childNodes].filter((n) => n.nodeType === 1));
       else if (c.phoneOnly) meta.push(h("span", { class: "m" }, v));
       else if (!c.label) acts.push(v);
       else if (!c.num && !v.querySelector(".num,button,a.btn,progress,.bar")) words.push(v);
