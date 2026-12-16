@@ -4182,7 +4182,9 @@ function activityList(items) {
     const who = a.actor ? h("span", { class: "narrow-only by" }, a.actor) : null;
     out.push({ cls: "stack", lead: activityTile(a.action), title,
       sub: who || sub ? h("span", {}, who, sub ? h("span", { class: "also" }, sub) : null) : null,
-      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null, span ? h("span", {}, span) : null) });
+      // A phone keeps only the time the batch ended, so a long range doesn't squeeze the title onto two lines.
+      flag: h("span", { class: "rx who" }, a.actor ? h("span", { class: "wide-only" }, a.actor) : null,
+        span ? h("span", {}, ...(span.includes(" to ") ? [h("span", { class: "wide-only" }, span.split(" to ")[0] + " to "), span.split(" to ")[1]] : [span])) : null) });
   }
   return rowList(out);
 }
