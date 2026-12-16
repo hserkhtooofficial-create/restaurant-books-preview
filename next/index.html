@@ -3477,8 +3477,7 @@ function overview() {
             ? checklist([
               { done: true, title: "Drafts approved or deleted", detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before`, go: link(["transactions"]) },
               ...d.accounts.map((a) => ({ done: true, title: `${a.title} reconciled`, detail: `Through ${shortDate(period.ends_on, state.month.slice(0, 4))}`, go: link(["reconciliation", a.code]) })),
-              { done: true, title: "Month closed", detail: "Figures locked", go: link(["settings", "months"]) },
-            ], "Closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")
+            ], "Closed. Its figures can't change unless it is reopened, with a reason on record.")
             : h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")))
           : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
     ];
