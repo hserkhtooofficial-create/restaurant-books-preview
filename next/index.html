@@ -6668,9 +6668,11 @@ function expenses() {
         { side: t.count ? [String(t.count), `purchase${t.count === 1 ? "" : "s"}`] : null,
           below: partsStrip(Object.values(e.rows.reduce((m, r) => { const k = paidFrom(r.paid_from) || "Other"; (m[k] = m[k] || { title: k, amount: 0 }).amount += r.amount; return m; }, {})), { rows: true, label: "Paid from" }),
           // Where the receipts stand, in one line under the figures: the list of what waits is the card below.
-          foot: h("div", { class: "rtl" }, w.missing || w.to_confirm
-            ? statusLine(false, [w.missing ? `${plural(w.missing, "receipt")} missing` : null, w.to_confirm ? `${w.to_confirm} to confirm` : null].filter(Boolean).join(" and "))
-            : statusLine(true, "Every receipt is in and checked")) }),
+          // The card is about this month, so its line counts this month's receipts; the year's open ones are counted on the card below.
+          foot: h("div", { class: "rtl" }, ((open) => open
+            ? statusLine(false, `${open} of this month's receipts ${open === 1 ? "needs" : "need"} you`)
+            : statusLine(true, w.rows.length ? "Every receipt from this month is in and checked" : "Every receipt is in and checked"))(
+            ((ks) => e.rows.filter((r) => ks.has(`${r.date}|${r.payee}|${r.amount}`)).length)(new Set(w.rows.map((r) => `${r.date}|${r.payee}|${r.amount}`))))) }),
       null);
     const order = { "to-confirm": 0, missing: 1 };
     const waiting = w.rows.slice().sort((a, b) => b.date.localeCompare(a.date) || order[a.status] - order[b.status]);
