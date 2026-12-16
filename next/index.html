@@ -2713,6 +2713,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 /* A row whose only end-of-row item is wide-screen only (Owner's decisions) is a menu row on a phone and keeps its chevron. */
 @media (min-width: 861px) { .rows .rs > .rs-line.phone-only { display: none; } }
 @media (max-width: 860px) { .rows .row.stack:has(> .rv > .wide-only:only-child) > .rc { display: inline-flex; } }
+/* A short key under a full-width strip keeps its figures near their names instead of at the card's far edge. */
+@media (min-width: 861px) { .metric.hero > .hstrip .hs-key.rows:not(:has(> li:nth-child(3))) { max-width: 460px; } }
 
 </style>
 </head>
@@ -3624,7 +3626,9 @@ function partsStrip(items, o = {}) {
   // carries its colour (marked()), so the key lists only the other parts and no figure shows twice.
   // It has no line in the key: its colour is named by the dot on the card's own label, so the key never shows a line with a
   // share and no figure, nor names the headline a second time.
-  const keyed = shown.map((l, i) => [l, i]).filter(([l]) => !l.onCard);
+  // Every piece of the bar has its line, so a key never names one colour and leaves the next to guess. The card's own figure
+  // is not printed twice: its line gives its share instead ("10% of sales").
+  const keyed = shown.map((l, i) => [l, i]).filter(([l]) => !l.onCard || o.pct !== false);
   // A key of up to four lines stays in view; only a longer one waits behind a tap on a phone.
   const fold = o.toggle !== false && keyed.length + (less ? 1 : 0) >= 5;
   const keyId = fold ? `hs-key-${++partsStripSeq}` : null;
@@ -4412,16 +4416,21 @@ document.addEventListener("keydown", (e) => {
 // Reconciliation
 
 function reconciliation(route) {
-  const { from, to } = range();
   const [, account, reconId] = route.parts;
+  // The list of accounts has no month pill: it is where banking stands now, so it counts lines to match through today, as
+  // the home screen's Needs attention does. One account's page follows the month pill like the rest of the books.
+  const nowTo = monthRange(today().slice(0, 7)).to;
+  const { from, to: monthTo } = range(), to = account ? monthTo : nowTo;
   if (account && reconId) return reconDetail(account, reconId);
   frame("Banking", account ? monthName(state.month) : "Statements compared with the books", !!account);
   screen("reconciliation", async () => {
     const bank = await api("/api/bank", { company: state.company, to });
     const txns = account ? await api("/api/bank/txns", { company: state.company, account, from, to }) : null;
     // Lines still waiting to be matched can be dated in any month, so they are fetched apart and shown first.
-    const acct = account && bank.accounts.find((x) => x.code === account);
-    const waiting = acct && acct.unmatched ? (await api("/api/bank/txns", { company: state.company, account, from: "2000-01-01", to, waiting: 1 })).filter((t) => t.status === "posted" && !t.vouchers) : [];
+    // Lines waiting in any month up to today, so a past month's page still shows what is open now.
+    const live = account && to !== nowTo ? await api("/api/bank", { company: state.company, to: nowTo }) : bank;
+    const acct = account && live.accounts.find((x) => x.code === account);
+    const waiting = acct && acct.unmatched ? (await api("/api/bank/txns", { company: state.company, account, from: "2000-01-01", to: nowTo, waiting: 1 })).filter((t) => t.status === "posted" && !t.vouchers) : [];
     return { bank, txns, waiting };
   }, ({ bank, txns, waiting }) => {
     if (!bank.accounts.length) return h("div", { class: "card" }, empty("No bank or card accounts yet", "Once an account is linked and a statement is imported, it is compared with the books here."));
@@ -4512,9 +4521,9 @@ function reconciliation(route) {
           bank.reconciliations.some((r) => r.account === account && r.status === "complete" && r.statement_end.slice(0, 7) === state.month)),
         h("button", { class: "btn quiet", type: "button", onclick: () => importDialog(a) }, "Import statement")),
       // Lines from this month already show in the list below with a To match badge; earlier months' wait here.
-      (waiting = waiting.filter((t) => t.date < from)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
+      (waiting = waiting.filter((t) => t.date < from || t.date > to)).length ? h("section", { class: "card attn", "aria-labelledby": "h-wait" },
         h("header", {}, h("h2", { id: "h-wait" }, "Waiting to be matched", h("span", { class: "count" }, String(waiting.length)))),
-        h("p", { class: "card-note" }, "From earlier months: these came from the bank but aren't in the books yet. Record or match each one before the statement can be reconciled."),
+        h("p", { class: "card-note" }, `From ${waiting.every((t) => t.date > to) ? "later" : waiting.every((t) => t.date < from) ? "earlier" : "other"} months: these came from the bank but aren't in the books yet. Record or match each one before ${waiting.every((t) => t.date > to) ? "that month's" : "the"} statement can be reconciled.`),
         rowList(waiting.map((t) => ({ ...line(t), href: link(["reconciliation", account], { month: t.date.slice(0, 7) }), flag: h("span", { class: "rx" }, shortDate(t.date)) })))) : null,
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
