@@ -3489,8 +3489,9 @@ function partsStrip(items, o = {}) {
   // the bar's shape, and the detail is a tap away. A two-line key is short enough to stay. Desktop always shows the key.
   // A part marked onCard is the card's own headline or side figure: it keeps its piece of the bar, and the card's label
   // carries its colour (marked()), so the key lists only the other parts and no figure shows twice.
-  // It is still named in the key, with its share, so every colour in the bar has a line; its figure is left out, being on the card.
-  const keyed = shown.map((l, i) => [l, i]);
+  // It has no line in the key: its colour is named by the dot on the card's own label, so the key never shows a line with a
+  // share and no figure, nor names the headline a second time.
+  const keyed = shown.map((l, i) => [l, i]).filter(([l]) => !l.onCard);
   // A key of up to four lines stays in view; only a longer one waits behind a tap on a phone.
   const fold = o.toggle !== false && keyed.length + (less ? 1 : 0) >= 5;
   const keyId = fold ? `hs-key-${++partsStripSeq}` : null;
@@ -5140,15 +5141,15 @@ function salesTax(r, tabs, keep) {
         columns: [
           // Every account here is a sales tax account, so the card's rows go by what sets them apart: "State and county".
           { label: "Account", cell: (a) => h("a", { class: "rowlink", href: link(["reports", "account", a.code], keep), title: a.title }, taxAccountName(a.title)) },
-          { label: "At the start", num: true, phone: false, cell: (a) => amount(a.owed_at_start) },
-          { label: "Collected", num: true, phone: false, cell: (a) => amount(a.collected) },
-          { label: "Paid", num: true, phone: false, cell: (a) => amount(a.paid) },
-          { label: "Owed at the end", num: true, phone: false, cell: (a) => h("strong", {}, money(a.owed_at_end)) },
+          { label: "At the start", num: true, phone: false, cell: (a) => h("span", { class: "num" }, dollars(a.owed_at_start)) },
+          { label: "Collected", num: true, phone: false, cell: (a) => h("span", { class: "num" }, dollars(a.collected)) },
+          { label: "Paid", num: true, phone: false, cell: (a) => h("span", { class: "num" }, dollars(a.paid)) },
+          { label: "Owed at the end", num: true, phone: false, cell: (a) => h("strong", {}, dollars(a.owed_at_end)) },
         ],
         rows: r.accounts, rowHref: (a) => link(["reports", "account", a.code], keep),
-        phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, money(a.owed_at_end))),
+        phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, dollars(a.owed_at_end))),
         // The tiles above already give the totals; a total row only helps when there is more than one account.
-        foot: r.accounts.length > 1 ? h("tr", { class: "deskonly" }, h("td", {}, "All sales tax"), h("td", { class: "num" }, money(r.owed_at_start)), h("td", { class: "num" }, money(r.collected)), h("td", { class: "num" }, money(r.paid)), h("td", { class: "num" }, money(r.owed_at_end))) : null,
+        foot: r.accounts.length > 1 ? h("tr", { class: "deskonly" }, h("td", {}, "All sales tax"), h("td", { class: "num" }, dollars(r.owed_at_start)), h("td", { class: "num" }, dollars(r.collected)), h("td", { class: "num" }, dollars(r.paid)), h("td", { class: "num" }, dollars(r.owed_at_end))) : null,
       }) : empty("No sales tax in this period", "Tax charged on sales and invoices shows here once there is some.")),
     sales.length ? h("section", { class: "card" },
       h("header", {}, h("h2", {}, "Sales by tax area"), h("span", { class: "muted small" }, "For the lines of the return")),
@@ -5157,10 +5158,10 @@ function salesTax(r, tabs, keep) {
           // The period is in the page's title; a date shows only when an area's sales stopped before its end.
           { label: "Tax area", cell: (a) => [a.title, !a.last_day ? h("span", { class: "sub" }, "No sales in this period") : a.last_day < asOf(r.to) ? h("span", { class: "sub" }, `Last sale on ${shortDate(a.last_day)}`) : null] },
           { label: "Rate", num: true, stackLabel: true, cell: (a) => ratePercent(a.rate_ppm) },
-          { label: "Taxable sales", num: true, stackLabel: true, cell: (a) => amount(a.taxable_sales) },
-          { label: "Tax collected", num: true, phone: false, cell: (a) => h("strong", {}, money(a.tax)) },
+          { label: "Taxable sales", num: true, stackLabel: true, cell: (a) => h("span", { class: "num" }, dollars(a.taxable_sales)) },
+          { label: "Tax collected", num: true, phone: false, cell: (a) => h("strong", {}, dollars(a.tax)) },
         ],
-        rows: sales, phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, money(a.tax))),
+        rows: sales, phoneAmount: (a) => h("span", { class: "num" }, h("strong", {}, dollars(a.tax))),
         // Tax is worked out sale by sale, so the sum can sit a few cents off the rate times the month's sales; say so once.
         caption: "Tax is worked out on each sale, so it can differ by a few cents from the rate times the total.",
       })) : null,
