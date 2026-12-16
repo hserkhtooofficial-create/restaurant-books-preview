@@ -2849,6 +2849,8 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .people-workspace { display: grid; gap: var(--s5); align-items: start; }
 .people-workspace > * { min-width: 0; }
 @media screen and (min-width: 1200px) { .people-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+.people-side { display: grid; gap: var(--s5); align-content: start; min-width: 0; }
+@media screen and (min-width: 1200px) { .people-side .how { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } }
 
 </style>
 </head>
@@ -5629,7 +5631,7 @@ function settings(route) {
           current ? yearTrack(current, s.periods) : null,
         ];
       },
-      people: () => h("div", { class: "people-workspace" }, accessCard(people), rolesCard(people)),
+      people: () => h("div", { class: "people-workspace" }, accessCard(people), h("div", { class: "people-side" }, rolesCard(people), signinCard(people))),
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => [backupCard(s.backup), backupHistory(s.backups)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
@@ -6108,6 +6110,16 @@ function rolesCard(people) {
       return { lead: tile(icons[k][0], icons[k][1]), title: name, sub: what, flag: h("span", { class: "rx" }, n ? `${n} ${n === 1 ? "person" : "people"}` : "No one yet") };
     })));
 }
+/** How sign-in works here, in three short points beside the people list, so the page explains itself. */
+function signinCard(people) {
+  if (!state.me.signin_on || !people) return null;
+  return h("section", { class: "card howcard", "aria-labelledby": "h-signin" }, h("header", {}, h("h2", { id: "h-signin" }, "How sign-in works")),
+    h("ul", { class: "how" }, [
+      ["M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z|M12 15v2", "indigo", "A sign-in for each person", "Everyone uses their own email address and password, so the record shows who did what."],
+      ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z|M5.6 5.6l12.8 12.8", "slate", "Turning someone off", "They can no longer sign in. Their entries and history stay in the books."],
+      ["M4 6h16|M4 12h16|M4 18h10", "blue", "Every change is kept", "Who added, changed or closed what, and when, is listed under Activity."],
+    ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2))))));
+}
 function accessCard(people) {
   const me = state.me.user;
   if (!state.me.signin_on) {
@@ -6127,7 +6139,7 @@ function accessCard(people) {
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(", ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
     h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
-    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
+    h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // The role under the name; when they last signed in at the row's end, where a wide screen would otherwise leave a gap.
       sub: [p.active ? ROLES[p.role][0] : "Turned off", several && p.all_businesses && p.id !== me.id ? "every business" : null].filter(Boolean).join(", "),
