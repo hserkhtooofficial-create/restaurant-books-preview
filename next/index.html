@@ -4222,7 +4222,7 @@ function overview() {
             columns: [
               { label: "Account", cell: (a) => [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
                 // The bank's figure shows only when it differs from the books, so one figure is never printed twice in a row.
-                h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through ? `Bank on ${shortDate(a.bank_through < asOf(to) ? a.bank_through : asOf(to), state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet",
+                h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through && a.bank_through < asOf(to) ? `Bank on ${shortDate(a.bank_through, state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet",
                   // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
                   a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].filter(Boolean).join(", ").replace(/^r/, "R"))], wide: true },
               // The column says which day its balances are for, so they never read as disagreeing with Banking's figures for today.
@@ -4232,8 +4232,8 @@ function overview() {
           }) : empty("No bank or card accounts yet", "Accounts linked to a bank or card statement appear here with their balances."),
           // The month's money in and out sits at the card's foot, so the card ends on figures beside the close checklist.
           d.accounts.length && (d.receivables || d.payables) ? h("dl", { class: "inout" },
-            h("div", {}, h("dt", {}, `Money in, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("dd", { class: "num in" }, dollars(d.money_in))),
-            h("div", {}, h("dt", {}, `Money out, ${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
+            h("div", {}, h("dt", {}, `Money in, `, h("span", { class: "desk-only" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("span", { class: "phone-only" }, MONTHS[Number(state.month.slice(5, 7)) - 1].slice(0, 3))), h("dd", { class: "num in" }, dollars(d.money_in))),
+            h("div", {}, h("dt", {}, `Money out, `, h("span", { class: "desk-only" }, `${MONTHS[Number(state.month.slice(5, 7)) - 1]}, in the books`), h("span", { class: "phone-only" }, MONTHS[Number(state.month.slice(5, 7)) - 1].slice(0, 3))), h("dd", { class: "num" }, dollars(d.money_out)))) : null),
         h("section", { class: "card", "aria-labelledby": "h-close" },
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
