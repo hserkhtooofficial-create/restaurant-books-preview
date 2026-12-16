@@ -3473,8 +3473,12 @@ function overview() {
           h("header", {}, h("h2", { id: "h-close" }, `Close ${monthName(state.month)}`), period ? h("span", { class: "hstate" }, period.status === "closed" ? "Closed" : "Open") : null),
           !period ? h("div", { class: "pad" }, h("p", { class: "muted" }, "This month is outside the financial years set up for this business."))
           // A closed month keeps its finished steps in view, so the card shows what was done rather than standing empty.
-          : period.status === "closed" ? ((d.close_checks || []).length && d.close_checks.every((c) => c.done)
-            ? checklist(d.close_checks, "Closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")
+          : period.status === "closed" ? (d.accounts.length && d.accounts.every((a) => (a.reconciled_through || "") >= period.ends_on)
+            ? checklist([
+              { done: true, title: "Drafts approved or deleted", detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before`, go: link(["transactions"]) },
+              ...d.accounts.map((a) => ({ done: true, title: `${a.title} reconciled`, detail: `Through ${shortDate(period.ends_on, state.month.slice(0, 4))}`, go: link(["reconciliation", a.code]) })),
+              { done: true, title: "Month closed", detail: "Figures locked", go: link(["settings", "months"]) },
+            ], "Closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")
             : h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")))
           : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."))),
     ];
