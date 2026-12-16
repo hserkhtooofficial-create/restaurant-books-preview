@@ -3308,6 +3308,10 @@ td:last-child > .btn.icon.more { margin-inline-end: -13px; }
 a.card-link svg { transform: translateX(4px); }
 /* The year card's "Month by month" chevron ends on the content edge, like the figures above it. */
 .card.year .year-months > .disclosure-toggle svg { margin-inline-end: -3px; }
+/* pass 41: side pane header edges match the row content (3px rail + s4) */
+@media screen and (min-width: 861px) {
+  .trade-pane > header { padding-inline: calc(var(--s4) + 3px) var(--s4); }
+}
 
 </style>
 </head>
