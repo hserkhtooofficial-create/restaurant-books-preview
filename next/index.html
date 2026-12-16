@@ -3369,6 +3369,25 @@ a.card-link svg { transform: translateX(4px); }
 @media screen and (min-width: 861px) and (max-width: 1179px) {
   .sheet :is(td, th).cmp:has(+ .cmp.chg) { padding-right: var(--s5); }
 }
+/* Business details on a phone: the name, the avatar and the facts take the same 16px inset as every other card's rows. */
+@media screen and (max-width: 860px) {
+  .bizhead { padding: var(--s4) var(--s4) var(--s4); }
+  .setkv dt { padding-left: var(--s4); }
+  .setkv dd { padding-right: var(--s4); }
+}
+/* These books: the first row's top line sits on the header's own line, so the two read as one. */
+.bookfacts { margin-top: -1px; }
+/* The "…" button is see-through now, so on a phone its dots, not its round box, end on the Connect button's right edge. */
+@media (max-width: 860px) {
+  .plist > li > .pa:has(> .btn.icon.more) { right: calc(var(--s4) - 13px); }
+}
+/* Sheets (More, Businesses): each divider starts where the row's words start, after the tile or the initials. */
+.dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s5) - 46px) 1px; }
+.dialog .sheetlist .menu li + li > :has(> .initial) { background-size: calc(100% - var(--s5) - 40px) 1px; }
+@media (max-width: 860px) {
+  .dialog .sheetlist .menu li + li > :has(> .tile) { background-size: calc(100% - var(--s4) - 46px) 1px; }
+  .dialog .sheetlist .menu li + li > :has(> .initial) { background-size: calc(100% - var(--s4) - 40px) 1px; }
+}
 
 </style>
 </head>
