@@ -3397,6 +3397,11 @@ a.card-link svg { transform: translateX(4px); }
 @media (max-width: 860px) {
   ul.plist > li > .pa:has(> .btn.icon.more) { grid-area: auto; }
 }
+/* Pass 43: on a phone the two balance tiles keep the cards' 16px side inset, so their icons, figures and chevrons sit on the
+   same lines as the sales card above and the attention list below. */
+@media screen and (max-width: 680px) {
+  .overview-workspace .overview-balances > .metric { padding-inline: var(--s4); }
+}
 
 </style>
 </head>
