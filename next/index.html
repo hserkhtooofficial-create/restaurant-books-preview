@@ -7376,6 +7376,8 @@ function tradeDoc(t, route, no) {
     api("/api/document", { company: state.company, no, as_of: to }),
     api("/api/documents", { company: state.company, kind: t.kind, as_of: to }).catch(() => null),
   ]), ([d, all]) => {
+    // A number belongs to one kind of document: an invoice's number opened under Bills goes to the invoice, not a bill page.
+    if (d.kind && d.kind !== t.kind) { const home = d.kind === "invoice" ? "invoices" : "bills"; location.replace(`#/${home}/${no}`); return h("div", {}); }
     const title = `${t.One} ${d.reference}`;
     document.getElementById("title").textContent = title;
     document.title = `${title} · ${company().name}`;
