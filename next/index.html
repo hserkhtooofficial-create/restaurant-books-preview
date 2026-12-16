@@ -4069,7 +4069,10 @@ function reconciliation(route) {
     const explained = openRows.length === a.unmatched && Math.abs(diff) === Math.abs(openSum);
     const lines = `${a.unmatched} ${card ? "card" : "bank"} line${a.unmatched === 1 ? "" : "s"} to match`;
     const diffNote = a.unmatched ? (explained ? lines : `${lines}, and ${card ? "charges not on the statement" : "checks not at the bank"} yet`)
-      : diff ? (card ? "Charges not on the card statement yet" : "Checks or deposits not at the bank yet") : "Books and bank agree";
+      : diff ? (card ? "Charges not on the card statement yet" : "Checks or deposits not at the bank yet")
+        // Agreeing balances with the month's statement still open: say what is left, so the line and the Statements list agree.
+        : bank.reconciliations.some((r) => r.account === account && r.statement_end === to && r.status !== "complete") ? `Books and ${card ? "card" : "bank"} agree, ready to finish the statement`
+          : `Books and ${card ? "card" : "bank"} agree`;
     const line = (t) => {
       const p = bankPayee(t), open = t.status === "posted" && !t.vouchers;
       return { href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null, lead: avatar(p.name), title: p.name,
@@ -4107,9 +4110,13 @@ function reconciliation(route) {
       statements(bank.reconciliations.filter((r) => r.account === account), bank.accounts, true),
       h("section", { class: "card", "aria-labelledby": "h-bt" },
         h("header", {}, h("h2", { id: "h-bt" }, card ? "Card transactions" : "Bank transactions", h("span", { class: "count" }, String(txns.length)))),
-        // Days as bands on every account, bank or card, so the two read the same way.
+        // Days as bands on a busy account.
         // A phone shows the first days and a Show all row, so a busy month doesn't run on for screens.
-        txns.length ? [phoneClip(h("div", { class: "rowclip" }, rowList(byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9),
+        // A quiet account (most days one line, as on a card) puts each date in its row instead: a band over every row reads as
+        // a stack of headings.
+        txns.length ? [phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
+          ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(" · ") }; })
+          : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(sum))]
           : empty("No bank transactions this month", "Import a statement that covers this month to see its transactions here.")),
     ];
