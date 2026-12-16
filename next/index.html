@@ -2527,6 +2527,10 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .rows .row.stack > .rv { grid-column: 3 !important; grid-row: 1 / span 2 !important; }
   .rows .row.stack > .rc { grid-column: 4 !important; grid-row: 1 / span 2 !important; }
 }
+/* A month still to come: last year's same month as a quiet outline, so the year's chart has no blank band. */
+.col .bar.ly { width: 50%; max-width: 22px; transform: translateX(-50%); background: transparent; border: 1.5px dashed var(--line-strong, var(--faint)); border-bottom: 0; opacity: 0.7; }
+.key.ly { background: transparent; border: 1.5px dashed var(--line-strong, var(--faint)); opacity: 0.8; }
+.year .chart-sum .ly-key .k { color: var(--muted); }
 
 </style>
 </head>
@@ -3649,7 +3653,8 @@ function channelChart(list) {
 /** Twelve months as columns: `a` (sales) as a tall bar, `b` (profit) as a narrower bar in front of it, below the line when a loss.
     Each column opens its month. The figures are also in the columns' labels for screen readers. */
 function trendChart(points, names) {
-  const axis = niceAxis(Math.min(0, ...points.map((p) => p.b == null ? 0 : p.b)), Math.max(...points.map((p) => Math.max(p.a || 0, p.b || 0))));
+  const axis = niceAxis(Math.min(0, ...points.map((p) => p.b == null ? 0 : p.b)), Math.max(...points.map((p) => Math.max(p.a || 0, p.b || 0, p.ly || 0))));
+  const anyLy = points.some((p) => p.a == null && p.ly != null);
   const zero = axis.at(0);
   const shown = points.filter((p) => p.a != null);
   const pct = (v) => `${(100 * Math.abs(v)) / (axis.hi - axis.lo)}%`;
@@ -3658,11 +3663,13 @@ function trendChart(points, names) {
   return h("figure", { class: "chart" },
     h("div", { class: "chart-sum" },
       h("div", {}, h("span", { class: "k" }, h("i", { class: "key a" }), names.a), h("span", { class: "v" }, money(total))),
-      names.b ? h("div", {}, h("span", { class: "k" }, h("i", { class: "key b" }), names.b), h("span", { class: "v" + (totalB < 0 ? " neg" : "") }, money(totalB))) : null),
+      names.b ? h("div", {}, h("span", { class: "k" }, h("i", { class: "key b" }), names.b), h("span", { class: "v" + (totalB < 0 ? " neg" : "") }, money(totalB))) : null,
+      anyLy ? h("div", { class: "ly-key" }, h("span", { class: "k" }, h("i", { class: "key ly" }), `${names.a}, same month last year`)) : null),
     plot(axis, months, (ym, i) => {
       const p = points[i];
       // A month still to come keeps its place in the year, with no bar, so the year so far reads at a glance.
-      if (p.a == null) return { label: `${monthName(ym)}: still to come`, body: [], later: true };
+      if (p.a == null) return { label: `${monthName(ym)}: still to come${p.ly != null ? `; ${names.a.toLowerCase()} the same month last year ${dollars(p.ly)}` : ""}`,
+        body: p.ly != null ? h("span", { class: "bar ly", style: `bottom:${100 - zero}%;height:${pct(p.ly)}` }) : [], later: true };
       return {
         label: `${monthName(ym)}: ${names.a.toLowerCase()} ${dollars(p.a)}${names.b ? `, ${names.b.toLowerCase()} ${dollars(p.b)}` : ""}`,
         body: [
@@ -6466,7 +6473,9 @@ function yearEnd() {
         y.status === "ended" ? badge("warn", "Not closed yet") : y.status === "closed" ? badge("", "Closed") : badge("next", "Under way"));
       const workbook = h("button", { class: "btn", type: "button", onclick: () => exportDialog(y.label) }, icon("M12 4v11|M7 10l5 5 5-5|M5 20h14"), "Workbook");
       const chart = y.months.some((m) => m.revenue || m.expenses) ? trendChart(Array.from({ length: yearSlots(y) }, (_, i) => { const ym = addMonths(y.starts_on.slice(0, 7), i), m = y.months.find((x) => x.month === ym);
-        return m ? { month: ym, a: m.revenue, b: m.net_income } : { month: ym, a: null, b: null }; }), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" }) : null;
+        // A month still to come shows last year's same month as an outline, so the rest of the year is not a blank band.
+        const py = years[years.indexOf(y) + 1], pm = py && py.months.find((x) => x.month === addMonths(py.starts_on.slice(0, 7), i));
+        return m ? { month: ym, a: m.revenue, b: m.net_income } : { month: ym, a: null, b: null, ly: pm && pm.revenue > 0 ? pm.revenue : null }; }), { a: sellsOverCounter() ? "Sales" : "Income", b: "Profit" }) : null;
       if (y.status === "closed") {
         const c = y.closed;
         const moved = y.net_income < 0 ? `${dollars(-y.net_income)} loss taken from` : `${dollars(y.net_income)} profit moved to`;
