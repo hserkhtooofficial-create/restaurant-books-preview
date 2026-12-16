@@ -3163,6 +3163,12 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .plist > li > .pt .who > .avatar { width: 30px; height: 30px; font-size: 0.6875rem; }
 }
 
+/* Pass 32: the trial balance rows on a phone use the same name and amount size as every other list. */
+@media (max-width: 860px) {
+  .tb > .tbr .tbt, .tb > .tbr .tbv { font-size: 0.9375rem; }
+  .tb > .tbr { column-gap: 10px; }
+}
+
 </style>
 </head>
 <body>
