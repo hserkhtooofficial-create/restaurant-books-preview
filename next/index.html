@@ -3442,6 +3442,14 @@ a.card-link svg { transform: translateX(4px); }
   .acct-split > section:last-child > :last-child { margin-top: auto; }
 }
 
+/* Pass 47: an account's bank lines keep one line each on a computer. The date needs no more than "Jun 30", the payee
+   column gives back a little, and the grey detail sits a step smaller than the payee, as a second-rank column. */
+@media screen and (min-width: 1200px) {
+  .acct-split > section:last-child :is(th, td):first-child { width: 84px; }
+  .acct-split table.ledger :is(th, td).c-what { width: 36%; }
+  .acct-split table.ledger td.c-acc { font-size: 0.875rem; }
+}
+
 </style>
 </head>
 <body>
