@@ -5785,7 +5785,12 @@ function flowParts(rows, flip) {
     const name = String(x.narration || "Other").replace(/\s+#\d.*$/, "").replace(/ [A-Z][A-Z0-9]*-[A-Z0-9-]+$/, "").replace(/^Card purchase, /, "").trim() || "Other";
     by.set(name, (by.get(name) || 0) + (x.debit - x.credit) * flip);
   }
-  const items = [...by].map(([title, amount]) => ({ title, amount })).filter((l) => l.amount > 0);
+  let items = [...by].map(([title, amount]) => ({ title, amount })).filter((l) => l.amount > 0);
+  // "Food order, Golden Lotus" and "Food order, Peak Supply" share their opening words: the key keeps only the names.
+  const lead = (t) => (/^([^,]{2,30}), \S/.exec(t) || [])[1];
+  const count = new Map();
+  for (const l of items) if (lead(l.title)) count.set(lead(l.title), (count.get(lead(l.title)) || 0) + 1);
+  items = items.map((l) => count.get(lead(l.title)) > 1 ? { ...l, title: l.title.slice(lead(l.title).length + 2) } : l);
   return items.length < 2 ? null : partsStrip(items, { max: 4, toggle: false, label: "What the total is made of" });
 }
 function accountActivity(code, which) {
