@@ -5456,7 +5456,7 @@ function backupHistory(list) {
   if (!copies.length) return null;
   return h("section", { class: "card", "aria-labelledby": "h-backup-list" },
     h("header", {}, h("h2", { id: "h-backup-list" }, "Copies taken", h("span", { class: "count" }, String(copies.length)))),
-    h("p", { class: "card-note" }, "Each one is the whole books file as it stood that day. Restoring one replaces everything after it."),
+    h("p", { class: "card-note" }, "Each one is the whole books file as it stood that day. Restoring one puts the books back to that day."),
     rowList(copies.map((a, i) => {
       const z = (company() || {}).time_zone;
       let d = String(a.at).slice(0, 10);
@@ -5464,7 +5464,7 @@ function backupHistory(list) {
       const ago = Math.round((Date.parse(today()) - Date.parse(d)) / 86400000);
       return { lead: tile("M12 4v11|M7 10l5 5 5-5|M5 20h14", i === 0 ? "green" : "slate"), title: longDate(d),
         sub: a.actor ? `By ${a.actor} at ${when(a.at, true)}` : when(a.at, true),
-        flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : `${ago} days ago`) }; })));
+        flag: h("span", { class: "rx" }, ago <= 0 ? "Today" : ago === 1 ? "Yesterday" : ago < 45 ? `${ago} days ago` : `${Math.round(ago / 30.44)} months ago`) }; })));
 }
 async function downloadBackup() {
   let response;
