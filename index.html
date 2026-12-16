@@ -2411,6 +2411,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 
 /* A row's own "…" button sits flush with the card's right edge, like the header's button above it. */
 td:last-child:has(> .btn.more:only-child) { width: 1%; text-align: right; white-space: nowrap; }
+/* A card label's dot takes the colour of its piece of the strip, so a figure on the card and its piece of the bar read as one. */
+.channel-mark.t-profit { background: var(--chart-3); }
+.channel-mark.t-bad { background: #d92d20; }
+.channel-mark.t-m0 { background: var(--accent); }
+.channel-mark.t-m1 { background: #7a9cf0; }
+@media (prefers-color-scheme: dark) { .channel-mark.t-m1 { background: #5b7fd8; } }
+.ov-vs .channel-label { gap: 6px; }
 
 </style>
 </head>
@@ -3292,7 +3299,10 @@ function partsStrip(items, o = {}) {
   const amt = (l) => dollars(l.amount);
   // On a phone a key of three or more lines sits behind one toggle under the bar, so the card shows its two figures and
   // the bar's shape, and the detail is a tap away. A two-line key is short enough to stay. Desktop always shows the key.
-  const fold = o.toggle !== false && shown.length + (less ? 1 : 0) >= 3;
+  // A part marked onCard is the card's own headline or side figure: it keeps its piece of the bar, and the card's label
+  // carries its colour (marked()), so the key lists only the other parts and no figure shows twice.
+  const keyed = shown.map((l, i) => [l, i]).filter(([l]) => !l.onCard);
+  const fold = o.toggle !== false && keyed.length + (less ? 1 : 0) >= 3;
   const keyId = fold ? `hs-key-${++partsStripSeq}` : null;
   return h("div", { class: "hstrip mix" + (fold ? " folds" : "") },
     h("div", { class: "hs-bar", role: "img", "aria-label": `${o.label || "Split"}: ` + shown.map((l, i) => `${l.title} ${dollars(l.amount)}`).join(", ") },
@@ -3300,7 +3310,7 @@ function partsStrip(items, o = {}) {
     fold ? h("button", { class: "disclosure-toggle hs-toggle", type: "button", "aria-expanded": "false", "aria-controls": keyId,
       onclick: (e) => { const b = e.currentTarget; b.setAttribute("aria-expanded", String(b.getAttribute("aria-expanded") !== "true")); } },
       h("span", {}, o.toggle || "Breakdown"), icon("M6 9l6 6 6-6")) : null,
-    h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, shown.map((l, i) => h("li", {},
+    h("ul", { class: "hs-key rows" + (fold ? " disclosure-content" : ""), id: keyId }, keyed.map(([l, i]) => h("li", {},
       h("span", { class: "dot " + tone(l, i), "aria-hidden": "true" }), h("span", { class: "hk" }, l.title),
       h("span", { class: "hp" }, o.pct === false ? null : pct(i)), h("span", { class: "hv" }, amt(l)))),
       // What comes off the parts (discounts, refunds, payments) as its own line, so the lines add up to the headline above them.
@@ -3311,8 +3321,13 @@ function partsStrip(items, o = {}) {
  *  what was kept). A loss shows costs on the right, split into what sales covered and the loss. */
 function resultParts(income, net, salesWord) {
   const costs = income - net;
-  if (net >= 0) return { side: [dollars(income), salesWord], below: income > 0 && costs > 0 ? partsStrip([{ title: "Costs", amount: costs, tone: "t-m1" }, { title: "Profit", amount: net, tone: "t-profit" }], { keepOrder: true, shown: [net, income], label: `Where ${salesWord} went` }) : null };
-  return { side: [dollars(costs), "costs"], below: income > 0 ? partsStrip([{ title: `Covered by ${salesWord}`, amount: income, tone: "t-m0" }, { title: "Loss", amount: -net, tone: "t-bad" }], { keepOrder: true, pct: false, label: "How costs were met" }) : null };
+  // The headline's own piece of the bar is marked on its label, so the key names only the other piece.
+  if (net >= 0) return { mark: income > 0 && costs > 0 ? "t-profit" : null, side: [dollars(income), salesWord], below: income > 0 && costs > 0 ? partsStrip([{ title: "Costs", amount: costs, tone: "t-m1" }, { title: "Profit", amount: net, tone: "t-profit", onCard: true }], { keepOrder: true, label: `Where ${salesWord} went` }) : null };
+  return { mark: income > 0 ? "t-bad" : null, side: [dollars(costs), "costs"], below: income > 0 ? partsStrip([{ title: `Covered by ${salesWord}`, amount: income, tone: "t-m0" }, { title: "Loss", amount: -net, tone: "t-bad", onCard: true }], { keepOrder: true, label: "How costs were met" }) : null };
+}
+/** A label with a dot in the colour of its piece of the strip below, which ties a card's figure to the bar. */
+function marked(tone, label) {
+  return tone ? h("span", { class: "channel-label" }, h("i", { class: `channel-mark ${tone}`, "aria-hidden": "true" }), label) : label;
 }
 function overviewCreateMenu() {
   async function startDocument(t) {
@@ -3786,7 +3801,7 @@ async function expenseDialog() {
         field("Date", h("input", { name: "date", type: "date", required: true, value: today() }))),
       h("div", { class: "row2" },
         field("Paid from", h("select", { name: "from" }, from.map((a) => h("option", { value: a.code }, shortAccount(a.title))))),
-        h("label", { class: "field" }, "Category", h("select", { name: "category", required: true },
+        h("label", { class: "field" }, "Cost account", h("select", { name: "category", required: true },
           h("option", { value: "", selected: true, disabled: true }, "Choose a cost account"), costs.map((a) => h("option", { value: a.code }, a.title))))),
       field("What it was for", h("input", { name: "what", maxlength: 120, autocomplete: "off", placeholder: "For example: Weekly linen service" }), "Optional."),
     ],
@@ -4619,8 +4634,9 @@ function reportHero(r, label, ov) {
   // compares with the month before in the line at the foot.
   const pNet = pIncome != null && pCosts != null ? pIncome - pCosts : null;
   const was = (c) => (c < 0 ? "−" : "") + dollars(Math.abs(c));
-  return h("div", { class: "metrics" }, metric(`${net < 0 ? "Loss" : "Profit"} for ${label}`, net, null, "hero", null, null, {
-    ...resultParts(income, net, salesWord),
+  const parts = resultParts(income, net, salesWord);
+  return h("div", { class: "metrics" }, metric(marked(parts.mark, `${net < 0 ? "Loss" : "Profit"} for ${label}`), net, null, "hero", null, null, {
+    ...parts,
     foot: pNet != null ? h("div", { class: "rtl" }, statusLine(net >= pNet, `${net >= pNet ? "Up" : "Down"} from ${was(pNet)} in ${pspan}`)) : null }));
 }
 function reports(route) {
@@ -5103,19 +5119,20 @@ function monthsHero(periods) {
  *  what it owns between what is owed to others and the owner's stake. Shares only in the key, so no figure shows twice. */
 function accountsHero(accounts) {
   const sum = (k) => accounts.filter((a) => a.class === k).reduce((n, a) => n + (a.balance || 0), 0);
-  return worthHero(sum("asset"), sum("liability"));
+  // Every entry to date, so the label says so: the balance sheet beside it stops at the month it shows.
+  return worthHero(sum("asset"), sum("liability"), null, "What the business owns today");
 }
 /** What the business owns, what it owes beside it, and a strip of who has a claim on what it owns: others, or the owner.
  *  The balance sheet adds a line that says whether its two sides agree. */
-function worthHero(owns, owes, check) {
+function worthHero(owns, owes, check, title = "What the business owns") {
   if (!owns && !owes) return null;
   const stake = owns - owes;
-  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1" }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
-    { keepOrder: true, shown: [owes], label: "What the business owns" }) : null;
+  const strip = owns > 0 && owes > 0 && stake > 0 ? partsStrip([{ title: "Owed to others", amount: owes, tone: "t-m1", onCard: true }, { title: "Owner's stake", amount: stake, tone: "t-m0" }],
+    { keepOrder: true, single: true, label: "What the business owns" }) : null;
   const foot = stake < 0 ? statusLine(false, `It owes ${dollars(-stake)} more than it owns`)
     : check == null ? null : check ? statusLine(true, "Assets equal liabilities plus equity") : statusLine(false, "Assets don't equal liabilities plus equity");
-  return h("div", { class: "metrics" }, metric("What the business owns", owns, null, "hero", null, null, {
-    side: [dollars(owes), "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
+  return h("div", { class: "metrics" }, metric(title, owns, null, "hero", null, null, {
+    side: [dollars(owes), strip ? marked("t-m1", "it owes") : "it owes"], below: strip, foot: foot ? h("div", { class: "rtl" }, foot) : null }));
 }
 /** Settings: the chart of accounts, one closed group for each kind of account, so the list is short until opened. */
 function accountsCard(accounts) {
@@ -5315,7 +5332,7 @@ function accessCard(people) {
   const manage = (p) => p.id === me.id ? null : h("button", { class: "btn quiet", type: "button", onclick: () => memberDialog(p) }, "Manage");
   const about = (p) => [p.email, p.id === me.id ? "You" : null, several && p.all_businesses ? "Every business" : null].filter(Boolean).join(" · ");
   return h("section", { class: "card", "aria-labelledby": "h-people" },
-    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(active))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
+    h("header", {}, h("h2", { id: "h-people" }, "People", h("span", { class: "count" }, String(people.people.length))), h("button", { class: "btn primary sm", type: "button", onclick: () => addMemberDialog() }, icon("M12 5v14|M5 12h14"), "Add")),
     h("p", { class: "card-note" }, `${active} ${active === 1 ? "person has" : "people have"} access to ${company().name}${off ? `, ${off} turned off` : ""}. Each signs in with their own email address and password.`),
     rowList(people.people.slice().sort((x, y) => Number(y.active) - Number(x.active)).map((p) => ({ cls: p.active ? null : "off", lead: avatar(p.name), title: p.id === me.id ? `${p.name} (you)` : p.name,
       // One line under the name: the role, then when they last signed in. The time is on their sheet.
@@ -5812,7 +5829,7 @@ function trade(route) {
               { label: t.Party, cell: (p) => nameTag(p.name, h("span", { class: "sub" }, [p.open ? `${p.open} open` : "Nothing open", t.terms(p.terms_days)].join(" · "))), wide: true },
               { label: "Email", phone: false, cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // A column only when someone is late: a column of blanks says nothing.
-              lateP && { label: "Past due", num: true, phone: false, cell: (p) => amount(p.aging.slice(1).reduce((a, b) => a + b, 0), { blankZero: true }) },
+              lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : ""; } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
               // On a phone the status shares the second line with the detail, as on the Bills and Invoices lists.
               { label: "Status", phoneOnly: true, cell: (p) => p.aging.slice(1).reduce((a, b) => a + b, 0) ? badge("bad", "Past due") : null },
@@ -6151,7 +6168,7 @@ function yearFigures(y, soFar) {
   const sales = sellsOverCounter() ? "sales" : "income", loss = y.net_income < 0;
   const parts = resultParts(y.revenue, y.net_income, `${sales}${soFar ? " so far" : ""}`);
   return h("div", { class: "year-hero" },
-    metric(`${loss ? "Loss" : "Profit"}${soFar ? " so far" : ""}`, y.net_income, null, "hero", null, null, parts));
+    metric(marked(parts.mark, `${loss ? "Loss" : "Profit"}${soFar ? " so far" : ""}`), y.net_income, null, "hero", null, null, parts));
 }
 /** A year's chart always shows its twelve months, so a year under way reads as part of a whole year, not a cut-off one. */
 function yearSlots() { return 12; }
