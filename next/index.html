@@ -3151,6 +3151,9 @@ a.card-link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width:
   .card.receipts th:nth-child(3) { width: 9.5rem; }
   .card.receipts th:nth-child(4) { width: 8.5rem; }
 }
+/* Pass 30, wide screen: the top card's content starts and ends on the same lines as the table under it (20px in from the
+   card's edge), so the headline figure, the key and the table's first column share one left edge. */
+@media (min-width: 861px) { .metric.hero { padding-inline: var(--s5); } }
 
 </style>
 </head>
