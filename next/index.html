@@ -3365,6 +3365,10 @@ a.card-link svg { transform: translateX(4px); }
   .month-group th:nth-child(3), .month-group td:nth-child(3) { width: 17%; }
   .month-group th:nth-child(4), .month-group td:nth-child(4) { width: 19%; }
 }
+/* Reports on a narrower computer hide the Change column, so the month-before column becomes the last one and takes its inset. */
+@media screen and (min-width: 861px) and (max-width: 1179px) {
+  .sheet :is(td, th).cmp:has(+ .cmp.chg) { padding-right: var(--s5); }
+}
 
 </style>
 </head>
