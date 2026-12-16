@@ -2811,6 +2811,16 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 }
 .yt-later .yt-bar, .yt-later .yt-sw { box-shadow: inset 0 0 0 1px var(--line-strong); }
 
+/* Owner's decisions: three short points on how the answers are used, side by side on a computer. */
+.how { list-style: none; margin: 0; padding: var(--s2) var(--s5) var(--s5); display: grid; gap: var(--s4); }
+.how li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.how-t { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
+.how-d { margin: 4px 0 0; color: var(--muted); font-size: var(--f-sm); line-height: 1.5; }
+.howcard > header + .how { border-top: 0; }
+@media (min-width: 1050px) {
+  .how { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s6); padding-top: var(--s2); }
+}
+
 </style>
 </head>
 <body>
@@ -5595,7 +5605,7 @@ function settings(route) {
       backup: () => [backupCard(s.backup), backupHistory(s.backups)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
-      decisions: () => h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
+      decisions: () => [h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
         s.decisions.length ? rowList(s.decisions.map((d) => ({ cls: "stack dec", onclick: () => decisionSheet(d), title: d.question,
           lead: tile("M12 3l9 4-9 4-9-4z|M3 12l9 4 9-4|M3 17l9 4 9-4", "slate"),
@@ -5604,6 +5614,14 @@ function settings(route) {
           sub: [h("span", { class: "rs-line" }, String(d.choice || "").replace(/^./, (c) => c.toUpperCase())), h("span", { class: "rs-line phone-only" }, `Since ${shortDate(d.effective_on)}`)],
           flag: h("span", { class: "rx wide-only" }, `Since ${shortDate(d.effective_on)}`) })))
           : empty("No decisions recorded", "When a treatment needs the owner's judgement, the question, the answer and its evidence are kept here.")),
+      // How the answers above are used, in three short points side by side, so the page explains itself without a wall of text.
+      s.decisions.length ? h("section", { class: "card howcard", "aria-labelledby": "h-how" }, h("header", {}, h("h2", { id: "h-how" }, "How a decision works")),
+        h("ul", { class: "how" }, [
+          ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z|M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14|M12 17h.01", "slate", "Asked once", "When an entry could be recorded more than one way, the owner answers the question a single time."],
+          ["M4 6h16v14H4z|M4 10h16|M9 3v5|M15 3v5", "blue", "Applied from its date", "Every entry from that day on follows the answer, so months compare like for like."],
+          ["M12 3l7 3v6c0 4.5-3 7.5-7 9c-4-1.5-7-4.5-7-9V6z", "indigo", "Changed only by the owner", "A new answer starts on its own date. Closed months keep the answer they were filed with."],
+        ].map(([ic, tone, t1, t2]) => h("li", {}, tile(ic, tone), h("div", {}, h("p", { class: "how-t" }, t1), h("p", { class: "how-d" }, t2)))))) : null,
+      ],
       activity: () => h("section", { class: "card" },
         h("p", { class: "card-note" }, "Every change to the books, newest first. This record can't be edited."),
         s.audit.length ? h("div", { class: "activity" }, activityList(s.audit.slice(0, 40), 14))
