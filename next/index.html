@@ -5003,7 +5003,7 @@ function reports(route) {
   }
 }
 
-/** The cash flow's top card: cash from running the business on the left, the change in cash on the right, and a strip of
+/** The cash flow's top card: cash from running the business on the left, cash at the end on the right, and a strip of
  *  where that cash went (equipment, loans and the owner, what was kept). The foot says where cash began and ended. */
 function cashHero(r) {
   const uses = [
@@ -5013,8 +5013,10 @@ function cashHero(r) {
   const strip = r.operating_total > 0 ? partsStrip(uses, { keepOrder: true, toggle: false, label: "Where the cash went" }) : null;
   const up = r.net_change >= 0;
   return h("div", { class: "metrics" }, metric("Cash from running the business", r.operating_total, null, "hero", null, null, {
-    side: [(r.net_change > 0 ? "+" : "") + dollars(r.net_change), "change in cash"], below: strip,
-    foot: h("div", { class: "rtl" }, statusLine(up, `Cash ${up ? "rose" : "fell"} from ${dollars(r.cash_start)} to ${dollars(r.cash_end)}`)) }));
+    side: [dollars(r.cash_end), "cash at the end"], below: strip,
+    // The strip already shows what was added to cash; without it, the foot says how much cash moved.
+    foot: h("div", { class: "rtl" }, statusLine(up, strip && up ? `Cash rose from ${dollars(r.cash_start)} at the start`
+      : `Cash ${up ? "rose" : "fell"} ${dollars(Math.abs(r.net_change))} from ${dollars(r.cash_start)} at the start`)) }));
 }
 /** The statement's rows: profit, then each change that moved cash, in three groups, then cash at the start and the end. */
 function cashRows(r, acct, keep, p = null, cmpCells = () => null, cols = "2") {
