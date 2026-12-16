@@ -2133,13 +2133,13 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 @media screen and (min-width: 1200px) {
   .expense-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     column-gap: var(--s6);
   }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :is(.k, .vrow, .n) { grid-column: 1; }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > .hstrip {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :is(.k, .vrow, .n) { grid-column: 1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > .hstrip {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: center;
@@ -2147,7 +2147,7 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
     padding-inline-start: var(--s6);
     border-inline-start: 1px solid var(--divider);
   }
-  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(2)):not(:has(> .hstrip .hs-key > li:nth-child(3))) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
 }
 
 .receipt-body:not(:has(.receipt-paper)) { grid-template-columns: minmax(0, 1fr); }
@@ -2684,6 +2684,13 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   /* In a row of three, a figure takes only its own width, so a longer name stays on one line. */
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) :is(.hv, .hp) { min-width: 0; }
 }
+/* A year's chart: twelve slots with only the months so far filled, so each month's pair of bars is drawn a little wider. */
+.ys-chart .col .bar.a, .ys-chart .col .bar.b { width: 44%; max-width: 20px; }
+/* Where the money went: the share keeps its own column a little apart from the amount. */
+.cat-row .share { min-width: 4.5ch; margin-left: var(--s1); }
+.more-row.more-above { border-top: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.mlist .mopen.due { background: var(--warn-soft, #fdf3e1); color: var(--warn, #9a5b00); }
+@media (min-width: 861px) { .sharebar.cr .share-fill { background: color-mix(in srgb, var(--muted) 45%, var(--line)); } }
 
 </style>
 </head>
@@ -2884,6 +2891,10 @@ function money(cents) {
 }
 /** Money inside a sentence, with its dollar sign: "$4,626.00 past due". Tables and tiles show the sign their own way. */
 function dollars(cents) { return (cents < 0 ? "−$" : "$") + money(Math.abs(cents)); }
+/** An amount in a table with its dollar sign, for pages that hold one account's money. */
+function amountD(cents, opts) {
+  return h("span", { class: "num" + (cents < 0 ? " neg" : "") }, (opts && opts.blankZero && cents === 0) ? "" : dollars(cents));
+}
 function amount(cents, opts) {
   return h("span", { class: "num" + (cents < 0 ? " neg" : "") }, (opts && opts.blankZero && cents === 0) ? "" : money(cents));
 }
@@ -2934,7 +2945,8 @@ function shareBar(part, whole, of) {
   const pct = whole > 0 && part > 0 ? part / whole * 100 : 0;
   if (!(pct > 0)) return h("span", { class: "sharebar", "aria-hidden": "true" });
   const shown = pct < 1 ? "<1%" : `${Math.round(pct)}%`;
-  return h("span", { class: "sharebar", title: `${shown} of ${of}` },
+  // A credit's share is of all credits, a debit's of all debits: the two get their own tone so the percents aren't read as one scale.
+  return h("span", { class: "sharebar" + (of === "all credits" ? " cr" : ""), title: `${shown} of ${of}` },
     h("span", { class: "share-track", "aria-hidden": "true" }, h("span", { class: "share-fill", style: `width:${Math.max(pct, 1.5).toFixed(1)}%` })),
     h("span", { class: "share-pct" }, shown));
 }
@@ -3466,8 +3478,15 @@ function shortTable(opts, first, noun) {
     const rest = opts.rows.length - first;
     // A fresh copy of the total row each time: a table takes its cells apart for the phone, so one row can't serve twice.
     const foot = [].concat(opts.foot || []).flat().filter(Boolean).map((tr) => (tr.cloneNode ? tr.cloneNode(true) : tr));
+    const nouns = rest === 1 ? noun : noun.replace(/y$/, "ie") + "s";
+    // A running balance shows its latest lines, so the balances run on unbroken into the closing row; the earlier ones open above.
+    if (opts.tail) {
+      box.replaceChildren(!all && rest > 0 ? h("button", { class: "more-row more-above", type: "button", onclick: () => draw(true) }, `Show ${rest} earlier ${nouns}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 15l6-6 6 6"))) : "",
+        table({ ...opts, foot, rows: all ? opts.rows : opts.rows.slice(-first) }));
+      return;
+    }
     box.replaceChildren(table({ ...opts, foot, rows: all ? opts.rows : opts.rows.slice(0, first) }),
-      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${rest === 1 ? noun : noun.replace(/y$/, "ie") + "s"}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+      !all && rest > 0 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show ${rest} more ${nouns}`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
   };
   draw(opts.rows.length <= first + 2);
   return box;
@@ -4474,12 +4493,20 @@ function reconciliation(route) {
         // A phone shows the first days and a Show all row, so a busy month doesn't run on for screens.
         // A quiet account (most days one line, as on a card) puts each date in its row instead: a band over every row reads as
         // a stack of headings.
-        txns.length ? [deskTable([
+        txns.length ? [((cols) => {
+            // A computer shows the first 25 lines and a Show all row, as a phone does, so a busy month doesn't run on.
+            const box = h("div", { class: "wide-only" });
+            const draw = (all) => box.replaceChildren(deskTable(cols, all ? txns : txns.slice(0, 25), (t) => line(t).href),
+              !all && txns.length > 25 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${txns.length} transactions`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            draw(txns.length <= 30);
+            return box;
+          })([
             { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, state.month.slice(0, 4)) },
             { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
-            { label: "Detail", cls: "c-acc", cell: (t) => line(t).sub || "" },
-            { label: "Status", cls: "c-st", cell: (t) => line(t).flag },
-            { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }], txns, (t) => line(t).href),
+            // A line still to match says so once, in its status; its detail is only what the bank told us about it.
+            { label: "Detail", cls: "c-acc", cell: (t) => t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "" },
+            txns.some((t) => line(t).flag) ? { label: "Status", cls: "c-st", cell: (t) => line(t).flag } : null,
+            { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(" · ") }; })
           : byDay.flatMap((d) => [{ day: shortDate(d.date, state.month.slice(0, 4)) }, ...d.rows.map(line)]))), txns.length, "transactions", 9)),
@@ -4624,9 +4651,7 @@ function statements(list, accounts, one) {
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
         // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
-        one ? { label: "Period", cell: (r) => { const prev = list.find((x) => x.statement_end < r.statement_end);
-          const start = prev ? dayAfter(prev.statement_end) : r.statement_end.slice(0, 8) + "01";
-          return spanOf(start, r.statement_end); } } : null,
+
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("next", "In progress") },
         { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
@@ -5159,8 +5184,8 @@ function reports(route) {
  *  where that cash went (equipment, loans and the owner, what was kept). The foot says where cash began and ended. */
 function cashHero(r) {
   const uses = [
-    { title: "Equipment", amount: -r.investing_total, tone: "t-m1" },
-    { title: "Loans and the owner", amount: -r.financing_total, tone: "t-m2" },
+    { title: "Bought equipment", amount: -r.investing_total, tone: "t-m1" },
+    { title: "Paid lenders and owner", amount: -r.financing_total, tone: "t-m2" },
     { title: "Added to cash", amount: r.net_change, tone: "t-m0" }];
   const strip = r.operating_total > 0 ? partsStrip(uses, { keepOrder: true, toggle: false, label: "Where the cash went" }) : null;
   const up = r.net_change >= 0;
@@ -5183,7 +5208,8 @@ function cashRows(r, acct, keep, p = null, cmpCells = () => null, cols = "2") {
   const group = (title, list, total, totalLabel, first, ptotal) => [
     h("tr", { class: "section" }, h("td", { colspan: cols }, title)),
     first || null,
-    list.map(row),
+    // A line that moved no cash in either column is left out: a row of $0.00 only adds reading.
+    list.filter((l) => l.amount || l.prev).map(row),
     h("tr", { class: "total" }, h("td", {}, totalLabel), h("td", { class: "num" }, amount(total)), cmpCells(total, ptotal))];
   return [
     group("Running the business", r.operating, r.operating_total, "Cash from running the business",
@@ -5254,7 +5280,11 @@ function salesTax(r, tabs, keep) {
         foot: r.accounts.length > 1 ? h("tr", { class: "deskonly" }, h("td", {}, "All sales tax"), h("td", { class: "num" }, dollars(r.owed_at_start)), h("td", { class: "num" }, dollars(r.collected)), h("td", { class: "num" }, dollars(r.paid)), h("td", { class: "num" }, dollars(r.owed_at_end))) : null,
       }) : empty("No sales tax in this period", "Tax charged on sales and invoices shows here once there is some.")),
     sales.length ? h("section", { class: "card" },
-      h("header", {}, h("h2", {}, "Sales by tax area"), h("span", { class: "muted small" }, "For the lines of the return")),
+      h("header", {}, h("h2", {}, "Sales by tax area"), h("span", { class: "muted small" }, (() => {
+        // The collected figure above also holds the tax on invoices; when that is the whole gap, say so, so the two tie.
+        const here = sales.reduce((n, a) => n + a.tax, 0), rest = r.collected - here;
+        return Math.abs(rest) >= 0.5 && Math.abs(rest - (r.invoices.tax || 0)) < 0.5
+          ? `${dollars(here)} here, plus ${dollars(rest)} on invoices` : "For the lines of the return"; })())),
       table({
         columns: [
           // The period is in the page's title; a date shows only when an area's sales stopped before its end.
@@ -5330,19 +5360,20 @@ function accountActivity(code, which) {
             { label: "Date", phoneOnly: true, cell: (x) => x.date ? shortDate(x.date) : "" },
             { label: "Date", phone: false, cell: (x) => x.date ? longDate(x.date) : "" },
             { label: "Description", wide: true, cell: (x) => x.voucher_no ? [x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry ${x.voucher_no}`))] : h("em", {}, x.narration) },
-            { label: "Debit", num: true, phone: false, cell: (x) => amount(x.debit, { blankZero: true }) },
-            { label: "Credit", num: true, phone: false, cell: (x) => amount(x.credit, { blankZero: true }) },
+            { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
+            { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
             // Income and cost accounts start fresh each year, so they show each line's amount and the period's total;
             // what the business owns and owes carries a balance from line to line.
-            flow ? { label: "Amount", num: true, primary: true, cell: (x) => amount((x.debit - x.credit) * flip) }
-              : { label: "Amount", phoneOnly: true, primary: true, cell: (x) => x.voucher_no ? amount((x.debit - x.credit) * flip) : null },
-            flow ? null : { label: "Balance", num: true, stackLabel: true, cell: (x) => amount(x.balance * flip) },
+            flow ? { label: "Amount", num: true, primary: true, cell: (x) => amountD((x.debit - x.credit) * flip) }
+              : { label: "Amount", phoneOnly: true, primary: true, cell: (x) => x.voucher_no ? amountD((x.debit - x.credit) * flip) : null },
+            flow ? null : { label: "Balance", num: true, stackLabel: true, cell: (x) => amountD(x.balance * flip) },
           ],
           rows: flow ? r.rows : [{ narration: "Balance brought forward", debit: 0, credit: 0, balance: r.brought_forward }, ...r.rows],
           rowHref: (x) => x.voucher_no ? withEntry(x.voucher_no) : null,
+          tail: !flow,
           foot: flow
-            ? h("tr", {}, h("td", { colspan: "2" }, `Total, ${spanOf(from, asOf(to))}`), h("td", { class: "num" }, money(debits)), h("td", { class: "num" }, money(credits)), h("td", { class: "num" }, money((debits - credits) * flip)))
-            : h("tr", {}, h("td", { colspan: "2" }, `Balance at ${longDate(asOf(to))}`), h("td", { class: "num" }, money(debits)), h("td", { class: "num" }, money(credits)), h("td", { class: "num" }, money(r.carried_forward * flip))),
+            ? h("tr", {}, h("td", { colspan: "2" }, `Total, ${spanOf(from, asOf(to))}`), h("td", { class: "num" }, dollars(debits)), h("td", { class: "num" }, dollars(credits)), h("td", { class: "num" }, dollars((debits - credits) * flip)))
+            : h("tr", {}, h("td", { colspan: "2" }, `Balance at ${longDate(asOf(to))}`), h("td", { class: "num" }, dollars(debits)), h("td", { class: "num" }, dollars(credits)), h("td", { class: "num" }, dollars(r.carried_forward * flip))),
         }, 30, "entry")),
       accountSettings(r),
     ];
@@ -5352,7 +5383,7 @@ function accountActivity(code, which) {
 // ---------------------------------------------------------------------------------------------------------------
 // Settings
 
-const CLASS = { asset: "Owns (asset)", liability: "Owes (liability)", equity: "Owner's stake (equity)", revenue: "Sales (revenue)", expense: "Cost (expense)" };
+const CLASS = { asset: "Owns (asset)", liability: "Owes (liability)", equity: "Owner's stake (equity)", revenue: "Sales (revenue)", expense: "Costs (expense)" };
 /** Settings: a short grouped menu, each item its own page, the way a phone's own settings read. */
 const SETTINGS_PAGES = [
   ["Business", [
@@ -5585,7 +5616,9 @@ function monthsCard(periods) {
   // Open months first with a soft "Open" mark; closed months sit under their year, quiet, with a lock.
   const row = (p) => h("li", { class: p.status === "closed" ? "shut" : null },
     h("span", { class: "mname" }, monthName(p.starts_on.slice(0, 7))),
-    p.status === "closed" ? h("span", { class: "mstate" }, icon("M6 11h12v9H6z|M9 11V8a3 3 0 0 1 6 0v3"), "Closed") : h("span", { class: "mopen" }, "Open"));
+    p.status === "closed" ? h("span", { class: "mstate" }, icon("M6 11h12v9H6z|M9 11V8a3 3 0 0 1 6 0v3"), "Closed")
+      // A month that has ended reads as one to close, in the warning tone; the month under way stays in the quiet blue.
+      : p.ends_on < today() ? h("span", { class: "mopen due" }, "To close") : h("span", { class: "mopen" }, "Under way"));
   const yearRows = (rows) => {
     const out = [];
     let year = null;
@@ -5633,7 +5666,7 @@ function monthsHero(periods) {
 function accountsHero(accounts) {
   // The chart's own shape, not the balance sheet again: how many accounts the books use, and how they split by kind.
   const used = accounts.filter((a) => a.used !== false), idle = accounts.length - used.length;
-  const names = { asset: "Assets", liability: "Liabilities", equity: "Equity", revenue: sellsOverCounter() ? "Sales" : "Income", expense: "Costs" };
+  const names = { asset: "Owns", liability: "Owes", equity: "Owner's stake", revenue: sellsOverCounter() ? "Sales" : "Income", expense: "Costs" };
   const kinds = Object.keys(names).map((k, i) => ({ title: names[k], amount: used.filter((a) => a.class === k).length, tone: `t-m${i}` }));
   const strip = partsStrip(kinds, { keepOrder: true, max: 5, toggle: false, pct: false, label: "Accounts by kind", fmt: (n) => String(n) });
   return h("div", { class: "metrics" }, metric("Accounts in use", String(used.length), null, "hero", null, null, {
@@ -5761,11 +5794,11 @@ function groupsOf(accounts, open) {
       h("summary", {}, chevron(), kind === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[kind],
         h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`)),
       table({ stack: true, columns: [
-        { label: "Number", cell: (a) => a.code },
+        { label: "No.", cell: (a) => a.code },
         { label: "Name", wide: true, cell: (a) => h("div", { class: "namebar" }, h("div", {}, h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, a.title), a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null),
           shareBar(a.balance || 0, whole, ({ asset: "what it owns", liability: "what it owes", equity: "the owner's stake", revenue: sellsOverCounter() ? "sales" : "income", expense: "costs" })[kind])) },
         inUse < rows.length && { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
-        { label: kind === "revenue" || kind === "expense" ? "This year" : "Balance", num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
+        { label: kind === "revenue" || kind === "expense" ? "This year" : `On ${shortDate(today())}`, num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
       ], rows })));
   }
   return out;
@@ -6200,7 +6233,7 @@ function connectionsHero(list) {
       : [true, lagging ? "Every feed is up to date" : latest ? `Everything is in through ${shortDate(latest)}` : "Nothing waiting to come in"];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    side: lagging ? [shortDate(oldest.synced_through), `oldest, ${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}`]
+    side: lagging ? [shortDate(oldest.synced_through), `latest from ${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")}`]
       : [String(feeds.length), feeds.length === 1 ? "bank or card feed" : "bank and card feeds"],
     below: heroFacts([
       sales.length ? ["Sales and delivery", sales.map((k) => k.name).join(", ")] : null,
