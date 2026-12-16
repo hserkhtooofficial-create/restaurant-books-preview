@@ -3347,6 +3347,8 @@ a.card-link svg { transform: translateX(4px); }
   /* pass 41: the bank and close cards split on the same line as the sales card and the attention card above them */
   .grid.two.ov-tail { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: var(--s5); }
 }
+/* pass 41: a fold's chevron ends on the card's content edge, under the figures above it, not 3px inside */
+.mobile-disclosure > .disclosure-toggle svg { margin-inline-end: -3px; }
 
 </style>
 </head>
