@@ -2777,6 +2777,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .table-wrap.sheet td { font-size: var(--f-table); }
   .table-wrap.sheet td .sub { font-size: var(--f-xs); }
 }
+/* A step's circle sits on its title's line, not halfway down a detail that wraps. */
+.checklist a { align-items: start; }
+.checklist .tick { align-self: start; margin-top: 1px; }
+.checklist .cl-t { line-height: 24px; }
+/* Sales tax "Also on the return": body text at the size of every other card's notes. */
+.return-notes dd { font-size: var(--f-sm); }
 
 </style>
 </head>
