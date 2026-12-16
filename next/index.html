@@ -6713,7 +6713,10 @@ function trade(route) {
               const sub = h("span", { class: "sub" }, who ? `Issued ${date}` : `${d.reference}, ${date}`);
               return who ? [record, sub] : h("span", { class: "who" }, avatar(d.party), h("span", {}, record, sub));
             }, wide: true },
-            { label: "Status", cell: (d) => h("span", { class: "st" }, docBadge(d.status), h("span", { class: "small " + dueTone(d, to) }, dueText(d, to))) },
+            // A late one on a phone says how late in one pill ("9 days late"), so the row's amount keeps its place beside it.
+            { label: "Status", cell: (d) => { const n = daysBetween(asOf(to), d.due_on); const late = d.status === "overdue" && n < 0;
+              return h("span", { class: "st" }, late ? h("span", { class: "on-wide" }, docBadge(d.status)) : docBadge(d.status), h("span", { class: "small " + dueTone(d, to) + (late ? " on-wide" : "") }, dueText(d, to)),
+                late ? h("span", { class: "on-phone" }, badge("bad", `${-n} day${n === -1 ? "" : "s"} late`)) : null); } },
             { label: "Total", num: true, phone: false, cell: (d) => dollars(d.total) },
             { label: "Still owed", num: true, phone: false, cell: (d) => d.status === "void" || d.owed === 0 ? h("span", { class: "muted" }, "—") : dollars(d.owed) },
           ],
