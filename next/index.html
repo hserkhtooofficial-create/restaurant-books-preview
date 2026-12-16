@@ -2364,6 +2364,22 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
   .rows .rday { padding: 10px var(--s5) 8px; }
 }
 
+/* A statement being matched: the lists on the left, the worked tie beside them on a wide screen. */
+.stmt-work, .stmt-main { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+.stmt-main:empty { display: none; }
+@media screen and (min-width: 1120px) {
+  .stmt-work:has(> .stmt-main:not(:empty) + section) { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: var(--s5); align-items: start; }
+  .stmt-work > section { position: sticky; top: var(--s4); }
+}
+/* Desktop row tables: amounts line up on the right edge of one fixed column. */
+@container rows (min-width: 760px) {
+  .rows .row, .rows .row.go, .rows .row.nolead, .rows .row.nolead.go { grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, 1.6fr) 184px; }
+  .rows .row.go { grid-template-columns: 36px minmax(0, 1.15fr) minmax(0, 1.6fr) 184px 16px; }
+  .rows .row.nolead { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) 184px; }
+  .rows .row.nolead.go { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) 184px 16px; }
+  .rows .row > .rv { justify-content: flex-end; justify-self: stretch; }
+}
+
 </style>
 </head>
 <body>
@@ -4233,6 +4249,8 @@ function reconDetail(account, id) {
                refresh(out.matched ? `${out.matched} bank transaction${out.matched === 1 ? " was" : "s were"} matched to the entry that records ${out.matched === 1 ? "it" : "them"}.` : "No certain pairs were found. What is left needs your decision.");
              }, "Matching…") : null,
              h("button", { class: "btn" + (r.unmatched_bank.length ? " quiet" : " primary"), type: "button", disabled: blocked, "aria-describedby": blocked ? "why-blocked" : null, onclick: () => completeDialog(r) }, "Complete reconciliation")]),
+      // On a wide screen the lists take the left and the worked tie sits beside them, so the sum is in view while matching.
+      h("div", { class: "stmt-work" }, h("div", { class: "stmt-main" },
       r.unmatched_bank.length ? h("section", { class: "card", "aria-labelledby": "h-un" },
         h("header", {}, h("h2", { id: "h-un" }, `Not matched to the books`, h("span", { class: "count" }, String(r.unmatched_bank.length)))),
         rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: longDate(t.date),
@@ -4248,7 +4266,7 @@ function reconDetail(account, id) {
         rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
             sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(" · "),
-            amount: flow(o.amount) }; }))) : null,
+            amount: flow(o.amount) }; }))) : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
       r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" }, h("header", {}, h("h2", {}, "How the balances tie")),
@@ -4260,7 +4278,7 @@ function reconDetail(account, id) {
           outOut ? [h("dt", {}, card ? "Payments not yet posted" : "Checks not yet cleared"), h("dd", { class: "num" }, "+" + dollars(outOut))] : null,
           h("dt", { class: "sum" }, "Books, adjusted"), h("dd", { class: "num sum" }, dollars(r.adjusted_ledger_balance)),
           h("dt", {}, "Statement balance"), h("dd", { class: "num" }, dollars(r.statement_balance)),
-          h("dt", { class: "sum" }, "Difference"), h("dd", { class: "num sum" + (r.difference ? " loss" : "") }, dollars(r.difference))))),
+          h("dt", { class: "sum" }, "Difference"), h("dd", { class: "num sum" + (r.difference ? " loss" : "") }, dollars(r.difference)))))),
       done && !viewOnly() ? h("div", { class: "actions pageactions" }, h("button", { class: "btn quiet", type: "button", onclick: () => reopenDialog(r) }, "Reopen statement")) : null,
     ];
   });
@@ -5835,7 +5853,7 @@ function tradeDoc(t, route, no) {
       h("section", { class: "card trade-summary", "aria-label": `${t.One} summary` }, h("div", { class: "pad" },
         h("div", { class: "dochead" },
           h("div", {}, h("div", { class: "who" }, avatar(d.party), h("div", {}, h("div", { class: "muted small" }, t.Party), h("h2", {}, d.party), d.email ? h("div", { class: "muted small trade-email" }, d.email) : null)),
-            h("div", { style: "margin-top:12px" }, h("span", { class: "st left" }, docBadge(d.status), h("span", { class: "muted small" }, dueText(d, to))))),
+            h("div", { style: "margin-top:12px" }, h("span", { class: "st left" }, docBadge(d.status), h("span", { class: "muted small" }, ((n) => d.owed > 0 && d.status !== "void" && n < 0 ? `${-n} day${n === -1 ? "" : "s"} past due` : dueText(d, to))(daysBetween(asOf(to), d.due_on)))))),
           h("div", { class: "owed" }, h("div", { class: "muted small" }, d.status === "void" ? "Voided" : d.owed === 0 ? "Paid in full" : d.owed < d.total ? "Still owed" : "Amount due"), h("div", { class: "big" }, money(d.status === "void" || d.owed === 0 ? d.total : d.owed)),
             d.owed > 0 && d.owed < d.total ? h("div", { class: "muted small" }, `of ${dollars(d.total)}`) : null)),
         d.status !== "void" && pct > 0 ? h("div", { style: "margin-top:16px" }, h("div", { class: "progress", role: "img", "aria-label": `${pct}% paid` }, h("span", { style: `width:${pct}%` }))) : null,
@@ -5858,7 +5876,8 @@ function tradeDoc(t, route, no) {
           rows: d.lines,
           foot: [
             d.tax ? [h("tr", { class: "minor" }, h("td", {}, "Subtotal"), h("td", { class: "num" }, money(subtotal))), h("tr", { class: "minor" }, h("td", {}, "Sales tax"), h("td", { class: "num" }, money(d.tax)))] : null,
-            h("tr", {}, h("td", {}, "Total"), h("td", { class: "num" }, money(subtotal + d.tax))),
+            // One line and no tax: the line is the total, so it isn't said a second time.
+            d.tax || d.lines.length > 1 ? h("tr", {}, h("td", {}, "Total"), h("td", { class: "num" }, money(subtotal + d.tax))) : null,
           ],
         })),
       h("section", { class: "card", "aria-labelledby": "h-pay" },
