@@ -5077,6 +5077,7 @@ function salesTax(r, tabs, keep) {
   const payButton = owed.length ? h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment") : null;
   const sales = r.areas.filter((a) => a.days > 0);
   const single = r.accounts.length === 1;
+  const cleared = !single && owed.length > 1 && r.owed_at_start > 0 && Math.round(r.paid * 100) === Math.round(r.owed_at_start * 100) && r.owed_at_end > 0;
   // A business that charges no sales tax gets one plain line, not four tiles of $0.00.
   const none = !r.owed_at_start && !r.collected && !r.paid && !r.owed_at_end && !sales.length && !r.platform.sales && !r.invoices.count;
   if (none) return [tabs, h("section", { class: "card" }, empty("No sales tax in this period", "Nothing was charged, collected or paid. Tax charged on sales and invoices shows here once there is some."))];
@@ -5084,7 +5085,15 @@ function salesTax(r, tabs, keep) {
     tabs,
     // The top-card pattern: what is owed at the end on the left, when it was last paid on the right, and one strip of what
     // the amount is made of (carried in, collected), with what was paid taken off, so the lines add up to the headline.
-    h("div", { class: "metrics" }, metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
+    // When the payment cleared exactly what was owed at the start, the carried-in and paid lines cancel and the collected line
+    // only repeats the headline. Then the strip splits what is owed now by tax account, the right side gives the payment, and
+    // the account card stays on a wide screen, where its columns add the flow behind each account.
+    h("div", { class: "metrics" }, cleared ? metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
+      side: [dollars(r.paid), r.last_paid ? `paid on ${shortDate(r.last_paid.date)}` : "paid"],
+      below: partsStrip(owed.map((a, k) => ({ title: taxAccountName(a.title), amount: a.owed_at_end, tone: `t-m${k}` })), { keepOrder: true, rows: true, label: "Sales tax owed" }),
+      foot: h("div", { class: "rtl" }, statusLine(true, `What was owed on ${shortDate(r.from)} is paid, so all of this was collected since`),
+        payButton ? h("div", { class: "narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null) })
+    : metric("Sales tax owed", r.owed_at_end, null, "hero", null, null, {
       side: r.last_paid ? [shortDate(r.last_paid.date), "last paid"] : null,
       below: partsStrip([
         { title: `Owed on ${shortDate(r.from)}`, amount: r.owed_at_start, tone: "t-m1" },
@@ -5094,7 +5103,7 @@ function salesTax(r, tabs, keep) {
       // With one tax account the account card only repeats the strip on a phone, so there the payment starts from the top card.
       foot: r.owed_at_end > 0 ? (single && payButton ? h("div", { class: "rtl narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null)
         : h("div", { class: "rtl" }, statusLine(true, "Nothing left to pay")) })),
-    h("section", { class: "card" + (single ? " wide-only" : "") },
+    h("section", { class: "card" + (single || cleared ? " wide-only" : "") },
       h("header", {}, h("h2", {}, "By account"), payButton),
       r.accounts.length ? table({
         columns: [
