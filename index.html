@@ -3038,6 +3038,27 @@ td:not(.num) > .st { justify-content: flex-start; }
   .card.receipts .plist > li > .sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media screen and (min-width: 1200px) { .acct-split > section:last-child th:first-child, .acct-split > section:last-child td:first-child { width: 96px; } .acct-split > :first-child table { table-layout: fixed; width: 100%; } .acct-split > :first-child th:first-child, .acct-split > :first-child td:first-child { width: 31%; } .acct-split > :first-child th:last-child, .acct-split > :first-child td:last-child { width: 36%; padding-right: var(--s4, 16px); } .acct-split > :first-child td { white-space: nowrap; } }
+@media screen and (min-width: 1024px) { .dialog .entry-form > .entry-workspace { align-items: stretch; } .entry-workspace > .entry-details { background: var(--surface, #fff); border-color: var(--line); } .entry-workspace > .entry-editor { align-content: start; } }
+.dialog .entry-form > .entry-header .entry-x { color: var(--muted); } .dialog .entry-form > .entry-header .entry-x:hover { color: var(--ink); background: var(--sunken); }
+/* Exactly five lines in a top card's key on a wide screen: one row of five, so no line sits alone with an empty half beside it. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) { display: flex; justify-content: space-between; gap: var(--s5); }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) > li { display: flex; align-items: center; gap: 8px; border-top: 0; grid-column: auto; min-width: 0; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) :is(.hv, .hp) { min-width: 0; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(5)):not(:has(> li:nth-child(6))) .hk { white-space: nowrap; }
+}
+/* Between a tablet and a wide screen the account names and their notes have no room beside each other in two columns: stack the last two cards. */
+@media screen and (min-width: 861px) and (max-width: 1199px) { .grid.two.ov-tail { grid-template-columns: minmax(0, 1fr); } }
+/* Trial balance: give the account name room so long names keep one line; the bar takes what is left. */
+@media (min-width: 861px) { .tbn { grid-template-columns: 52px minmax(0, 1fr) minmax(140px, 34%); } }
+/* An account page: the entry number beside a description is a quiet reference, not a second link colour on every line. */
+@media (min-width: 861px) {
+  .entry-ref a { color: var(--faint); font-size: var(--f-sm); margin-left: var(--s2); text-decoration: none; }
+  tr:hover .entry-ref a, .entry-ref a:focus-visible { color: var(--accent); }
+}
+/* A row whose detail is its value (an account's name) reads in the body colour, not as a note. */
+.rows .row.val .rs { color: var(--text); }
+@container rows (min-width: 760px) { .rows .row.val .rs { font-size: var(--f-base); } }
 
 </style>
 </head>
@@ -5755,6 +5776,23 @@ async function taxPaymentDialog(owed) {
   });
 }
 
+/** An income or cost account's total, split by what the lines were for: the same description adds up, a store number
+ *  or reference at the end is dropped, and past the four largest the rest folds into Other. None when one line says it all. */
+function flowParts(rows, flip) {
+  const by = new Map();
+  for (const x of rows) {
+    if (!x.voucher_no) continue;
+    const name = String(x.narration || "Other").replace(/\s+#\d.*$/, "").replace(/ [A-Z][A-Z0-9]*-[A-Z0-9-]+$/, "").replace(/^Card purchase, /, "").trim() || "Other";
+    by.set(name, (by.get(name) || 0) + (x.debit - x.credit) * flip);
+  }
+  let items = [...by].map(([title, amount]) => ({ title, amount })).filter((l) => l.amount > 0);
+  // "Food order, Golden Lotus" and "Food order, Peak Supply" share their opening words: the key keeps only the names.
+  const lead = (t) => (/^([^,]{2,30}), \S/.exec(t) || [])[1];
+  const count = new Map();
+  for (const l of items) if (lead(l.title)) count.set(lead(l.title), (count.get(lead(l.title)) || 0) + 1);
+  items = items.map((l) => count.get(lead(l.title)) > 1 ? { ...l, title: l.title.slice(lead(l.title).length + 2) } : l);
+  return items.length < 2 ? null : partsStrip(items, { max: 4, toggle: false, label: "What the total is made of" });
+}
 function accountActivity(code, which) {
   const { from, to, label } = reportPeriod(which || "month");
   frame("Account activity", "", (which || "month") === "month" ? true : spanOf(from, asOf(to)));
@@ -5772,7 +5810,7 @@ function accountActivity(code, which) {
       ((added, taken) => h("div", { class: "metrics" }, metric(flow ? `Total, ${label || spanOf(from, asOf(to))}` : `Balance on ${shortDate(asOf(to))}`,
         flow ? (debits - credits) * flip : r.carried_forward * flip, r.rows.length ? null : "No entries in this period", "hero", null, null, {
           side: r.rows.length ? [String(r.rows.length), r.rows.length === 1 ? "entry" : "entries"] : null,
-          below: (added || taken) ? partsStrip([
+          below: flow ? flowParts(r.rows, flip) : (added || taken) ? partsStrip([
             flow ? null : { title: `On ${shortDate(dayBefore(from))}`, amount: r.brought_forward * flip, tone: "t-m1" },
             { title: r.credit_normal ? "Added (credits)" : "Added (debits)", amount: added, tone: "t-m0" },
             { title: "Taken off", amount: -taken },
@@ -5789,7 +5827,7 @@ function accountActivity(code, which) {
             { label: "Description", wide: true, cell: (x) => {
               if (!x.voucher_no) return h("em", {}, x.narration);
               const m = /^(.*\S) ([A-Z][A-Z0-9]*-[A-Z0-9-]+)$/.exec(x.narration || "");
-              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry\u00a0${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
+              return [m ? m[1] : x.narration || "(no description)", h("span", { class: "deskonly entry-ref" }, " ", h("a", { href: withEntry(x.voucher_no) }, `Entry\u00a0${x.voucher_no}`)), m ? h("span", { class: "sub" }, m[2]) : null];
             } },
             { label: "Debit", num: true, phone: false, cell: (x) => amountD(x.debit, { blankZero: true }) },
             { label: "Credit", num: true, phone: false, cell: (x) => amountD(x.credit, { blankZero: true }) },
@@ -6253,10 +6291,10 @@ function setAsideDialog(r) {
 /** What can be changed about one account, at the foot of its page. */
 function accountSettings(r) {
   if (viewOnly()) return null;
-  return h("section", { class: "card", "aria-labelledby": "h-acct-set" },
+  return h("section", { class: "card acct-set", "aria-labelledby": "h-acct-set" },
     h("header", {}, h("h2", { id: "h-acct-set" }, "This account")),
     rowList([
-      { title: "Name", sub: r.title, onclick: () => renameAccountDialog(r) },
+      { title: "Name", sub: r.title, cls: "val", onclick: () => renameAccountDialog(r) },
       r.fixed ? { title: "In use", sub: "The books use this account on their own, so it stays in use." }
         : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use." }
         : { title: r.active ? "Set aside" : "Use again", sub: r.active ? "Hide it from the lists you pick accounts from" : "It's set aside now", onclick: () => setAsideDialog(r) },
