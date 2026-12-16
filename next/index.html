@@ -6357,7 +6357,7 @@ function connectionsHero(list) {
       : [true, lagging ? "Every feed is up to date" : latest ? `Everything is in through ${shortDate(latest)}` : "Nothing waiting to come in"];
   const sales = list.filter((k) => k.channel), feeds = list.filter((k) => !k.channel);
   return h("div", { class: "metrics" }, metric("Connections bringing activity in", `${on.length} of ${list.length}`, null, "hero", null, null, {
-    side: lagging ? [shortDate(oldest.synced_through), `${shortAccount(oldest.target || oldest.name).replace(/ ••/g, "\u00a0••")} is furthest behind`]
+    side: lagging ? [shortDate(oldest.synced_through), "every feed in through"]
       : [String(feeds.length), feeds.length === 1 ? "bank or card feed" : "bank and card feeds"],
     below: heroFacts([
       // Counts, not names: the table below already names each one.
