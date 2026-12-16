@@ -4415,7 +4415,7 @@ function statements(list, accounts, one) {
       stack: true,
       columns: [
         { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
-        one ? null : { label: "Account", cell: (r) => title(r.account) },
+        one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
         // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
         one ? { label: "Period", cell: (r) => { const prev = list.find((x) => x.statement_end < r.statement_end);
           const start = prev ? dayAfter(prev.statement_end) : r.statement_end.slice(0, 8) + "01";
