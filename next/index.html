@@ -2746,7 +2746,7 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 .acct-card > .inout > div { padding: var(--s4) var(--s5); }
 .acct-card > .inout > div + div { border-left: 1px solid var(--divider); }
 .acct-card > .inout dt { color: var(--muted); font-size: var(--f-xs); }
-.acct-card > .inout dd { margin: 4px 0 0; font-size: var(--f-md, 1rem); font-weight: 600; color: var(--text); }
+.acct-card > .inout dd { text-align: left; margin: 4px 0 0; font-size: var(--f-md, 1rem); font-weight: 600; color: var(--text); }
 .acct-card > .inout dd.in { color: var(--ok); }
 @media (max-width: 860px) { .acct-card > .inout > div { padding: var(--s3) var(--s4); } }
 
@@ -4725,12 +4725,12 @@ function statements(list, accounts, one) {
     list.length ? shortTable({
       stack: true,
       columns: [
-        { label: "Statement ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, longDate(r.statement_end)) },
+        { label: "Period ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
         // On one account's page the account name would repeat on every row, so the grey line gives the period instead.
 
         { label: "Status", cell: (r) => r.status === "complete" ? badge("ok", "Reconciled") : badge("next", "In progress") },
-        { label: "Statement balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
+        { label: "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
     }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."));
 }
