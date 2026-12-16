@@ -5040,10 +5040,11 @@ function reports(route) {
   const { from, to, label } = reportPeriod(which);
   if (kind === "account") return accountActivity(route.parts[2], which);
   const names = { income: "Profit and loss", cash: "Cash flow", balance: "Balance sheet", trial: "Trial balance", ...(chargesSalesTax() || kind === "sales-tax" ? { "sales-tax": "Sales tax" } : {}) };
-  // On a phone the strip has to fit in one row, so the first report goes by the name accountants use for it.
   // An address for a report that isn't there (a mistyped link, or sales tax on a business that charges none) opens the profit and loss.
   if (!names[kind]) { history.replaceState(null, "", link(["reports"])); return reports({ ...route, parts: ["reports"] }); }
-  const tabName = (k, name) => k === "income" ? [h("span", { class: "on-wide" }, name), h("span", { class: "on-phone", "aria-hidden": "true" }, "P&L")] : name;
+  // On a phone each tab takes one short word, so all five fit across the screen; the page's title still gives the full name.
+  const shortTab = { income: "P&L", cash: "Cash", balance: "Balance", trial: "Trial", "sales-tax": "Tax" };
+  const tabName = (k, name) => shortTab[k] ? [h("span", { class: "on-wide" }, name), h("span", { class: "on-phone", "aria-hidden": "true" }, shortTab[k])] : name;
   const keep = which === "month" ? {} : { period: which };
   // Only a month's report is moved with the month pill; a quarter or a year says its own dates instead.
   const when = kind === "income" || kind === "cash" || kind === "sales-tax" ? spanOf(from, asOf(to)) : `As of ${longDate(asOf(to))}`;
