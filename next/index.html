@@ -2844,6 +2844,12 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   .plist > li:has(> .pt .who):has(> .sub):has(> .ps) > .sub { flex: 0 1 auto; }
 }
 
+/* People and access on a wide screen: the people beside what each role can do, so each list keeps a readable width
+   instead of three short facts spread across the whole page with wide empty bands between them. */
+.people-workspace { display: grid; gap: var(--s5); align-items: start; }
+.people-workspace > * { min-width: 0; }
+@media screen and (min-width: 1200px) { .people-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+
 </style>
 </head>
 <body>
@@ -5623,7 +5629,7 @@ function settings(route) {
           current ? yearTrack(current, s.periods) : null,
         ];
       },
-      people: () => [accessCard(people), rolesCard(people)],
+      people: () => h("div", { class: "people-workspace" }, accessCard(people), rolesCard(people)),
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => [backupCard(s.backup), backupHistory(s.backups)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
