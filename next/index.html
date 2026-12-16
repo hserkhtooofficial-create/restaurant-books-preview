@@ -4266,6 +4266,7 @@ function overview() {
     h("button", { type: "button", class: "btn primary overview-create", "aria-haspopup": "menu", "aria-expanded": "false", onclick: overviewCreateMenu },
       icon("M12 5v14|M5 12h14"), "New"));
   screen("the overview", () => api("/api/overview", { company: state.company, from, to }), (d) => {
+    const bankFigure = (a) => a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through && a.bank_through < asOf(to) ? `Bank on ${shortDate(a.bank_through, state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet";
     const reconciledAll = d.accounts.length > 0 && d.accounts.every((a) => (a.reconciled_through || "") >= to);
     const asOfDay = d.as_of || to;
     const vy = state.month.slice(0, 4);
@@ -4332,11 +4333,16 @@ function overview() {
           d.accounts.length ? table({
             stack: true,
             columns: [
-              { label: "Account", cell: (a) => [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
+              { label: "Account", cell: (a) => {
                 // The bank's figure shows only when it differs from the books, so one figure is never printed twice in a row.
-                h("span", { class: "sub" }, [a.bank_through || a.bank_balance ? (a.bank_balance === a.ledger_balance && a.reconciled_through ? null : `${a.bank_through && a.bank_through < asOf(to) ? `Bank on ${shortDate(a.bank_through, state.month.slice(0, 4))}` : "Bank"} ${dollars(a.bank_balance)}`) : "No statements yet",
-                  // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
-                  a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet"].filter(Boolean).join(", ").replace(/^r/, "R"))], wide: true },
+                const bank = bankFigure(a);
+                // As of the month shown: a month already reconciled reads so, not a later date from the future of that month.
+                const rec = a.reconciled_through ? `reconciled through ${shortDate(a.reconciled_through >= to ? to : a.reconciled_through, state.month.slice(0, 4))}` : "not reconciled yet";
+                // On a phone the bank's figure moves under the amount (the status column below), so the grey line stays one line.
+                return [h("a", { class: "rowlink", href: link(["reconciliation", a.code]) }, shortAccount(a.title)),
+                  h("span", { class: "sub" }, bank ? h("span", { class: "deskonly" }, bank + ", ") : null, bank ? rec : rec.replace(/^r/, "R"))];
+              }, wide: true },
+              { label: "Bank", phoneOnly: true, status: true, cell: (a) => { const b = bankFigure(a); return b ? h("span", { class: "pbank" }, b) : null; } },
               // The column says which day its balances are for, so they never read as disagreeing with Banking's figures for today.
               { label: `In the books, ${shortDate(asOf(to), state.month.slice(0, 4))}`, num: true, primary: true, cell: (a) => h("span", { class: "num" + (a.ledger_balance < 0 ? " neg" : "") }, dollars(a.ledger_balance)) },
             ],
