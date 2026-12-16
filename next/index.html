@@ -3070,6 +3070,11 @@ td:not(.num) > .st { justify-content: flex-start; }
   .expense-workspace .cat-row .share { grid-area: s; margin-left: 0; min-width: 0; text-align: right; }
 }
 
+/* A saved copy or a decision on a computer: its trailing date sits on the row's middle, level with the day or question. */
+@media (min-width: 861px) {
+  .rows .row.stack.dec > .rv { align-self: center !important; }
+}
+
 </style>
 </head>
 <body>
@@ -5928,9 +5933,10 @@ function settings(route) {
       // points in a row.
       people: () => [h("div", { class: "people-workspace" }, accessCard(people), rolesCard(people)), signinCard(people)],
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
-      // On a wide screen the summary card stands to the left of its list, so the list's rows stay a readable width.
-      backup: () => h("div", { class: "split-workspace" }, backupCard(s.backup), backupHistory(s.backups)),
-      months: () => h("div", { class: "split-workspace" }, monthsCard(s.periods.filter((p) => p.starts_on <= today()))),
+      // The summary card runs across the top and its list under it, as on the other settings pages, so a short list
+      // never leaves a blank column beside it.
+      backup: () => [backupCard(s.backup), backupHistory(s.backups)],
+      months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
       accounts: () => [accountsHero(s.accounts), accountsCard(s.accounts)],
       decisions: () => [h("section", { class: "card" }, h("header", {}, h("h2", {}, "In effect", h("span", { class: "count" }, String(s.decisions.length)))),
         s.decisions.length ? h("p", { class: "card-note" }, "How the books treat things that could be recorded more than one way. Each answer holds until the owner changes it.") : null,
