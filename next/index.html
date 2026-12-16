@@ -6585,10 +6585,19 @@ function sales(route) {
           h("p", { class: "card-note" }, "Each channel holds your money from the day of the sale until it pays out, less its fees."),
           // One row a channel: what it still holds on the right. Its sales are already in the card at the top, so they aren't
           // printed twice; the row opens the channel's own page with its sales by day.
-          rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
+          // A computer gives each channel's month a row of figures (its fees, what reached the bank and what it still holds),
+          // so the row's width carries facts the top card doesn't; a phone keeps the short list.
+          deskTable([
+            { label: "Channel", cls: "c-what", cell: (c) => nameTag(c.title,
+              h("span", { class: "sub" }, `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`)) },
+            { label: "Fees", num: true, cell: (c) => dollars(c.costs) },
+            { label: "Paid out", num: true, cell: (c) => dollars(c.paid_out) },
+            { label: "Still held", num: true, cell: (c) => c.holding ? dollars(c.holding) : h("span", { class: "muted" }, "All paid out") },
+          ], channelOrder(chs), (c) => link(["sales", c.id])),
+          narrowOnly(rowList(channelOrder(chs).map((c) => ({ href: link(["sales", c.id]), lead: avatar(c.title), title: c.title, cls: "stack",
             sub: `${c.kind === "delivery-platform" ? "Delivery" : "Point of sale"}${c.last_day && c.last_day < asOf(to) ? `, through ${shortDate(c.last_day)}` : ""}`,
             amount: c.holding ? h("span", { class: "num" }, dollars(c.holding)) : null,
-            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") })))]
+            flag: h("span", { class: "rx" }, c.holding ? "to pay out" : "All paid out") }))))]
         : empty("No sales channels yet", "Connect a point of sale or delivery platform below, and its daily sales and payouts will be brought in here.")),
       // The channels above are the connections that matter here; the full list, with banks and cards, is in Settings.
       chs.length ? null : connectionsCard(con),
