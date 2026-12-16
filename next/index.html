@@ -2132,9 +2132,6 @@ p, .card-note, .caption, .sub { text-wrap: pretty; }
 
 @media screen and (min-width: 1200px) {
   .expense-workspace { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
-  .expense-workspace th, .expense-workspace td { padding-inline: var(--s2); }
-  .expense-workspace :is(th, td):first-child { padding-inline-start: var(--s4); }
-  .expense-workspace :is(th, td):last-child { padding-inline-end: var(--s4); }
   .expense-workspace .who > span:last-child { overflow-wrap: anywhere; }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):not(:has(> .hstrip .hs-key > li:nth-child(3))) {
     display: grid;
