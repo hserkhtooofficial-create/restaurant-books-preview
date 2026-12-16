@@ -7380,7 +7380,13 @@ function trade(route) {
         // The amounts are in the key; the line says how far behind the oldest one is.
         foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
           late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
-      party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`) : null);
+      party ? metric(`${t.paidWord} to date`, docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0), `On ${paidOn} ${t.one}${paidOn === 1 ? "" : "s"}`, null, null, null,
+        // On a computer the card stands beside the headline at its height, so it says how this party pays instead of ending in empty space.
+        { noteFirst: true, below: ((settled) => settled.length ? heroFacts([
+          ["Last paid", shortDate(settled.reduce((m, d) => d.last_paid_on > m ? d.last_paid_on : m, ""), state.month.slice(0, 4))],
+          ["Pays in", `${Math.round(settled.reduce((n, d) => n + daysBetween(d.issued_on, d.last_paid_on), 0) / settled.length)} days`],
+          ["On time", `${settled.filter((d) => !d.due_on || d.last_paid_on <= d.due_on).length} of ${settled.length}`]]) : null)(
+          docs.filter((d) => d.status === "paid" && d.last_paid_on && d.issued_on)) }) : null);
     if (showParties) {
       // This tab's own headline: who the money is with, not the total the first tab already shows.
       const owing = people.filter((p) => p.owed > 0).sort((a, b) => b.owed - a.owed);
