@@ -5552,7 +5552,7 @@ function settings(route) {
               sub: spanOf(y.starts_on, y.ends_on), flag: y.closed ? badge("neutral", "Closed") : badge("next", y === current ? "Under way" : "Open") })))) : null,
         ];
       },
-      people: () => accessCard(people),
+      people: () => [accessCard(people), rolesCard(people)],
       connections: () => [connectionsHero(con.connections), connectionsCard(con)],
       backup: () => [backupCard(s.backup), backupHistory(s.backups)],
       months: () => monthsCard(s.periods.filter((p) => p.starts_on <= today())),
@@ -5987,6 +5987,17 @@ async function loadPeople() {
 function lastSeen(p) { return p.last_signed_in ? `Last signed in ${when(p.last_signed_in)}` : "Hasn't signed in yet"; }
 
 /** Settings: who may open these books, and this person's own sign-in. */
+/** What each role may do, with how many people hold it, so the list above reads against a clear set of rights. */
+function rolesCard(people) {
+  if (!state.me.signin_on || !people) return null;
+  const icons = { owner: ["M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z|M9 12l2 2 4-4", "indigo"], bookkeeper: ["M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z|M8 7h6|M8 11h6", "blue"], viewer: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", "slate"] };
+  return h("section", { class: "card", "aria-labelledby": "h-roles" },
+    h("header", {}, h("h2", { id: "h-roles" }, "What each role can do")),
+    rowList(Object.entries(ROLES).map(([k, [name, what]]) => {
+      const n = people.people.filter((p) => p.active && p.role === k).length;
+      return { lead: tile(icons[k][0], icons[k][1]), title: name, sub: what, flag: h("span", { class: "rx" }, n ? `${n} ${n === 1 ? "person" : "people"}` : "No one yet") };
+    })));
+}
 function accessCard(people) {
   const me = state.me.user;
   if (!state.me.signin_on) {
