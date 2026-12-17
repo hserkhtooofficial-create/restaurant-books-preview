@@ -2581,7 +2581,7 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
 
 /* Open items read in ink, settled ones in grey, and one due within a week in the warning colour. */
 .due-open { color: var(--ink); }
-.due-soon { color: var(--warn); font-weight: 500; }
+.due-soon { color: var(--accent); font-weight: 500; }
 
 /* A band of small figures in one card: equal cells with hairlines between them on a computer, rows on a phone. */
 .statband { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); padding: 0; }
@@ -2859,7 +2859,7 @@ tr.section td { font-size: var(--f-sm); text-transform: none; letter-spacing: 0;
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov) > .hstrip .hs-key.rows:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) > li:nth-child(2) { border-top: 1px solid var(--divider); }
 }
 /* A bill due within a week keeps its amber on a phone too, as it does in the desktop table. */
-.plist .ps .small.due-soon { color: var(--warn); font-weight: 500; }
+.plist .ps .small.due-soon { color: var(--accent); font-weight: 500; }
 
 /* A two-line key under a full-width strip (861 to 1199px): the two lines sit side by side across the card, so the
    figures end where the strip ends instead of stopping halfway with an empty half beside them. */
@@ -7663,7 +7663,7 @@ function dueText(d, when) {
   const n = daysBetween(asOf(when), d.due_on);
   return n < 0 ? `Due ${shortDate(d.due_on)}` : n === 0 ? "Due today" : `Due in ${n} day${n === 1 ? "" : "s"}`;
 }
-// Settled ones fade back; an open one due within a week is marked, so what needs paying first stands out in the list.
+// Settled ones fade back; an open one due within a week is marked in the same blue as "Due within 7 days" in the top card, so what needs paying first stands out. Orange and red stay for what is already late.
 function dueTone(d, when) {
   if (d.status !== "open" && d.status !== "part-paid") return "muted";
   return daysBetween(asOf(when), d.due_on) <= 7 ? "due-soon" : "due-open";
@@ -7764,7 +7764,7 @@ function trade(route) {
               { label: "Email", phone: false, cls: "c-mail", cell: (p) => h("span", { class: "muted" }, p.email || "—") },
               // When the next open one falls due: what to chase or pay first, read down one column.
               { label: "Next due", phone: false, cell: (p) => { const due = live.filter((d) => String(d.party_id) === String(p.id) && d.owed > 0 && d.due_on).map((d) => d.due_on).sort()[0];
-                return due ? h("span", { class: daysBetween(asOf(to), due) < 0 ? "due-late" : "" }, shortDate(due, state.month.slice(0, 4))) : h("span", { class: "muted" }, "—"); } },
+                return due ? h("span", { class: ((n) => n < 0 ? "due-late" : n <= 7 ? "due-soon" : "")(daysBetween(asOf(to), due)) }, shortDate(due, state.month.slice(0, 4))) : h("span", { class: "muted" }, "—"); } },
               // A column only when someone is late: a column of blanks says nothing.
               lateP && { label: "Past due", num: true, phone: false, cell: (p) => { const late = p.aging.slice(1).reduce((a, b) => a + b, 0); return late ? h("span", { class: "num" }, dollars(late)) : h("span", { class: "muted" }, "—"); } },
               { label: "Owed", num: true, primary: true, cell: (p) => (p.owed ? money(p.owed) : h("span", { class: "muted" }, "—")) },
