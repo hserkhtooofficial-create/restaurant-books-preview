@@ -3571,6 +3571,9 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   .rows > li + li:not(.rday) > .row { background-size: 100% 1px; }
 }
 
+/* Pass 57: the close checklist's summary never leaves two words alone on a second line. */
+.checklist .cl-head p { text-wrap: balance; }
+
 </style>
 </head>
 <body>
@@ -4677,7 +4680,7 @@ function overview() {
               ...d.accounts.map((a) => ({ done: true, title: `${a.title} reconciled`, detail: `Through ${shortDate(period.ends_on, state.month.slice(0, 4))}`, go: link(["reconciliation", a.code]) })),
             ], "Closed. Its figures can't change unless it is reopened, with a reason on record.")
             : h("div", { class: "pad" }, h("p", {}, "This month is closed. Its figures can't change unless it is reopened, which needs a reason and stays on record.")))
-          : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} steps done. The month can be closed once all are.` : "Ready to close: every step is done."),
+          : checklist((d.close_checks || []).map((c) => c.done && /^Drafts approved/.test(c.title || "") ? { ...c, detail: `None dated in ${MONTHS[Number(state.month.slice(5)) - 1]} or before` } : c), d.close_blockers.length ? `${d.close_checks.filter((c) => c.done).length} of ${d.close_checks.length} done. Close the month once all are.` : "Ready to close: every step is done."),
             !period || period.status === "closed" || d.close_blockers.length || viewOnly() ? null : h("footer", { class: "year-actions close-actions" },
               h("button", { class: "btn primary", type: "button", onclick: () => closeMonthDialog(period) }, `Close ${MONTHS[Number(state.month.slice(5, 7)) - 1]}`)))),
     ];
@@ -7884,7 +7887,13 @@ function tradeDoc(t, route, no) {
       if (!list.isConnected || !records || !current || !records.clientHeight) return;
       records.scrollTop = context.paneTop ?? 0;
       const offset = current.getBoundingClientRect().top - records.getBoundingClientRect().top;
-      if (offset < 0 || offset + current.offsetHeight > records.clientHeight) records.scrollTop += offset - records.clientHeight / 3;
+      if (offset < 0 || offset + current.offsetHeight > records.clientHeight) {
+        // Scroll so a whole row sits at the top of the pane, never half a row cut off by the header.
+        const want = records.scrollTop + offset - records.clientHeight / 3;
+        const base = records.getBoundingClientRect().top - records.scrollTop;
+        const row = [...records.children].reverse().find((li) => li.getBoundingClientRect().top - base <= want) || records.firstElementChild;
+        records.scrollTop = row.getBoundingClientRect().top - base;
+      }
       if (context.paneFocus) {
         context.paneFocus = false;
         current.focus({ preventScroll: true });
