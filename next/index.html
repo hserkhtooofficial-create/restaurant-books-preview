@@ -5646,8 +5646,10 @@ function reconDetail(account, id) {
           box,
           // A phone shows the same rows as every bank list (avatar, name, date and detail), the first six, then all on a tap.
           (() => { const pbox = h("div", { class: "narrow-only" });
-            const pdraw = (all) => pbox.replaceChildren(rowList((all ? r.cleared : r.cleared.slice(0, 6)).map((t) => ({ href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null,
-              lead: avatar(bankPayee(t).name), title: bankPayee(t).name, sub: [shortDate(t.date, r.statement_end.slice(0, 4)), sub(t)].filter(Boolean).join(", "), amount: flow(signed(t)) }))),
+            // Grouped under day headings, as the account's own list is, so line 2 has room for the whole detail.
+            const pdraw = (all) => pbox.replaceChildren(rowList((all ? r.cleared : r.cleared.slice(0, 6)).flatMap((t, i, xs) => [
+              i === 0 || xs[i - 1].date !== t.date ? { day: shortDate(t.date, r.statement_end.slice(0, 4)) } : null,
+              { href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null, lead: avatar(bankPayee(t).name), title: bankPayee(t).name, sub: sub(t), amount: flow(signed(t)) }].filter(Boolean))),
               !all ? h("button", { class: "more-row", type: "button", onclick: () => pdraw(true) }, `Show all ${r.cleared.length} lines`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
             pdraw(r.cleared.length <= 8); return pbox; })(),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(net)));
