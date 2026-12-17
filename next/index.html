@@ -6284,7 +6284,12 @@ function salesTax(r, tabs, keep) {
         { title: "Paid", amount: -r.paid },
       ], { keepOrder: true, rows: true, pct: false, less: "Paid to the tax office", label: "Sales tax owed" }),
       // With one tax account the account card only repeats the strip on a phone, so there the payment starts from the top card.
-      foot: r.owed_at_end > 0 ? (single && payButton ? h("div", { class: "rtl narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null)
+      // A plain line on what the amount still holds closes the card, so the headline never ends on a bare strip.
+      foot: r.owed_at_end > 0 ? h("div", { class: "rtl" },
+        r.owed_at_start > r.paid ? statusLine(null, `Tax collected before ${shortDate(r.from)} is still to pay`)
+          : r.owed_at_start > 0 ? statusLine(true, `Everything owed before ${shortDate(r.from)} is paid`)
+          : statusLine(null, `Nothing was owed on ${shortDate(r.from)}`),
+        single && payButton ? h("div", { class: "narrow-only hero-action" }, h("button", { class: "btn primary", type: "button", onclick: () => taxPaymentDialog(owed) }, "Record a payment")) : null)
         : h("div", { class: "rtl" }, statusLine(true, "Nothing left to pay")) })),
     h("section", { class: "card" + (single || cleared ? " wide-only" : "") },
       h("header", {}, h("h2", {}, "By account"), payButton),
