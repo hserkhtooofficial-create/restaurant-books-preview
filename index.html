@@ -3604,6 +3604,21 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > :not(.k, .vrow, .n, .hero-facts) { grid-column: 1 / -1; }
 }
 
+/* Pass 60, wide screen: an account's bank lines are one line each. The payee column fits the longest usual name whole,
+   the date and amount columns are no wider than "Dec 10" and "−$2,098.73" need, and the grey detail takes what is left
+   a step smaller, shortening with "…" only when a bank memo is longer than the card. */
+@media screen and (min-width: 1200px) {
+  .acct-split > section:last-child table.ledger :is(th, td):first-child { width: 80px; padding-right: 8px; }
+  .acct-split > section:last-child table.ledger :is(th, td).c-what { width: 39%; white-space: nowrap; }
+  .acct-split { grid-template-columns: minmax(300px, 328px) minmax(0, 1fr); }
+  .acct-split > section:last-child table.ledger :is(th, td):last-child { width: 124px; padding-left: 8px; }
+  .acct-split table.ledger :is(th, td).c-acc { white-space: nowrap; }
+  .acct-split table.ledger td.c-acc { font-size: 0.8125rem; }
+  .acct-split table.ledger td.c-acc .acc1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-split table.ledger td.c-acc .cellflag { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+  .acct-split table.ledger td.c-acc .cellflag > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+}
+
 </style>
 </head>
 <body>
@@ -5506,7 +5521,10 @@ function reconciliation(route) {
             // A line still to match says so once, in its status; its detail is only what the bank told us about it.
             // A line still to match carries its badge in the detail cell, so a status column isn't left blank on every other row.
             { label: "Detail", cls: "c-acc", cell: (t) => { const f = line(t).flag, d = t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "";
-              return f ? h("span", { class: "cellflag" }, f, d ? h("span", {}, d) : null) : d; } },
+              // An account named with its bank in brackets ("Equipment loan (First Mountain Bank)") says the bank already shown
+              // in the page's title, so the detail keeps the account's own name and stays on one line.
+              const dd = typeof d === "string" ? d.replace(/ \([^()]+\)$/, "") : d;
+              return f ? h("span", { class: "cellflag" }, f, dd ? h("span", {}, dd) : null) : h("span", { class: "acc1", title: dd || null }, dd); } },
             { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(", ") }; })
@@ -5674,14 +5692,14 @@ function statements(list, accounts, one, acts) {
     list.length ? shortTable({
       stack: true,
       columns: [
-        { label: "Period ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
+        { label: "Period end", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
         // On one account's page the account name would repeat on every row, so the phone's grey line names the figure instead.
         one ? { label: "", phoneSub: true, cell: () => "Closing balance" } : null,
 
         // One rule across the lists: a settled row says so in plain grey words, and only a row that still needs you carries a coloured label.
         { label: "Status", cell: (r) => r.status === "complete" ? h("span", { class: "small muted" }, "Reconciled") : badge("next", "In progress") },
-        { label: "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
+        { label: one ? "Balance" : "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
     }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."),
     acts || null);
