@@ -6187,11 +6187,17 @@ function cashHero(r) {
     { title: "Added to cash", amount: r.net_change, tone: "t-m0" }];
   const strip = r.operating_total > 0 ? partsStrip(uses, { keepOrder: true, toggle: false, label: "Where the cash went" }) : null;
   const up = r.net_change >= 0;
+  // With no strip the wide card would hold two figures and empty width, so the other two groups and the opening cash
+  // sit in a row of facts instead, and the foot names only the change, which no fact repeats.
+  const facts = strip ? null : heroFacts([
+    ["Equipment and long-term assets", dollars(r.investing_total)],
+    ["Loans and the owner", dollars(r.financing_total)],
+    ["Cash at the start", dollars(r.cash_start)]]);
   return h("div", { class: "metrics" }, metric("Cash from running the business", r.operating_total, null, "hero", null, null, {
-    side: [dollars(r.cash_end), "cash at the end"], below: strip,
+    side: [dollars(r.cash_end), "cash at the end"], below: strip || facts,
     // The strip already shows what was added to cash; without it, the foot says how much cash moved.
     foot: h("div", { class: "rtl" }, statusLine(up, strip && up ? `Cash rose from ${dollars(r.cash_start)} at the start`
-      : `Cash ${up ? "rose" : "fell"} ${dollars(Math.abs(r.net_change))} from ${dollars(r.cash_start)} at the start`)) }));
+      : `Cash ${up ? "rose" : "fell"} ${dollars(Math.abs(r.net_change))} ${facts ? "this period" : `from ${dollars(r.cash_start)} at the start`}`)) }));
 }
 /** The statement's rows: profit, then each change that moved cash, in three groups, then cash at the start and the end. */
 function cashRows(r, acct, keep, p = null, cmpCells = () => null, cols = "2") {
