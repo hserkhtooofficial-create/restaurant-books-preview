@@ -5699,7 +5699,7 @@ function statements(list, accounts, one, acts) {
 
         // One rule across the lists: a settled row says so in plain grey words, and only a row that still needs you carries a coloured label.
         { label: "Status", cell: (r) => r.status === "complete" ? h("span", { class: "small muted" }, "Reconciled") : badge("next", "In progress") },
-        { label: "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
+        { label: one ? "Balance" : "Closing balance", num: true, primary: true, cell: (r) => amount(r.statement_balance) },
       ], rows: list, rowHref: (r) => link(["reconciliation", r.account, String(r.recon_id)]),
     }, one || !matchMedia("(min-width: 1050px)").matches ? 4 : 8, "statement") : empty("No statements started", "Start a reconciliation from a statement's closing date and balance."),
     acts || null);
