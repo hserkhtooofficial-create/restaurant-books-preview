@@ -6409,7 +6409,7 @@ function salesTax(r, tabs, keep) {
         // The collected figure above also holds the tax on invoices; when that is the whole gap, say so, so the two tie.
         const here = sales.reduce((n, a) => n + a.tax, 0), rest = r.collected - here;
         return Math.abs(rest) >= 0.5 && Math.abs(rest - (r.invoices.tax || 0)) < 0.5
-          ? `${dollars(here)} here, plus ${dollars(rest)} on invoices` : "For the lines of the return"; })())),
+          ? `${dollars(here)} on sales, plus ${dollars(rest)} on invoices` : "For the lines of the return"; })())),
       table({
         columns: [
           // The period is in the page's title; a date shows only when an area's sales stopped before its end.
@@ -8308,7 +8308,7 @@ function expenses() {
     const list = h("section", { class: "card receipts" },
       h("header", {}, h("h2", {}, above ? "Other purchases" : "Purchases", rest.length ? h("span", { class: "count" }, String(rest.length)) : null),
         viewOnly() ? null : h("button", { class: "btn primary sm wide-only", type: "button", onclick: () => expenseDialog() }, icon("M12 5v14|M5 12h14"), "New expense")),
-      t.count ? h("p", { class: "card-note" }, `Purchases of ${dollars(e.receipt_needed_from)} or more need a receipt; a smaller one can have one too` + (above ? `. ${plural(above, "more purchase")} from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
+      t.count ? h("p", { class: "card-note" }, `Purchases of ${dollars(e.receipt_needed_from)} or more need a receipt.` + (above ? ` ${above} more from this month ${above === 1 ? "is" : "are"} under Waiting for you.` : "")) : null,
       e.rows.length ? (rest.length ? shortTable({ columns, rows: rest }, 12, "purchase") : null)
         : empty("No purchases this month", "Costs paid straight from a bank or card account show here with their receipts. Supplier bills are under Bills."));
     // On a phone the list that holds the New expense button is far down the page, so the button stands under the top card.
