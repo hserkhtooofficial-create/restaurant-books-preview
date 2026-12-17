@@ -5692,7 +5692,7 @@ function statements(list, accounts, one, acts) {
     list.length ? shortTable({
       stack: true,
       columns: [
-        { label: "Period ending", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
+        { label: "Period end", wide: true, cell: (r) => h("a", { class: "rowlink", href: link(["reconciliation", r.account, String(r.recon_id)]) }, shortDate(r.statement_end)) },
         one ? null : { label: "Account", cell: (r) => h("span", { class: "nowrap" }, title(r.account)) },
         // On one account's page the account name would repeat on every row, so the phone's grey line names the figure instead.
         one ? { label: "", phoneSub: true, cell: () => "Closing balance" } : null,
