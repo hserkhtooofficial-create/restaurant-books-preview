@@ -3550,6 +3550,22 @@ a.card-link svg { transform: translateX(4px); }
   .acct-group ul.plist > li > .sub { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
+/* Pass 55: the note under a report starts on the card's own edge, the same line as the period caption above the tabs,
+   rather than 4px inside it. */
+.report-aside > p { padding: 0; }
+/* Pass 55: Transactions on a wide computer. The accounts no longer hold their whole list on one line at the cost of the
+   description: a payee's name ("Check 2595 cleared, Maria Lopez") stays on one line. The Status column is gone (it stood
+   empty on nearly every row); a draft's pill sits beside its description instead. */
+@media (min-width: 1280px) {
+  .ledger-card table.ledger td.c-what { min-width: 330px; }
+}
+/* A draft's pill sits on the description's line, after its words. */
+.cw2-top { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; }
+.cw2-top > .clip { min-width: 0; }
+.cw2-top > .badge { flex: none; }
+table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-card table.ledger .cw2-top > .clip { white-space: normal; overflow: visible; }
+
 </style>
 </head>
 <body>
@@ -4399,8 +4415,8 @@ function overviewHero(d, asOfDay, reconciled) {
   // Last month at the same point: the same day of the month, or its last day when it was shorter.
   // A finished month is set against the whole of last month (October's 31st counts against a 30-day November).
   const at = (v) => (v.length ? v[(asOfDay ? Math.min(day, v.length) : v.length) - 1] : null);
-  const span = asOfDay ? `${mon} 1–${day}` : month;
-  const pspan = asOfDay ? `${pmon} 1–${Math.min(day, prevSales.length || day)}` : MONTHS[Number(prevKey.slice(5, 7)) - 1];
+  const span = asOfDay ? `${mon} 1 to ${day}` : month;
+  const pspan = asOfDay ? `${pmon} 1 to ${Math.min(day, prevSales.length || day)}` : MONTHS[Number(prevKey.slice(5, 7)) - 1];
   const pSales = at(prevSales), pNet = at(prevNet), pCosts = pSales != null && pNet != null ? pSales - pNet : null;
   const has = prevSales.length && prevSales[prevSales.length - 1] > 0;
   let cmp = null;
@@ -4878,7 +4894,10 @@ function touched(list, keep = 2) {
   // A bank or card account leads, since the signed amount beside the entry is that account's money in or out.
   const all = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
   const names = all.filter((n) => n.includes("••")).concat(all.filter((n) => !n.includes("••")));
-  return names.length <= keep ? names.join(", ") : `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
+  if (names.length <= keep) return names.join(", ");
+  // Two long names would push the line past a column's width: the second folds into the count instead.
+  while (keep > 1 && names.slice(0, keep).join(", ").length > 42) keep -= 1;
+  return `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
 }
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
     the entry's total. A payout net of fees shows what reached the bank, not the sales before the fees. */
@@ -4925,9 +4944,9 @@ function transactions(route) {
           // Like the phone's day headings: the date shows once, on the first entry of its day.
           { label: "Date", cls: "c-date", cell: (v, i) => i && rowsShown[i - 1].date === v.date ? "" : shortDate(v.date, state.month.slice(0, 4)) },
           // On a narrower computer the accounts sit under the description, so each entry keeps two even lines and the amount its room.
-          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "cw2" }, h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, "")), h("span", { class: "cw2-sub mid-acc" }, touched(v.accounts).replace(/ ••/g, "\u00a0••")))) },
-          { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
-          rows.some(entryState) ? { label: "Status", cls: "c-st", cell: (v) => entryState(v) } : null,
+          { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "cw2" }, h("span", { class: "cw2-top" }, h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, "")), entryState(v)), h("span", { class: "cw2-sub mid-acc" }, touched(v.accounts).replace(/ ••/g, "\u00a0••")))) },
+          { label: "Accounts", cls: "c-acc", cell: (v) => h("span", { title: String(v.accounts || "").split(" · ").filter(Boolean).map(shortAccount).join(", ") }, touched(v.accounts).replace(/ ••/g, "\u00a0••")) },
+          // A draft says so beside its description: a Status column would stand empty on nearly every row.
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
           (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
         narrowOnly(rowList(days.flatMap((g) => [{ day: shortDate(g.date, state.month.slice(0, 4)) }, ...g.rows.map((v) => ({ href: withEntry(v.no), lead: originTile(v.origin), cls: "entry",
@@ -6066,7 +6085,7 @@ function reportHero(r, label, ov) {
     else if (ov.daily && ov.daily.prev_sales && ov.daily.prev_sales.length) {
       const ps = ov.daily.prev_sales, pn = ov.daily.prev || [], day = Math.min(Number(ov.as_of.slice(8, 10)), ps.length);
       pIncome = ps[day - 1]; pCosts = pn.length ? ps[day - 1] - pn[day - 1] : null;
-      pspan = `${prevName.slice(0, 3)} 1–${day}`;
+      pspan = `${prevName.slice(0, 3)} 1 to ${day}`;
     }
   }
   const net = r.net_income;
