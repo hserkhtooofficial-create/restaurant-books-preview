@@ -3492,6 +3492,18 @@ a.card-link svg { transform: translateX(4px); }
 .acct-sum .as-strip .hs-key.rows .hk { padding-block: 0; white-space: nowrap; }
 .acct-sum .as-strip .hs-key.rows .hp, .acct-sum .as-strip .hs-key.rows .hv { min-width: 0; text-align: left; }
 .acct-sum .as-strip .hs-key.rows .hp { order: 3; }
+/* A narrower computer screen: who they are becomes one line across the top of the card (avatar, email and the three facts
+   side by side), and the two figures share the row under it, so nothing in the card has to be cut short. */
+@media screen and (min-width: 861px) and (max-width: 1199px) {
+  .acct-sum .as-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .acct-sum .as-col:first-child { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: var(--s5); padding-bottom: var(--s5); border-bottom: 1px solid var(--divider); }
+  .acct-sum .as-col:first-child .as-k { display: none; }
+  .acct-sum .as-col:first-child .as-who { margin: 0; height: auto; flex: 1 1 auto; }
+  .acct-sum .as-col:first-child .as-facts { margin: 0; display: flex; gap: var(--s6); flex: none; }
+  .acct-sum .as-col:first-child .as-facts > div { border: 0; padding: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .acct-sum .as-col:first-child .as-facts dd { text-align: left; }
+  .acct-sum .as-col:nth-child(2) { border-left: 0; }
+}
 
 </style>
 </head>
