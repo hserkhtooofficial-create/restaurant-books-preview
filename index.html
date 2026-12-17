@@ -3646,6 +3646,8 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
 /* The business page's year track uses the same key marks and warning colour as the Months strip and every top card: round dots, orange for a month waiting to close. */
 .yt-sw { width: 8px; height: 8px; border-radius: 50%; }
 .yt-due .yt-bar, .yt-due .yt-sw { background: #f79009; box-shadow: none; }
+/* A month under way is the same solid blue on the Months strip as on the business page's year track. */
+.close-strip .open .rtl-bar, .close-key .open .rtl-sw { background: var(--accent); box-shadow: none; }
 
 </style>
 </head>
