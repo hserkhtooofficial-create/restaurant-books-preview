@@ -3545,7 +3545,9 @@ a.card-link svg { transform: translateX(4px); }
 .acct-group > summary .gper { display: none; }
 @media (max-width: 860px) {
   .acct-group[open] > summary .gper { display: inline; margin-left: auto; color: var(--muted); font-weight: 400; font-size: var(--f-sm); }
-  .acct-group .plist > li { padding-left: calc(var(--s4) + 16px + var(--s3) + 10px + var(--s3)); }
+  .acct-group .plist > li { --gin: calc(var(--s4) + 16px + var(--s3) + 10px + var(--s3)); padding-left: var(--gin); background-size: calc(100% - var(--gin)) 1px; }
+  /* A bank account's grey line (bank, card digits, number) wraps under itself rather than being cut short. */
+  .acct-group ul.plist > li > .sub { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
 </style>
