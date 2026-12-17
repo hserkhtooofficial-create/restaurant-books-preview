@@ -3540,6 +3540,13 @@ a.card-link svg { transform: translateX(4px); }
 }
 /* Pass 52: with the tie in the top card, the matching lists take the full width, not the width of their content */
 @media screen and (min-width: 861px) { .stmt-work.stmt-work:has(> .stmt-main:not(:empty) + section.narrow-only) { align-items: stretch; } }
+/* Pass 54: chart of accounts on a phone. An open group says what its balances are where the count was, and its accounts
+   start exactly under the group's name (padding, chevron, gap, dot, gap), not a little to the left of it. */
+.acct-group > summary .gper { display: none; }
+@media (max-width: 860px) {
+  .acct-group[open] > summary .gper { display: inline; margin-left: auto; color: var(--muted); font-weight: 400; font-size: var(--f-sm); }
+  .acct-group .plist > li { padding-left: calc(var(--s4) + 16px + var(--s3) + 10px + var(--s3)); }
+}
 
 </style>
 </head>
@@ -6933,6 +6940,13 @@ function accountSettings(r) {
         : { title: r.active ? "Set aside" : "Use again", sub: r.active ? "Hide it from the lists you pick accounts from" : "It's set aside now", onclick: () => setAsideDialog(r) },
     ]));
 }
+/** The financial year that today falls in, named as the reports name it ("FY2027 to date"), for balances counted since it began. */
+function fyToDate() {
+  const ys = (company() || {}).year_starts || 1;
+  const [y, m] = today().split("-").map(Number);
+  const start = m >= ys ? y : y - 1;
+  return `${ys === 1 ? start : `FY${start + 1}`} to date`;
+}
 function groupsOf(accounts, open) {
   const out = [];
   for (const kind of ["asset", "liability", "equity", "revenue", "expense"]) {
@@ -6942,7 +6956,9 @@ function groupsOf(accounts, open) {
     const whole = rows.reduce((t, a) => t + Math.max(a.balance || 0, 0), 0);
     out.push(h("details", { class: "acct-group", "data-kind": kind, open: open && open.has(kind) ? true : null },
       h("summary", {}, chevron(), h("span", { class: `gdot t-m${["asset", "liability", "equity", "revenue", "expense"].indexOf(kind)}`, "aria-hidden": "true" }), kind === "revenue" && !sellsOverCounter() ? "Income (revenue)" : CLASS[kind],
-        h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`)),
+        h("span", { class: "count" }, inUse === rows.length ? `${rows.length}` : `${inUse} in use of ${rows.length}`),
+        // Open on a phone, where the list has no column heads, the count gives way to what the balances are.
+        h("span", { class: "gper" }, kind === "revenue" || kind === "expense" ? fyToDate() : `On ${shortDate(today())}`)),
       table({ stack: true, columns: [
         { label: "No.", cell: (a) => a.code },
         { label: "Name", wide: true, cell: (a) => h("div", { class: "namebar" }, h("div", {}, h("a", { class: "rowlink", href: link(["reports", "account", a.code], kind === "revenue" || kind === "expense" ? { period: "ytd" } : {}) }, (/^(.+?) \(([^()]+)\)$/.exec(a.title || "") || [, a.title])[1]),
@@ -6951,7 +6967,7 @@ function groupsOf(accounts, open) {
           a.role ? h("span", { class: "sub" }, "Receives each closed year's profit") : null),
           shareBar(a.balance || 0, whole, ({ asset: "what it owns", liability: "what it owes", equity: "the owner's stake", revenue: sellsOverCounter() ? "sales" : "income", expense: "costs" })[kind])) },
         inUse < rows.length && { label: "Status", cell: (a) => a.active ? null : badge("plain", "Set aside") },
-        { label: kind === "revenue" || kind === "expense" ? "This year" : `On ${shortDate(today())}`, num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
+        { label: kind === "revenue" || kind === "expense" ? fyToDate() : `On ${shortDate(today())}`, num: true, primary: true, cell: (a) => amount(a.balance || 0, { blankZero: !a.active }) },
       ], rows })));
   }
   return out;
