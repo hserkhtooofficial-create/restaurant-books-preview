@@ -7715,7 +7715,7 @@ function tradeDoc(t, route, no) {
         h("header", {}, h("h2", { id: "h-lines" }, "Line items")),
         table({
           columns: [
-            { label: "Description", cell: (l) => [l.description, h("span", { class: "sub" }, shortAccount(l.account_title))] },
+            { label: "Description", wrap: true, cell: (l) => [l.description, h("span", { class: "sub" }, shortAccount(l.account_title))] },
             // Every money figure carries its dollar sign, as the lists and reports do.
             { label: "Amount", num: true, cell: (l) => dollars(l.amount) },
           ],
