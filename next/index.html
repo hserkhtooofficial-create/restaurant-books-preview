@@ -6145,10 +6145,13 @@ function reports(route) {
       h("tr", { class: "grand" }, h("td", {}, r.net_income < 0 ? "Loss for the period" : "Profit for the period"), h("td", { class: "num" + (r.net_income < 0 ? " loss" : "") }, amount(r.net_income)), shareCell(r.net_income), cmpCells(r.net_income, p && p.net_income)),
     ])))]; });
   } else if (kind === "balance") {
-    screen("the report", () => Promise.all([api("/api/report/balance", params), priorOf("/api/report/balance")]), ([r, p]) => {
+    // A month under way sets no column beside it, but its hero still shows how far what the business owns has moved since the last month end.
+    const lastEnd = which === "month" && !before && state.month > monthSpan().first ? monthRange(addMonths(state.month, -1)) : null;
+    screen("the report", () => Promise.all([api("/api/report/balance", params), priorOf("/api/report/balance"), lastEnd ? api("/api/report/balance", { company: state.company, ...lastEnd }).catch(() => null) : null]), ([r, p, q]) => {
       prior = p;
       const ties = r.total_assets === r.total_liabilities + r.total_equity;
-      return [tabs, worthHero(r.total_assets, r.total_liabilities, ties, undefined, p ? [r.total_assets - p.total_assets, `since ${prevHead}`] : null), work(h("section", { class: "card" }, sheet([
+      const was = p || q, wasHead = p ? prevHead : q ? shortDate(lastEnd.to) : "";
+      return [tabs, worthHero(r.total_assets, r.total_liabilities, ties, undefined, was ? [r.total_assets - was.total_assets, `since ${wasHead}`] : null), work(h("section", { class: "card" }, sheet([
         lines("What the business owns", pair(r.assets, p && p.assets), r.total_assets, "Total assets"),
         lines("What the business owes", pair(r.liabilities, p && p.liabilities), r.total_liabilities, "Total liabilities"),
         h("tr", { class: "section" }, h("td", { colspan: span() }, "Owner's stake")),
