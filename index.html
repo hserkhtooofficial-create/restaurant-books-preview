@@ -3450,6 +3450,21 @@ a.card-link svg { transform: translateX(4px); }
   .acct-split table.ledger td.c-acc { font-size: 0.875rem; }
 }
 
+/* Pass 48: a plain fact in a headline card's foot line takes a neutral dot, so it reads as information, not a warning. */
+.rtl-status.info .rtl-ic { background: var(--divider); }
+.rtl-status.info .rtl-ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #64748b); }
+
+/* Pass 48: a page's quiet closing action (Reopen statement) starts on the cards' left edge, not its padding's. */
+.pageactions > .btn.quiet:only-child { margin-left: calc(-1 * var(--s2)); }
+@media (max-width: 860px) { .pageactions > .btn.quiet:only-child { margin-left: 0; } }
+/* Pass 48: a day heading's own bottom border is the line above its first row, so that row draws none (it left a notch) */
+.rows > li.rday + li > .row { background-image: none; box-shadow: none; }
+/* Pass 48: the side list of invoices or bills is wide enough for a long name on one line (Aurora Chamber of Commerce wrapped) */
+@media screen and (min-width: 1120px) {
+  .trade-workspace { grid-template-columns: minmax(290px, 1fr) minmax(0, 1.65fr); }
+  .trade-pane-party { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
+
 </style>
 </head>
 <body>
@@ -5467,7 +5482,8 @@ function bankStanding(bank, to) {
 /** One line of status: a green tick when all is well, an amber dot when something waits, the words beside it, and a
     chevron when it opens the place to act. */
 function statusLine(ok, text, href) {
-  return h(href ? "a" : "div", { class: "rtl-status " + (ok ? "ok" : "warn"), href: href || null },
+  // ok null is a plain fact for the foot of a headline card (a neutral dot): nothing to fix and nothing finished.
+  return h(href ? "a" : "div", { class: "rtl-status " + (ok == null ? "info" : ok ? "ok" : "warn"), href: href || null },
     h("span", { class: "rtl-ic", "aria-hidden": "true" }, ok ? icon(TICK_PATH) : h("i")), h("span", {}, text),
     href ? h("span", { class: "rtl-go", "aria-hidden": "true" }, icon(CHEVRON)) : null);
 }
@@ -5531,7 +5547,13 @@ function statements(list, accounts, one, acts) {
 
 function reconDetail(account, id) {
   frame("Statement", "", false);
-  screen("the reconciliation", () => api("/api/recon", { company: state.company, id }), (r) => {
+  screen("the reconciliation", async () => {
+    const r = await api("/api/recon", { company: state.company, id });
+    // A finished statement lists what cleared on it, as a reconciliation report does: the bank's lines for the statement's month.
+    r.cleared = r.status === "complete" ? (await api("/api/bank/txns", { company: state.company, account, from: r.statement_end.slice(0, 8) + "01", to: r.statement_end })
+      .catch(() => [])).filter((t) => t.status === "posted" && t.kind === "activity") : [];
+    return r;
+  }, (r) => {
     const done = r.status === "complete";
     // A short title ("December statement") leaves the business chip room; the date and year are in the headline below.
     frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)}, ${done ? "reconciled" : "in progress"}`, false);
@@ -5610,9 +5632,35 @@ function reconDetail(account, id) {
           outItems.some((o) => o.later) ? { label: "Afterwards", cls: "c-st", cell: (o) => o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : "" } : null,
           { label: "Amount", num: true, cell: (o) => flow(o.amount) }].filter(Boolean), outItems, (o) => withEntry(o.voucher_no)),
         narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
+          // Line 2 holds the date and reference on the left and, under the amount, whether it reached the bank afterwards.
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
-            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(", "),
-            amount: flow(o.amount) }; })))) : null),
+            sub: [shortDate(o.date, r.statement_end.slice(0, 4)), p.what].filter(Boolean).join(", "),
+            amount: flow(o.amount), flag: o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : null }; })))) : null,
+      r.cleared.length ? (() => {
+        const signed = (t) => (card ? -t.amount : t.amount), net = r.cleared.reduce((n, t) => n + signed(t), 0);
+        const sub = (t) => { const p = bankPayee(t); return p.what || (p.isCheck ? "Paper check" : t.booked_to ? shortAccount(t.booked_to) : ""); };
+        const box = h("div", { class: "wide-only" });
+        const draw = (all) => box.replaceChildren(deskTable([
+          { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, r.statement_end.slice(0, 4)) },
+          { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", { class: "clip" }, bankPayee(t).name)) },
+          { label: "Detail", cls: "c-acc", cell: (t) => h("span", { class: "muted" }, sub(t)) },
+          { label: "Amount", num: true, cell: (t) => flow(signed(t)) }], all ? r.cleared : r.cleared.slice(0, 8), (t) => t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null),
+          !all && r.cleared.length > 10 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${r.cleared.length} lines`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+        draw(r.cleared.length <= 10);
+        return h("section", { class: "card", "aria-labelledby": "h-clr" },
+          h("header", {}, h("h2", { id: "h-clr" }, "On this statement", h("span", { class: "count" }, String(r.cleared.length))),
+            h("span", { class: "muted small" }, `From ${dollars(r.statement_balance - (card ? -net : net))} on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`)),
+          box,
+          // A phone shows the same rows as every bank list (avatar, name, date and detail), the first six, then all on a tap.
+          (() => { const pbox = h("div", { class: "narrow-only" });
+            // Grouped under day headings, as the account's own list is, so line 2 has room for the whole detail.
+            const pdraw = (all) => pbox.replaceChildren(rowList((all ? r.cleared : r.cleared.slice(0, 6)).flatMap((t, i, xs) => [
+              i === 0 || xs[i - 1].date !== t.date ? { day: shortDate(t.date, r.statement_end.slice(0, 4)) } : null,
+              { href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null, lead: avatar(bankPayee(t).name), title: bankPayee(t).name, sub: sub(t), amount: flow(signed(t)) }].filter(Boolean))),
+              !all ? h("button", { class: "more-row", type: "button", onclick: () => pdraw(true) }, `Show all ${r.cleared.length} lines`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            pdraw(r.cleared.length <= 8); return pbox; })(),
+          h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(net)));
+      })() : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
       r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" + (r.difference ? " narrow-only" : "") }, h("header", {}, h("h2", {}, "How the balances tie")),
@@ -7063,14 +7111,16 @@ function sales(route) {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
     // Sales that didn't come through a channel (an invoiced catering job, say) are in the month's total but not here; say so.
     const outside = ov ? ov.revenue - sum("net_sales") : 0;
-    const heroNote = outside > 0 ? `Plus ${dollars(outside)} invoiced, for ${dollars(ov.revenue)} in all` : chs.length < 2 ? "After discounts and refunds" : null;
+    // Sales from outside the channels go in the card's foot line, where every headline card keeps its one closing fact.
+    const heroFoot = outside > 0 ? h("div", { class: "rtl" }, statusLine(null, `Plus ${dollars(outside)} invoiced, for ${dollars(ov.revenue)} in all sales`)) : null;
+    const heroNote = !heroFoot && chs.length < 2 ? "After discounts and refunds" : null;
     return [
       chs.length ? h("div", { class: "metrics" },
         // Sales on the left, the share kept in fees on the right, and each channel's share under them. The channels' own
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }), foot: heroFoot })) : null,
       // Where the month's channel money went: fees kept, paid to the bank, and still held. The list below splits the last by channel.
       chs.length ? stats([["Fees", sum("costs"), "Kept by the services"], ["Paid out", sum("paid_out"), "To your bank, with tax and tips"],
         sum("holding") ? ["Waiting to pay out", sum("holding"), asOf(to) < to ? "Held by the services today" : "Held at month end"] : null]) : null,
@@ -7413,7 +7463,13 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "warn"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)),
+      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "warn"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`],
+        // When everything open falls in one due-date group the strip would be one bar, so a computer's wide card says when
+        // the next one is due and since when one has been open instead of ending in empty space.
+        below: agingStrip(live, asOf(to)) || ((open) => open.length ? heroFacts([
+          ["Next due", ((d) => d ? shortDate(d, state.month.slice(0, 4)) : "No date")(open.map((d) => d.due_on).filter(Boolean).sort()[0])],
+          ["Open since", shortDate(open.map((d) => d.issued_on).sort()[0], state.month.slice(0, 4))]]) : null)(
+          live.filter((d) => d.owed > 0 && d.status !== "void")),
         // The amounts are in the key; the line says how far behind the oldest one is.
         foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
           late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
@@ -7582,7 +7638,7 @@ function tradeDoc(t, route, no) {
         h("header", {}, h("h2", { id: "h-pay" }, "Payments"), h("span", { class: "muted small" }, d.payments.some((p) => p.paid_on > asOf(to)) ? `${dollars(d.paid)} by ${shortDate(asOf(to))}` : d.payments.length > 1 ? `${d.payments.length} payments` : "")),
         d.payments.length ? table({ stack: true,
           columns: [
-            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${p.account_title}, after ${shortDate(asOf(to))}` : `${p.account_title}`)], wide: true },
+            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${shortAccount(p.account_title)}, after ${shortDate(asOf(to))}` : shortAccount(p.account_title))], wide: true },
             { label: "Entry", stackLabel: true, cell: (p) => h("a", { href: withEntry(p.voucher_no) }, `Entry ${p.voucher_no}`) },
             { label: "Amount", num: true, cell: (p) => (p === d.payments[0] ? dollars : money)(p.amount) },
           ],
