@@ -3505,6 +3505,18 @@ a.card-link svg { transform: translateX(4px); }
   .acct-sum .as-col:nth-child(2) { border-left: 0; }
 }
 
+/* Bill and invoice summary: on a phone the facts stay one list; on a computer they run across the card in even cells. */
+.trade-summary .trade-facts > div { display: contents; }
+@media screen and (min-width: 861px) {
+  .trade-summary .trade-facts { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin-top: var(--s5); padding-top: 0; border-top: 1px solid var(--divider); }
+  .trade-summary .trade-facts > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: var(--s4) var(--s5) 0; }
+  .trade-summary .trade-facts > div:first-child { padding-left: 0; }
+  .trade-summary .trade-facts > div + div { border-left: 1px solid var(--divider); }
+  .trade-summary .trade-facts > .tf-note { grid-column: span 2; }
+  .trade-summary .trade-facts dt { font-size: var(--f-sm); color: var(--muted); line-height: 20px; white-space: nowrap; }
+  .trade-summary .trade-facts dd { font-weight: 500; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
 </style>
 </head>
 <body>
@@ -7690,11 +7702,12 @@ function tradeDoc(t, route, no) {
         d.status !== "void" && pct > 0 ? h("div", { style: "margin-top:16px" }, h("div", { class: "progress", role: "img", "aria-label": `${pct}% paid` }, h("span", { style: `width:${pct}%` }))) : null,
         h("dl", { class: "kv trade-facts" },
           // The number is the page's title, so the facts start with the dates.
-          h("dt", {}, "Issued"), h("dd", {}, longDate(d.issued_on)),
-          h("dt", {}, "Due"), h("dd", {}, longDate(d.due_on)),
+          // Each fact is its own pair, so a computer can lay them side by side across the card while a phone keeps one list.
+          h("div", {}, h("dt", {}, "Issued"), h("dd", {}, longDate(d.issued_on))),
+          h("div", {}, h("dt", {}, "Due"), h("dd", {}, longDate(d.due_on))),
           // A note that only repeats a line item ("Catering, 75 guests") isn't shown twice.
-          d.memo && !(d.lines || []).some((l) => String(l.description || "").toLowerCase().startsWith(d.memo.toLowerCase())) ? [h("dt", {}, "Note"), h("dd", {}, d.memo)] : null,
-          h("dt", {}, "In the books"), h("dd", {}, h("a", { href: withEntry(d.voucher_no) }, `Entry ${d.voucher_no}`), d.voided_by_no ? [", voided by ", h("a", { href: withEntry(d.voided_by_no) }, `entry ${d.voided_by_no}`)] : null)),
+          d.memo && !(d.lines || []).some((l) => String(l.description || "").toLowerCase().startsWith(d.memo.toLowerCase())) ? h("div", { class: "tf-note" }, h("dt", {}, "Note"), h("dd", {}, d.memo)) : null,
+          h("div", {}, h("dt", {}, "In the books"), h("dd", {}, h("a", { href: withEntry(d.voucher_no) }, `Entry ${d.voucher_no}`), d.voided_by_no ? [", voided by ", h("a", { href: withEntry(d.voided_by_no) }, `entry ${d.voided_by_no}`)] : null))),
         d.owed > 0 && !viewOnly() ? h("div", { class: "actions docactions" },
           h("button", { class: "btn primary", type: "button", onclick: () => payDialog(t, d) }, t.payVerb),
           d.paid === 0 ? moreButton([[`Void ${t.one}`, () => voidDialog(t, d), "danger"]], `${t.One} ${d.reference}`) : null) : null)),
