@@ -3574,8 +3574,14 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
 /* Pass 57: the close checklist's summary never leaves two words alone on a second line. */
 .checklist .cl-head p { text-wrap: balance; }
 
-/* Pass 58, wide screen: a description too long for its column wraps into two even lines, not one long line and a stub. */
-@media (min-width: 861px) { .ledger-card table.ledger .cellwho > .clip { text-wrap: balance; } }
+/* Pass 58, wide screen: every entry is one row tall. The description takes the room the other columns leave, and the rare
+   one too long for it ends in an ellipsis, with the whole text on hover and on the entry's own page. */
+@media (min-width: 861px) {
+  .ledger-card table.ledger td.c-what.c-fill:has(.cw2-top) { width: 100%; max-width: 0; }
+  .ledger-card table.ledger td.c-fill .cw2, .ledger-card table.ledger td.c-fill .cw2-top { min-width: 0; }
+  .ledger-card table.ledger td.c-fill .cw2-top > .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ledger-card table.ledger td.c-fill .cw2-top > .badge { flex: none; }
+}
 
 </style>
 </head>
