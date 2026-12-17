@@ -7632,7 +7632,7 @@ function tradeDoc(t, route, no) {
         h("header", {}, h("h2", { id: "h-pay" }, "Payments"), h("span", { class: "muted small" }, d.payments.some((p) => p.paid_on > asOf(to)) ? `${dollars(d.paid)} by ${shortDate(asOf(to))}` : d.payments.length > 1 ? `${d.payments.length} payments` : "")),
         d.payments.length ? table({ stack: true,
           columns: [
-            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${p.account_title}, after ${shortDate(asOf(to))}` : `${p.account_title}`)], wide: true },
+            { label: "Date", cell: (p) => [longDate(p.paid_on), h("span", { class: "sub" }, p.paid_on > asOf(to) ? `${shortAccount(p.account_title)}, after ${shortDate(asOf(to))}` : shortAccount(p.account_title))], wide: true },
             { label: "Entry", stackLabel: true, cell: (p) => h("a", { href: withEntry(p.voucher_no) }, `Entry ${p.voucher_no}`) },
             { label: "Amount", num: true, cell: (p) => (p === d.payments[0] ? dollars : money)(p.amount) },
           ],
