@@ -5671,8 +5671,7 @@ function reconDetail(account, id) {
                 return r.cleared.length ? heroFacts([
                   [`Balance on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`, h("span", { class: "num" }, dollars(open))],
                   [card ? "Charges" : "Deposits", h("span", { class: "num" }, dollars(card ? minus : plus))],
-                  [card ? "Payments" : "Withdrawals", h("span", { class: "num" }, dollars(card ? plus : minus))],
-                  ["Lines this month", String(r.cleared.length)]]) : null; })()
+                  [card ? "Payments" : "Withdrawals", h("span", { class: "num" }, dollars(card ? plus : minus))]]) : null; })()
               : partsStrip([
               { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
               { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
@@ -5739,7 +5738,7 @@ function reconDetail(account, id) {
         draw(r.cleared.length <= 10);
         return h("section", { class: "card", "aria-labelledby": "h-clr" },
           h("header", {}, h("h2", { id: "h-clr" }, "On this statement", h("span", { class: "count" }, String(r.cleared.length))),
-            h("span", { class: "muted small" }, `From ${dollars(r.statement_balance - (card ? -net : net))} on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`)),
+            h("span", { class: "muted small" + (!r.difference && !outIn && !outOut ? " narrow-only" : "") }, `From ${dollars(r.statement_balance - (card ? -net : net))} on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`)),
           box,
           // A phone shows the same rows as every bank list (avatar, name, date and detail), the first six, then all on a tap.
           (() => { const pbox = h("div", { class: "narrow-only" });
