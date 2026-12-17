@@ -4896,7 +4896,7 @@ function touched(list, keep = 2) {
   const names = all.filter((n) => n.includes("••")).concat(all.filter((n) => !n.includes("••")));
   if (names.length <= keep) return names.join(", ");
   // Two long names would push the line past a column's width: the second folds into the count instead.
-  while (keep > 1 && names.slice(0, keep).join(", ").length > 40) keep -= 1;
+  while (keep > 1 && names.slice(0, keep).join(", ").length > 42) keep -= 1;
   return `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
 }
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
