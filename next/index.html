@@ -3464,6 +3464,27 @@ a.card-link svg { transform: translateX(4px); }
   .trade-workspace { grid-template-columns: minmax(290px, 1fr) minmax(0, 1.65fr); }
   .trade-pane-party { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }
+/* A customer's or supplier's account on a computer: one card, three even columns split by hairlines, each a small label,
+   a headline line of the same height and three facts on shared rows, then the due-date strip and one status line. */
+.acct-sum { padding: 0; }
+.acct-sum .as-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); }
+.acct-sum .as-col { min-width: 0; padding: var(--s5) var(--s6) var(--s4); display: flex; flex-direction: column; }
+.acct-sum .as-col + .as-col { border-left: 1px solid var(--divider); }
+.acct-sum .as-k { font-size: var(--f-sm); font-weight: 500; color: var(--muted); line-height: 20px; }
+.acct-sum .as-v, .acct-sum .as-who { height: 48px; display: flex; align-items: center; margin-top: 6px; min-width: 0; }
+.acct-sum .as-v { font: 600 2rem/1 var(--font-display); letter-spacing: -0.025em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+.acct-sum .as-v .c { font-size: 0.62em; color: var(--muted); letter-spacing: 0; }
+.acct-sum .as-who { gap: var(--s3); }
+.acct-sum .as-who .avatar { width: 40px; height: 40px; font-size: 14px; flex: none; }
+.acct-sum .as-mail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
+.acct-sum .as-facts { margin: var(--s4) 0 0; padding: 0; }
+.acct-sum .as-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding: 9px 0; border-top: 1px solid var(--divider); font-size: var(--f-sm); line-height: 20px; }
+.acct-sum .as-facts dt { color: var(--muted); white-space: nowrap; }
+.acct-sum .as-facts dd { margin: 0; color: var(--ink); font-weight: 500; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acct-sum .as-facts dd.warn { color: var(--bad); }
+.acct-sum .as-strip { padding: var(--s4) var(--s6); border-top: 1px solid var(--divider); }
+.acct-sum .as-strip > * { margin: 0; }
+.acct-sum .as-foot { padding: 12px var(--s6); border-top: 1px solid var(--divider); }
 
 </style>
 </head>
@@ -7478,7 +7499,7 @@ function trade(route) {
         { noteFirst: true, below: ((settled) => settled.length ? heroFacts([
           ["Last paid", ((iso) => iso.slice(0, 4) === state.month.slice(0, 4) ? shortDate(iso, iso.slice(0, 4))
             : new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }))(settled.reduce((m, d) => d.last_paid_on > m ? d.last_paid_on : m, ""))],
-          ["Pays in", `${Math.round(settled.reduce((n, d) => n + daysBetween(d.issued_on, d.last_paid_on), 0) / settled.length)} days`],
+          [t.party === "customer" ? "Pays in" : "You pay in", `${Math.round(settled.reduce((n, d) => n + daysBetween(d.issued_on, d.last_paid_on), 0) / settled.length)} days`],
           ["On time", `${settled.filter((d) => !d.due_on || d.last_paid_on <= d.due_on).length} of ${settled.length}`]]) : null)(
           docs.filter((d) => d.status === "paid" && d.last_paid_on && d.issued_on)) }) : null);
     if (showParties) {
@@ -7571,7 +7592,47 @@ function trade(route) {
         }
       });
     }
-    return [...[head].flat(), summary, docList];
+    if (!who) return [...[head].flat(), summary, docList];
+    // On a computer one card holds the whole account, in three even columns: who they are, what is open now and how
+    // they have paid, each a headline over three facts on one shared set of lines, so no part of the card is left blank.
+    // A phone keeps its own stack of cards.
+    head[1].classList.add("narrow-only");
+    summary.classList.add("narrow-only");
+    const yr = state.month.slice(0, 4);
+    const monthYear = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    const sayDate = (iso) => iso ? shortDate(iso, yr) : "—";
+    const open = live.filter((d) => d.owed > 0).sort((a, b) => (a.due_on || "9").localeCompare(b.due_on || "9"));
+    const settled = docs.filter((d) => d.status === "paid" && d.last_paid_on && d.issued_on);
+    const byIssue = live.slice().sort((a, b) => a.issued_on.localeCompare(b.issued_on));
+    const lastDoc = byIssue[byIssue.length - 1];
+    const lastPaid = settled.reduce((m, d) => d.last_paid_on > m ? d.last_paid_on : m, "");
+    const oldestLate = late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0);
+    const facts = (rows) => h("dl", { class: "as-facts" }, rows.map(([k, v, tone]) => h("div", {}, h("dt", {}, k), h("dd", { class: tone || null }, v))));
+    const col = (label, top, rows, cls) => h("div", { class: "as-col" + (cls ? " " + cls : "") }, h("div", { class: "as-k" }, label), top, facts(rows));
+    const strip = open.length ? agingStrip(live, asOf(to)) : null;
+    const acct = h("section", { class: "card acct-sum wide-only", "aria-label": `${who.name}'s account` },
+      h("div", { class: "as-cols" },
+        col(t.Party, h("div", { class: "as-who" }, avatar(who.name), h("span", { class: "as-mail" }, who.email || "No email on file")), [
+          ["Terms", t.terms(who.terms_days)],
+          [`${t.Party} since`, byIssue.length ? monthYear(byIssue[0].issued_on) : "—"],
+          [t.Title, `${live.length} in all`]]),
+        col(owedLabel, h("div", { class: "as-v" }, figure(owed)), open.length ? [
+          [`Open ${t.one}s`, late.length ? `${late.length} of ${openN} past due` : String(openN), late.length ? "warn" : null],
+          late.length ? ["Oldest due", sayDate(late.map((d) => d.due_on).sort()[0]), "warn"] : ["Next due", sayDate(open[0].due_on)],
+          ["Open since", sayDate(open.map((d) => d.issued_on).sort()[0])]] : [
+          [`Open ${t.one}s`, "None"],
+          [`Last ${t.one}`, lastDoc ? sayDate(lastDoc.issued_on) : "—"],
+          ["Its total", lastDoc ? dollars(lastDoc.total) : "—"]], "as-main"),
+        col(`${t.paidWord} to date`, h("div", { class: "as-v" }, figure(docs.reduce((s, d) => s + (d.status === "void" ? 0 : d.paid), 0))), settled.length ? [
+          ["Last paid", lastPaid.slice(0, 4) === yr ? sayDate(lastPaid) : monthYear(lastPaid)],
+          [t.party === "customer" ? "Pays in" : "You pay in", `${Math.round(settled.reduce((n, d) => n + daysBetween(d.issued_on, d.last_paid_on), 0) / settled.length)} days on average`],
+          ["On time", `${settled.filter((d) => !d.due_on || d.last_paid_on <= d.due_on).length} of ${settled.length} ${t.one}s`]] : [
+          ["Last paid", "Not yet"], ["Pays in", "—"], ["On time", "—"]])),
+      strip ? h("div", { class: "as-strip" }, strip) : null,
+      h("div", { class: "as-foot" }, statusLine(open.length ? !oldestLate : true, open.length
+        ? (oldestLate ? `The oldest is ${oldestLate} day${oldestLate === 1 ? "" : "s"} past due` : "None of it is past due")
+        : `Nothing open with ${who.name}`)));
+    return [...head, summary, acct, docList];
   });
 }
 
