@@ -3538,6 +3538,8 @@ a.card-link svg { transform: translateX(4px); }
   .trade-pane { contain: size; align-self: stretch; min-height: min(440px, calc(100dvh - 2 * var(--s4))); }
   .trade-workspace > .trade-detail { align-self: start; }
 }
+/* Pass 52: with the tie in the top card, the matching lists take the full width, not the width of their content */
+@media screen and (min-width: 861px) { .stmt-work.stmt-work:has(> .stmt-main:not(:empty) + section.narrow-only) { align-items: stretch; } }
 
 </style>
 </head>
@@ -6905,8 +6907,8 @@ function accountSettings(r) {
     h("header", {}, h("h2", { id: "h-acct-set" }, "This account")),
     rowList([
       { title: "Name", sub: r.title, cls: "val", onclick: () => renameAccountDialog(r) },
-      r.fixed ? { title: "In use", sub: "The books use this account on their own, so it stays in use." }
-        : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use." }
+      r.fixed ? { title: "In use", sub: "The books use this account on their own, so it stays in use.", cls: "val" }
+        : r.active && !/^[4-9]/.test(String(r.account)) && r.carried_forward !== 0 ? { title: "In use", sub: "It has a balance, so it stays in use.", cls: "val" }
         : { title: r.active ? "Set aside" : "Use again", sub: r.active ? "Hide it from the lists you pick accounts from" : "It's set aside now", onclick: () => setAsideDialog(r) },
     ]));
 }
