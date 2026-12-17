@@ -3604,6 +3604,19 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > :not(.k, .vrow, .n, .hero-facts) { grid-column: 1 / -1; }
 }
 
+/* Pass 60, wide screen: an account's bank lines are one line each. The payee keeps its whole name at its own width, the
+   detail takes what is left and only shortens with "…" when a line is longer than the card, and the date column is no
+   wider than "Dec 10". */
+@media screen and (min-width: 1200px) {
+  .acct-split > section:last-child :is(th, td):first-child { width: 76px; }
+  .acct-split table.ledger :is(th, td).c-what { width: auto; white-space: nowrap; }
+  .acct-split .cellwho > span:last-child { max-width: none; overflow: visible; }
+  .acct-split table.ledger :is(th, td).c-acc { width: 100%; max-width: 0; white-space: nowrap; }
+  .acct-split table.ledger td.c-acc .acc1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-split table.ledger td.c-acc .cellflag { flex-wrap: nowrap; min-width: 0; }
+  .acct-split table.ledger td.c-acc .cellflag > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+}
+
 </style>
 </head>
 <body>
@@ -5506,7 +5519,10 @@ function reconciliation(route) {
             // A line still to match says so once, in its status; its detail is only what the bank told us about it.
             // A line still to match carries its badge in the detail cell, so a status column isn't left blank on every other row.
             { label: "Detail", cls: "c-acc", cell: (t) => { const f = line(t).flag, d = t.status === "posted" && !t.vouchers ? bankPayee(t).what || "" : line(t).sub || "";
-              return f ? h("span", { class: "cellflag" }, f, d ? h("span", {}, d) : null) : d; } },
+              // An account named with its bank in brackets ("Equipment loan (First Mountain Bank)") says the bank already shown
+              // in the page's title, so the detail keeps the account's own name and stays on one line.
+              const dd = typeof d === "string" ? d.replace(/ \([^()]+\)$/, "") : d;
+              return f ? h("span", { class: "cellflag" }, f, dd ? h("span", {}, dd) : null) : h("span", { class: "acc1", title: dd || null }, dd); } },
             { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) }].filter(Boolean)),
           narrowOnly(phoneClip(h("div", { class: "rowclip" }, rowList(byDay.length * 10 > txns.length * 7
           ? txns.map((t) => { const l = line(t); return { ...l, sub: [shortDate(t.date, state.month.slice(0, 4)), l.sub].filter(Boolean).join(", ") }; })
