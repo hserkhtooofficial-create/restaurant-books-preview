@@ -3550,6 +3550,17 @@ a.card-link svg { transform: translateX(4px); }
   .acct-group ul.plist > li > .sub { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
+/* Pass 55: the note under a report starts on the card's own edge, the same line as the period caption above the tabs,
+   rather than 4px inside it. */
+.report-aside > p { padding: 0; }
+/* Pass 55: Transactions on a wide computer. The accounts no longer hold their whole list on one line at the cost of the
+   description: a payee's name ("Check 2595 cleared, Maria Lopez") stays on one line, and only a long list of accounts takes
+   a second line, so most rows keep one even height. */
+@media (min-width: 1280px) {
+  .ledger-card table.ledger td.c-what { min-width: 330px; }
+  .ledger-card table.ledger td.c-acc { white-space: normal; text-wrap: pretty; }
+}
+
 </style>
 </head>
 <body>
@@ -4399,8 +4410,8 @@ function overviewHero(d, asOfDay, reconciled) {
   // Last month at the same point: the same day of the month, or its last day when it was shorter.
   // A finished month is set against the whole of last month (October's 31st counts against a 30-day November).
   const at = (v) => (v.length ? v[(asOfDay ? Math.min(day, v.length) : v.length) - 1] : null);
-  const span = asOfDay ? `${mon} 1–${day}` : month;
-  const pspan = asOfDay ? `${pmon} 1–${Math.min(day, prevSales.length || day)}` : MONTHS[Number(prevKey.slice(5, 7)) - 1];
+  const span = asOfDay ? `${mon} 1 to ${day}` : month;
+  const pspan = asOfDay ? `${pmon} 1 to ${Math.min(day, prevSales.length || day)}` : MONTHS[Number(prevKey.slice(5, 7)) - 1];
   const pSales = at(prevSales), pNet = at(prevNet), pCosts = pSales != null && pNet != null ? pSales - pNet : null;
   const has = prevSales.length && prevSales[prevSales.length - 1] > 0;
   let cmp = null;
@@ -6066,7 +6077,7 @@ function reportHero(r, label, ov) {
     else if (ov.daily && ov.daily.prev_sales && ov.daily.prev_sales.length) {
       const ps = ov.daily.prev_sales, pn = ov.daily.prev || [], day = Math.min(Number(ov.as_of.slice(8, 10)), ps.length);
       pIncome = ps[day - 1]; pCosts = pn.length ? ps[day - 1] - pn[day - 1] : null;
-      pspan = `${prevName.slice(0, 3)} 1–${day}`;
+      pspan = `${prevName.slice(0, 3)} 1 to ${day}`;
     }
   }
   const net = r.net_income;
