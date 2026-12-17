@@ -5684,14 +5684,17 @@ function reconDetail(account, id) {
       h("div", { class: "stmt-work" }, h("div", { class: "stmt-main" },
       r.unmatched_bank.length ? h("section", { class: "card", "aria-labelledby": "h-un" },
         h("header", {}, h("h2", { id: "h-un" }, `Not matched to the books`, h("span", { class: "count" }, String(r.unmatched_bank.length)))),
-        deskTable([
+        // On a wide screen the total sits in the table's own last row, so it lines up under the amounts and not under the buttons.
+          ((wrap) => { const tbl = wrap.querySelector("table"); const unm = r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0);
+            tbl.append(h("tfoot", {}, h("tr", { class: "total" }, h("td", { colspan: "2" }, `Total of ${r.unmatched_bank.length} unmatched`), h("td", { class: "num" }, flow(unm)), viewOnly() ? null : h("td", { class: "c-act" }))));
+            return wrap; })(deskTable([
           { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, r.statement_end.slice(0, 4)) },
           { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", {}, bankPayee(t).name)) },
           { label: "Amount", num: true, cell: (t) => flow(card ? -t.amount : t.amount) },
-          viewOnly() ? null : { label: "", cls: "c-act", cell: (t) => h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }].filter(Boolean), r.unmatched_bank),
+          viewOnly() ? null : { label: "", cls: "c-act", cell: (t) => h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }].filter(Boolean), r.unmatched_bank)),
         narrowOnly(rowList(r.unmatched_bank.map((t) => { const p = bankPayee(t); return { lead: avatar(p.name), title: p.name, sub: longDate(t.date),
           amount: flow(card ? -t.amount : t.amount), flag: viewOnly() ? null : h("button", { class: "btn sm match", type: "button", onclick: () => matchDialog(account, t) }, "Match") }; }))),
-        h("div", { class: "rowfoot" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
+        h("div", { class: "rowfoot narrow-only" }, h("span", {}, `Total of ${r.unmatched_bank.length} unmatched`), flow(r.unmatched_bank.reduce((s, t) => s + (card ? -t.amount : t.amount), 0)))) : null,
       outItems.length ? h("section", { class: "card", "aria-labelledby": "h-out" },
         h("header", {}, h("h2", { id: "h-out" }, `Not at ${bankWord} by ${shortDate(r.statement_end, r.statement_end.slice(0, 4))}`, h("span", { class: "count" }, String(outItems.length)))),
         // The heading already says by when, so the note only says why they matter.
