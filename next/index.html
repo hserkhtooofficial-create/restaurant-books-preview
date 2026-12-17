@@ -3457,6 +3457,8 @@ a.card-link svg { transform: translateX(4px); }
 /* Pass 48: a page's quiet closing action (Reopen statement) starts on the cards' left edge, not its padding's. */
 .pageactions > .btn.quiet:only-child { margin-left: calc(-1 * var(--s2)); }
 @media (max-width: 860px) { .pageactions > .btn.quiet:only-child { margin-left: 0; } }
+/* Pass 48: a day heading's own bottom border is the line above its first row, so that row draws none (it left a notch) */
+.rows > li.rday + li > .row { background-image: none; box-shadow: none; }
 
 </style>
 </head>
