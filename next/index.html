@@ -5625,9 +5625,10 @@ function reconDetail(account, id) {
           outItems.some((o) => o.later) ? { label: "Afterwards", cls: "c-st", cell: (o) => o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : "" } : null,
           { label: "Amount", num: true, cell: (o) => flow(o.amount) }].filter(Boolean), outItems, (o) => withEntry(o.voucher_no)),
         narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
+          // Line 2 holds the date and reference on the left and, under the amount, whether it reached the bank afterwards.
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
-            sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(", "),
-            amount: flow(o.amount) }; })))) : null,
+            sub: [shortDate(o.date, r.statement_end.slice(0, 4)), p.what].filter(Boolean).join(", "),
+            amount: flow(o.amount), flag: o.later ? h("span", { class: "rx" }, card ? "Posted later" : "Cleared later") : null }; })))) : null,
       r.cleared.length ? (() => {
         const signed = (t) => (card ? -t.amount : t.amount), net = r.cleared.reduce((n, t) => n + signed(t), 0);
         const sub = (t) => { const p = bankPayee(t); return p.what || (p.isCheck ? "Paper check" : t.booked_to ? shortAccount(t.booked_to) : ""); };
@@ -5643,10 +5644,12 @@ function reconDetail(account, id) {
           h("header", {}, h("h2", { id: "h-clr" }, "On this statement", h("span", { class: "count" }, String(r.cleared.length))),
             h("span", { class: "muted small" }, `From ${dollars(r.statement_balance - (card ? -net : net))} on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`)),
           box,
-          narrowOnly(shortTable({ columns: [
-            { label: card ? "Merchant" : "Payee", wide: true, cell: (t) => bankPayee(t).name },
-            { label: "", phoneSub: true, cell: (t) => [shortDate(t.date, r.statement_end.slice(0, 4)), sub(t)].filter(Boolean).join(", ") },
-            { label: "Amount", num: true, primary: true, cell: (t) => flow(signed(t)) }], rows: r.cleared }, 5, "line")),
+          // A phone shows the same rows as every bank list (avatar, name, date and detail), the first six, then all on a tap.
+          (() => { const pbox = h("div", { class: "narrow-only" });
+            const pdraw = (all) => pbox.replaceChildren(rowList((all ? r.cleared : r.cleared.slice(0, 6)).map((t) => ({ href: t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null,
+              lead: avatar(bankPayee(t).name), title: bankPayee(t).name, sub: [shortDate(t.date, r.statement_end.slice(0, 4)), sub(t)].filter(Boolean).join(", "), amount: flow(signed(t)) }))),
+              !all ? h("button", { class: "more-row", type: "button", onclick: () => pdraw(true) }, `Show all ${r.cleared.length} lines`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+            pdraw(r.cleared.length <= 8); return pbox; })(),
           h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(net)));
       })() : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
