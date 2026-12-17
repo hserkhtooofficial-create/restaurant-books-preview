@@ -3517,6 +3517,21 @@ a.card-link svg { transform: translateX(4px); }
   .trade-summary .trade-facts dd { font-weight: 500; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
+/* A top card's key ends in a row with its own padding; the status line under it keeps a smaller margin, so the space above
+   its hairline matches the space below it instead of reading as a gap. */
+.metric.hero > .hstrip:has(> .hs-key.rows) + .rtl { margin-top: 10px; }
+
+/* Roles on a phone: the count sits beside the role's name, and the description runs the full width under both, so it isn't
+   squeezed into the column left of a count that only has one line. */
+@media screen and (max-width: 860px) {
+  section[aria-labelledby="h-roles"] .rows .row { align-items: baseline; }
+  section[aria-labelledby="h-roles"] .rows .row > .rm { display: contents; }
+  section[aria-labelledby="h-roles"] .rows .row > :first-child { grid-row: 1 / span 2; align-self: center; }
+  section[aria-labelledby="h-roles"] .rows .row .rn { grid-column: 2; grid-row: 1; }
+  section[aria-labelledby="h-roles"] .rows .row .rs { grid-column: 2 / -1; grid-row: 2; }
+  section[aria-labelledby="h-roles"] .rows .row > .rv { grid-column: 3; grid-row: 1; }
+}
+
 </style>
 </head>
 <body>
@@ -6326,13 +6341,38 @@ function flowParts(rows, flip) {
 function accountActivity(code, which) {
   const { from, to, label } = reportPeriod(which || "month");
   frame("Account activity", "", (which || "month") === "month" ? true : spanOf(from, asOf(to)));
-  screen("the account", () => api("/api/activity", { company: state.company, account: code, from, to }), (r) => {
+  const monthly = (which || "month") === "month";
+  // A cost or income account on a computer also shows last month and the year so far beside this month, so its top card
+  // reads against something; those two come from the same activity list for their own dates.
+  const one = (f, t) => api("/api/activity", { company: state.company, account: code, from: f, to: t });
+  const ytdP = reportPeriod("ytd"), prevM = addMonths(state.month, -1);
+  screen("the account", () => !monthly || !/^[4-9]/.test(String(code)) ? one(from, to)
+    : Promise.all([one(from, to), one(monthRange(prevM).from, monthRange(prevM).to).catch(() => null), ytdP.from < from ? one(ytdP.from, ytdP.to).catch(() => null) : null])
+      .then(([r, prev, ytd]) => ({ ...r, prev, ytd: ytdP.from < from ? ytd : r })), (r) => {
     // The bank's name in brackets is a second line, so the title fits a phone: "Checking ••4821", then "Account 1010, First Mountain Bank".
     const bank = (String(r.title).match(/\(([^()]*?)\s*••\d+\)\s*$/) || [])[1];
     frame(shortAccount(r.title), bank ? `Account ${code}, ${bank}` : `Account ${code}`, (which || "month") === "month" ? true : spanOf(from, asOf(to)));
     const flip = r.credit_normal ? -1 : 1;
     const flow = /^[4-9]/.test(String(code));
     const debits = r.rows.reduce((s, x) => s + x.debit, 0), credits = r.rows.reduce((s, x) => s + x.credit, 0);
+    const net = (x) => x ? x.rows.reduce((s, y) => s + (y.debit - y.credit), 0) * flip : null;
+    const strip = flow ? flowParts(r.rows, flip) : null;
+    const facts = flow && !strip && r.rows.length ? (monthly ? (() => {
+      const full = ((Number(state.month.slice(0, 4)) - Number(ytdP.from.slice(0, 4))) * 12) + Number(state.month.slice(5, 7)) - Number(ytdP.from.slice(5, 7));
+      const ytd = net(r.ytd), done = ytd != null ? ytd - net(r) : null;
+      return heroFacts([
+        r.prev ? [`In ${MONTHS[Number(prevM.slice(5, 7)) - 1]}`, dollars(net(r.prev))] : null,
+        ytd != null ? [ytdP.label.replace(/ to date$/, " so far"), dollars(ytd)] : null,
+        full > 0 && done != null ? [`Average of ${full} full month${full === 1 ? "" : "s"}`, dollars(Math.round(done / full))] : null]);
+    })() : (() => {
+      const span = (Number(asOf(to).slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(asOf(to).slice(5, 7)) - Number(from.slice(5, 7)) + 1;
+      const amounts = r.rows.filter((x) => x.voucher_no).map((x) => (x.debit - x.credit) * flip);
+      const last = r.rows.filter((x) => x.date).map((x) => x.date).sort().pop();
+      return heroFacts([
+        span > 1 ? ["Monthly average", dollars(Math.round(net(r) / span))] : null,
+        amounts.length ? ["Largest entry", dollars(Math.max(...amounts))] : null,
+        last ? ["Last entry", shortDate(last)] : null]);
+    })()) : null;
     return [
       backTo(null, "Back"),
       // The top-card pattern: the balance (or the period's total) on the left, how many entries on the right, and one strip of
@@ -6340,7 +6380,7 @@ function accountActivity(code, which) {
       ((added, taken) => h("div", { class: "metrics" }, metric(flow ? `Total, ${label || spanOf(from, asOf(to))}` : `Balance on ${shortDate(asOf(to))}`,
         flow ? (debits - credits) * flip : r.carried_forward * flip, r.rows.length ? null : "No entries in this period", "hero", null, null, {
           side: r.rows.length ? [String(r.rows.length), r.rows.length === 1 ? "entry" : "entries"] : null,
-          below: flow ? flowParts(r.rows, flip) : (added || taken) ? partsStrip([
+          below: flow ? strip || facts : (added || taken) ? partsStrip([
             flow ? null : { title: `On ${shortDate(dayBefore(from))}`, amount: r.brought_forward * flip, tone: "t-m1" },
             { title: r.credit_normal ? "Added (credits)" : "Added (debits)", amount: added, tone: "t-m0" },
             { title: "Taken off", amount: -taken },
