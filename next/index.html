@@ -3459,6 +3459,11 @@ a.card-link svg { transform: translateX(4px); }
 @media (max-width: 860px) { .pageactions > .btn.quiet:only-child { margin-left: 0; } }
 /* Pass 48: a day heading's own bottom border is the line above its first row, so that row draws none (it left a notch) */
 .rows > li.rday + li > .row { background-image: none; box-shadow: none; }
+/* Pass 48: the side list of invoices or bills is wide enough for a long name on one line (Aurora Chamber of Commerce wrapped) */
+@media screen and (min-width: 1120px) {
+  .trade-workspace { grid-template-columns: minmax(290px, 1fr) minmax(0, 1.65fr); }
+  .trade-pane-party { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
 
 </style>
 </head>
