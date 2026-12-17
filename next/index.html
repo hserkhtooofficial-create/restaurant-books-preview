@@ -3604,16 +3604,17 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > :not(.k, .vrow, .n, .hero-facts) { grid-column: 1 / -1; }
 }
 
-/* Pass 60, wide screen: an account's bank lines are one line each. The payee keeps its whole name at its own width, the
-   detail takes what is left and only shortens with "…" when a line is longer than the card, and the date column is no
-   wider than "Dec 10". */
+/* Pass 60, wide screen: an account's bank lines are one line each. The payee column fits the longest usual name whole,
+   the date and amount columns are no wider than "Dec 10" and "−$2,098.73" need, and the grey detail takes what is left
+   a step smaller, shortening with "…" only when a bank memo is longer than the card. */
 @media screen and (min-width: 1200px) {
-  .acct-split > section:last-child :is(th, td):first-child { width: 76px; }
-  .acct-split > section:last-child table.ledger :is(th, td).c-what { width: 40%; white-space: nowrap; }
-  .acct-split > section:last-child table.ledger :is(th, td):last-child { width: 112px; }
+  .acct-split > section:last-child table.ledger :is(th, td):first-child { width: 80px; padding-right: 8px; }
+  .acct-split > section:last-child table.ledger :is(th, td).c-what { width: 39%; white-space: nowrap; }
+  .acct-split > section:last-child table.ledger :is(th, td):last-child { width: 112px; padding-left: 8px; }
   .acct-split table.ledger :is(th, td).c-acc { white-space: nowrap; }
+  .acct-split table.ledger td.c-acc { font-size: 0.8125rem; }
   .acct-split table.ledger td.c-acc .acc1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acct-split table.ledger td.c-acc .cellflag { flex-wrap: nowrap; min-width: 0; }
+  .acct-split table.ledger td.c-acc .cellflag { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
   .acct-split table.ledger td.c-acc .cellflag > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 }
 
