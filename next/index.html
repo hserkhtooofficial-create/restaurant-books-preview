@@ -3583,6 +3583,27 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   .ledger-card table.ledger td.c-fill .cw2-top > .badge { flex: none; }
 }
 
+/* Pass 59, wide screen: a top card whose second half is a row of facts (no strip) put two figures in the left half and
+   left the right half empty above that row. Like the strip cards, the facts now stand in the right half as a short
+   list, label on the left and figure on the right, so the card reads as two filled columns. */
+@media screen and (min-width: 1200px) {
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: var(--s6);
+  }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > :is(.k, .vrow, .n) { grid-column: 1; }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > .hero-facts {
+    grid-column: 2; grid-row: 1 / span 3; align-self: center; display: block; margin: 0; padding: 0 0 0 var(--s6);
+    border-top: 0; border-inline-start: 1px solid var(--divider);
+  }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > .hero-facts > div {
+    display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 9px 0;
+  }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > .hero-facts > div + div { border-top: 1px solid var(--divider); }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > .hero-facts dt { margin: 0; font-size: var(--f-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > .hero-facts dd { flex: none; font-variant-numeric: tabular-nums; }
+  main > .metrics > .metric.hero:only-child:not(.ov):has(> .hero-facts):not(:has(> .hstrip, > .hchart, > .rtl-strip)) > :not(.k, .vrow, .n, .hero-facts) { grid-column: 1 / -1; }
+}
+
 </style>
 </head>
 <body>
