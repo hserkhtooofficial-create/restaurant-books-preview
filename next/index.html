@@ -7463,7 +7463,13 @@ function trade(route) {
     const owedLabel = partyName ? (t.party === "customer" ? "Owes you" : "You owe them") : t.owed;
     const paidOn = docs.filter((d) => d.status !== "void" && d.paid > 0).length;
     const summary = h("div", { class: "metrics" },
-      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "warn"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`], below: agingStrip(live, asOf(to)),
+      metric(owedLabel, owed, null, "hero", null, null, { side: late.length ? [`${late.length} of ${openN}`, `${t.one}s past due`, "warn"] : [String(openN), `open ${t.one}${openN === 1 ? "" : "s"}`],
+        // When everything open falls in one due-date group the strip would be one bar, so a computer's wide card says when
+        // the next one is due and since when one has been open instead of ending in empty space.
+        below: agingStrip(live, asOf(to)) || ((open) => open.length ? heroFacts([
+          ["Next due", ((d) => d ? shortDate(d, state.month.slice(0, 4)) : "No date")(open.map((d) => d.due_on).filter(Boolean).sort()[0])],
+          ["Open since", shortDate(open.map((d) => d.issued_on).sort()[0], state.month.slice(0, 4))]]) : null)(
+          live.filter((d) => d.owed > 0 && d.status !== "void")),
         // The amounts are in the key; the line says how far behind the oldest one is.
         foot: owed > 0 ? h("div", { class: "rtl" }, ((days) => statusLine(!days, days ? `The oldest is ${days} day${days === 1 ? "" : "s"} past due` : "None of it is past due"))(
           late.reduce((n, d) => Math.max(n, d.due_on ? daysBetween(d.due_on, asOf(to)) : 0), 0))) : null }),
