@@ -3560,7 +3560,7 @@ a.card-link svg { transform: translateX(4px); }
   .ledger-card table.ledger td.c-what { min-width: 330px; }
 }
 /* A draft's pill sits on the description's line, after its words. */
-.cw2-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.cw2-top { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; }
 .cw2-top > .clip { min-width: 0; }
 .cw2-top > .badge { flex: none; }
 table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4894,7 +4894,10 @@ function touched(list, keep = 2) {
   // A bank or card account leads, since the signed amount beside the entry is that account's money in or out.
   const all = String(list || "").split(" · ").filter(Boolean).map(shortAccount);
   const names = all.filter((n) => n.includes("••")).concat(all.filter((n) => !n.includes("••")));
-  return names.length <= keep ? names.join(", ") : `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
+  if (names.length <= keep) return names.join(", ");
+  // Two long names would push the line past a column's width: the second folds into the count instead.
+  while (keep > 1 && names.slice(0, keep).join(", ").length > 40) keep -= 1;
+  return `${names.slice(0, keep).join(", ")}, ${names.length - keep} more`;
 }
 /** An entry's figure in a list: what it moved in or out of its bank or card account, as that statement shows it, or else
     the entry's total. A payout net of fees shows what reached the bank, not the sales before the fees. */
@@ -4942,7 +4945,7 @@ function transactions(route) {
           { label: "Date", cls: "c-date", cell: (v, i) => i && rowsShown[i - 1].date === v.date ? "" : shortDate(v.date, state.month.slice(0, 4)) },
           // On a narrower computer the accounts sit under the description, so each entry keeps two even lines and the amount its room.
           { label: "Description", cls: "c-what c-fill", cell: (v) => h("span", { class: "cellwho" }, originTile(v.origin), h("span", { class: "cw2" }, h("span", { class: "cw2-top" }, h("span", { class: "clip", title: v.narration || null }, (v.narration || "(no description)").replace(/ #\d+\b.*$/, "")), entryState(v)), h("span", { class: "cw2-sub mid-acc" }, touched(v.accounts).replace(/ ••/g, "\u00a0••")))) },
-          { label: "Accounts", cls: "c-acc", cell: (v) => touched(v.accounts).replace(/ ••/g, "\u00a0••") },
+          { label: "Accounts", cls: "c-acc", cell: (v) => h("span", { title: String(v.accounts || "").split(" · ").filter(Boolean).map(shortAccount).join(", ") }, touched(v.accounts).replace(/ ••/g, "\u00a0••")) },
           // A draft says so beside its description: a Status column would stand empty on nearly every row.
           { label: "Amount", num: true, cell: (v) => entryAmount(v) }].filter(Boolean), rowsShown, (v) => withEntry(v.no),
           (v, i) => i && rowsShown[i - 1].date !== v.date ? "day-start" : null),
