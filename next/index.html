@@ -3454,6 +3454,10 @@ a.card-link svg { transform: translateX(4px); }
 .rtl-status.info .rtl-ic { background: var(--divider); }
 .rtl-status.info .rtl-ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #64748b); }
 
+/* Pass 48: a page's quiet closing action (Reopen statement) starts on the cards' left edge, not its padding's. */
+.pageactions > .btn.quiet:only-child { margin-left: calc(-1 * var(--s2)); }
+@media (max-width: 860px) { .pageactions > .btn.quiet:only-child { margin-left: 0; } }
+
 </style>
 </head>
 <body>
@@ -5536,7 +5540,13 @@ function statements(list, accounts, one, acts) {
 
 function reconDetail(account, id) {
   frame("Statement", "", false);
-  screen("the reconciliation", () => api("/api/recon", { company: state.company, id }), (r) => {
+  screen("the reconciliation", async () => {
+    const r = await api("/api/recon", { company: state.company, id });
+    // A finished statement lists what cleared on it, as a reconciliation report does: the bank's lines for the statement's month.
+    r.cleared = r.status === "complete" ? (await api("/api/bank/txns", { company: state.company, account, from: r.statement_end.slice(0, 8) + "01", to: r.statement_end })
+      .catch(() => [])).filter((t) => t.status === "posted" && t.kind === "activity") : [];
+    return r;
+  }, (r) => {
     const done = r.status === "complete";
     // A short title ("December statement") leaves the business chip room; the date and year are in the headline below.
     frame(`${MONTHS[Number(r.statement_end.slice(5, 7)) - 1]} statement`, `${shortAccount(r.account_title || r.account)}, ${done ? "reconciled" : "in progress"}`, false);
@@ -5617,7 +5627,28 @@ function reconDetail(account, id) {
         narrowOnly(rowList(outItems.map((o) => { const p = bankPayee({ booked_as: o.narration, description: o.narration });
           return { href: withEntry(o.voucher_no), lead: avatar(p.name), title: p.name,
             sub: [p.what, shortDate(o.date, r.statement_end.slice(0, 4)), o.later ? (card ? "posted later" : "cleared later") : ""].filter(Boolean).join(", "),
-            amount: flow(o.amount) }; })))) : null),
+            amount: flow(o.amount) }; })))) : null,
+      r.cleared.length ? (() => {
+        const signed = (t) => (card ? -t.amount : t.amount), net = r.cleared.reduce((n, t) => n + signed(t), 0);
+        const sub = (t) => { const p = bankPayee(t); return p.what || (p.isCheck ? "Paper check" : t.booked_to ? shortAccount(t.booked_to) : ""); };
+        const box = h("div", { class: "wide-only" });
+        const draw = (all) => box.replaceChildren(deskTable([
+          { label: "Date", cls: "c-date", cell: (t) => shortDate(t.date, r.statement_end.slice(0, 4)) },
+          { label: card ? "Merchant" : "Payee", cls: "c-what", cell: (t) => h("span", { class: "cellwho" }, avatar(bankPayee(t).name), h("span", { class: "clip" }, bankPayee(t).name)) },
+          { label: "Detail", cls: "c-acc", cell: (t) => h("span", { class: "muted" }, sub(t)) },
+          { label: "Amount", num: true, cell: (t) => flow(signed(t)) }], all ? r.cleared : r.cleared.slice(0, 8), (t) => t.vouchers ? withEntry(t.vouchers.split(",")[0]) : null),
+          !all && r.cleared.length > 10 ? h("button", { class: "more-row", type: "button", onclick: () => draw(true) }, `Show all ${r.cleared.length} lines`, h("span", { class: "arrow", "aria-hidden": "true" }, icon("M6 9l6 6 6-6"))) : "");
+        draw(r.cleared.length <= 10);
+        return h("section", { class: "card", "aria-labelledby": "h-clr" },
+          h("header", {}, h("h2", { id: "h-clr" }, "On this statement", h("span", { class: "count" }, String(r.cleared.length))),
+            h("span", { class: "muted small" }, `From ${dollars(r.statement_balance - (card ? -net : net))} on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`)),
+          box,
+          narrowOnly(shortTable({ columns: [
+            { label: card ? "Merchant" : "Payee", wide: true, cell: (t) => bankPayee(t).name },
+            { label: "", phoneSub: true, cell: (t) => [shortDate(t.date, r.statement_end.slice(0, 4)), sub(t)].filter(Boolean).join(", ") },
+            { label: "Amount", num: true, primary: true, cell: (t) => flow(signed(t)) }], rows: r.cleared }, 5, "line")),
+          h("div", { class: "rowfoot" }, h("span", {}, card ? "Payments less charges" : "Deposits less withdrawals"), flow(net)));
+      })() : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
       r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" + (r.difference ? " narrow-only" : "") }, h("header", {}, h("h2", {}, "How the balances tie")),
