@@ -5626,8 +5626,8 @@ function reconDetail(account, id) {
   screen("the reconciliation", async () => {
     const r = await api("/api/recon", { company: state.company, id });
     // A finished statement lists what cleared on it, as a reconciliation report does: the bank's lines for the statement's month.
-    r.cleared = r.status === "complete" ? (await api("/api/bank/txns", { company: state.company, account, from: r.statement_end.slice(0, 8) + "01", to: r.statement_end })
-      .catch(() => [])).filter((t) => t.status === "posted" && t.kind === "activity") : [];
+    r.cleared = (await api("/api/bank/txns", { company: state.company, account, from: r.statement_end.slice(0, 8) + "01", to: r.statement_end })
+      .catch(() => [])).filter((t) => t.status === "posted" && t.kind === "activity");
     return r;
   }, (r) => {
     const done = r.status === "complete";
@@ -5662,6 +5662,17 @@ function reconDetail(account, id) {
               outIn ? [card ? "Charges not yet posted" : "Deposits not yet at the bank", h("span", { class: "num" }, "−" + dollars(outIn))] : null,
               outOut ? [card ? "Payments not yet posted" : "Checks not yet cleared", h("span", { class: "num" }, "+" + dollars(outOut))] : null,
               ["Books, adjusted", h("span", { class: "num" }, dollars(r.adjusted_ledger_balance))]])
+              : !outIn && !outOut ? (() => {
+                // Books and statement agree with nothing in transit: the card shows how the month moved instead of the same
+                // balance three times. Opening balance, what came in and what went out.
+                const sg = (t) => (card ? -t.amount : t.amount);
+                const plus = r.cleared.filter((t) => sg(t) > 0).reduce((n, t) => n + sg(t), 0), minus = -r.cleared.filter((t) => sg(t) < 0).reduce((n, t) => n + sg(t), 0);
+                const open = card ? r.statement_balance + plus - minus : r.statement_balance - plus + minus;
+                return r.cleared.length ? heroFacts([
+                  [`Balance on ${shortDate(dayBefore(r.statement_end.slice(0, 8) + "01"), r.statement_end.slice(0, 4))}`, h("span", { class: "num" }, dollars(open))],
+                  [card ? "Charges" : "Deposits", h("span", { class: "num" }, dollars(card ? minus : plus))],
+                  [card ? "Payments" : "Withdrawals", h("span", { class: "num" }, dollars(card ? plus : minus))],
+                  ["Lines this month", String(r.cleared.length)]]) : null; })()
               : partsStrip([
               { title: "Balance in the books", amount: r.ledger_balance, tone: "t-m0" },
               { title: card ? "Payments not yet posted" : "Checks not yet cleared", amount: outOut, tone: "t-m1" },
@@ -5742,7 +5753,7 @@ function reconDetail(account, id) {
       })() : null),
       // Once the two agree, the top card's strip is the tie (books, what wasn't at the bank, the statement); the worked tie
       // is for a statement still being matched.
-      r.difference === 0 && r.ledger_balance > 0 && outOut > 0 ? null : h("section", { class: "card" + (r.difference ? " narrow-only" : "") }, h("header", {}, h("h2", {}, "How the balances tie")),
+      r.difference === 0 && ((r.ledger_balance > 0 && outOut > 0) || (!outIn && !outOut)) ? null : h("section", { class: "card" + (r.difference ? " narrow-only" : "") }, h("header", {}, h("h2", {}, "How the balances tie")),
         h("div", { class: "pad" }, h("dl", { class: "kv tie" },
           h("dt", {}, "Balance in the books"), h("dd", { class: "num" }, dollars(r.ledger_balance)),
           // Outstanding items as they sit in the books (a check written is negative, a deposit on its way positive);
