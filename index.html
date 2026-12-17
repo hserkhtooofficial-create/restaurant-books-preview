@@ -3652,6 +3652,14 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
 .howcard > header + .how { border-top: 1px solid var(--line); padding-top: var(--s4); }
 .how-t { font-weight: 500; }
 
+/* A report group with no lines of its own (no equipment bought this month) shows its total straight under the group's name, with no heavy rule between them, since there is nothing above it to add up. */
+tr.section + tr.total td { border-top: 0; }
+
+/* A folded breakdown's toggle sits midway between the bar above and the status line below: its tap height reaches into the foot's own top padding while the key is closed. */
+@media screen and (max-width: 680px) {
+  .hstrip.folds .hs-toggle[aria-expanded="false"] { margin-bottom: calc(-1 * var(--s2)); }
+}
+
 </style>
 </head>
 <body>
