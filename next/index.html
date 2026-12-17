@@ -3450,6 +3450,10 @@ a.card-link svg { transform: translateX(4px); }
   .acct-split table.ledger td.c-acc { font-size: 0.875rem; }
 }
 
+/* Pass 48: a plain fact in a headline card's foot line takes a neutral dot, so it reads as information, not a warning. */
+.rtl-status.info .rtl-ic { background: var(--divider); }
+.rtl-status.info .rtl-ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #64748b); }
+
 </style>
 </head>
 <body>
@@ -5467,7 +5471,8 @@ function bankStanding(bank, to) {
 /** One line of status: a green tick when all is well, an amber dot when something waits, the words beside it, and a
     chevron when it opens the place to act. */
 function statusLine(ok, text, href) {
-  return h(href ? "a" : "div", { class: "rtl-status " + (ok ? "ok" : "warn"), href: href || null },
+  // ok null is a plain fact for the foot of a headline card (a neutral dot): nothing to fix and nothing finished.
+  return h(href ? "a" : "div", { class: "rtl-status " + (ok == null ? "info" : ok ? "ok" : "warn"), href: href || null },
     h("span", { class: "rtl-ic", "aria-hidden": "true" }, ok ? icon(TICK_PATH) : h("i")), h("span", {}, text),
     href ? h("span", { class: "rtl-go", "aria-hidden": "true" }, icon(CHEVRON)) : null);
 }
@@ -7063,14 +7068,16 @@ function sales(route) {
     const sum = (k) => chs.reduce((s, c) => s + c[k], 0);
     // Sales that didn't come through a channel (an invoiced catering job, say) are in the month's total but not here; say so.
     const outside = ov ? ov.revenue - sum("net_sales") : 0;
-    const heroNote = outside > 0 ? `Plus ${dollars(outside)} invoiced, for ${dollars(ov.revenue)} in all` : chs.length < 2 ? "After discounts and refunds" : null;
+    // Sales from outside the channels go in the card's foot line, where every headline card keeps its one closing fact.
+    const heroFoot = outside > 0 ? h("div", { class: "rtl" }, statusLine(null, `Plus ${dollars(outside)} invoiced, for ${dollars(ov.revenue)} in all sales`)) : null;
+    const heroNote = !heroFoot && chs.length < 2 ? "After discounts and refunds" : null;
     return [
       chs.length ? h("div", { class: "metrics" },
         // Sales on the left, the share kept in fees on the right, and each channel's share under them. The channels' own
         // amounts are in their list below, so the key gives shares only.
         metric("Sales through channels", sum("net_sales"), heroNote, "hero", null, null,
           { side: sum("net_sales") > 0 && sum("costs") > 0 ? [`${(Math.round((sum("costs") * 1000) / sum("net_sales")) / 10).toFixed(1)}%`, "kept in fees"] : null,
-            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }) })) : null,
+            below: partsStrip(chs.map((c) => ({ title: c.title, amount: c.net_sales, tone: channelTone(c.id) })), { label: "Sales by channel" }), foot: heroFoot })) : null,
       // Where the month's channel money went: fees kept, paid to the bank, and still held. The list below splits the last by channel.
       chs.length ? stats([["Fees", sum("costs"), "Kept by the services"], ["Paid out", sum("paid_out"), "To your bank, with tax and tips"],
         sum("holding") ? ["Waiting to pay out", sum("holding"), asOf(to) < to ? "Held by the services today" : "Held at month end"] : null]) : null,
