@@ -3532,6 +3532,13 @@ a.card-link svg { transform: translateX(4px); }
   section[aria-labelledby="h-roles"] .rows .row > .rv { grid-column: 3; grid-row: 1; }
 }
 
+/* Pass 51: the side list ends where the document ends, so neither column leaves empty space below it */
+@media screen and (min-width: 1120px) {
+  .trade-workspace { align-items: stretch; }
+  .trade-pane { contain: size; align-self: stretch; min-height: min(440px, calc(100dvh - 2 * var(--s4))); }
+  .trade-workspace > .trade-detail { align-self: start; }
+}
+
 </style>
 </head>
 <body>
