@@ -3565,6 +3565,11 @@ a.card-link svg { transform: translateX(4px); }
 .cw2-top > .badge { flex: none; }
 table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ledger-card table.ledger .cw2-top > .clip { white-space: normal; overflow: visible; }
+/* Pass 56: on a computer every list in a card is ruled like the card's header and its tables, edge to edge, so one card never
+   mixes full-width lines above with lines that start 20px in below. The phone keeps its inset lines. */
+@media screen and (min-width: 861px) {
+  .rows > li + li:not(.rday) > .row { background-size: 100% 1px; }
+}
 
 </style>
 </head>
