@@ -3610,7 +3610,8 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
 @media screen and (min-width: 1200px) {
   .acct-split > section:last-child table.ledger :is(th, td):first-child { width: 80px; padding-right: 8px; }
   .acct-split > section:last-child table.ledger :is(th, td).c-what { width: 39%; white-space: nowrap; }
-  .acct-split > section:last-child table.ledger :is(th, td):last-child { width: 112px; padding-left: 8px; }
+  .acct-split { grid-template-columns: minmax(300px, 328px) minmax(0, 1fr); }
+  .acct-split > section:last-child table.ledger :is(th, td):last-child { width: 124px; padding-left: 8px; }
   .acct-split table.ledger :is(th, td).c-acc { white-space: nowrap; }
   .acct-split table.ledger td.c-acc { font-size: 0.8125rem; }
   .acct-split table.ledger td.c-acc .acc1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
