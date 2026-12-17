@@ -3631,6 +3631,9 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows > li + li { border-top: 1px solid var(--divider); }
   :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows .hk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
+/* Month strips use the same key marks and warning colour as every other top card: round dots, and the bar orange for a month waiting to close. */
+.rtl-sw { width: 8px; height: 8px; border-radius: 50%; }
+.close-strip .started .rtl-bar, .close-key .started .rtl-sw { background: #f79009; box-shadow: none; }
 
 </style>
 </head>
