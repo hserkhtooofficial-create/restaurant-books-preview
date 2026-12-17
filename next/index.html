@@ -3486,6 +3486,12 @@ a.card-link svg { transform: translateX(4px); }
 .acct-sum .as-strip > * { margin: 0; }
 .acct-sum .as-foot { padding: 12px var(--s6); border-top: 1px solid var(--divider); }
 .acct-sum .as-v::before { content: "$"; margin-right: 1px; }
+/* On the account card the key reads across the card in one line, under the bar, instead of rows stretched across it. */
+.acct-sum .as-strip .hs-key.rows { display: flex; flex-wrap: wrap; gap: 6px var(--s7); margin-top: var(--s3); }
+.acct-sum .as-strip .hs-key.rows li { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; border: 0; grid-column: auto; }
+.acct-sum .as-strip .hs-key.rows .hk { padding-block: 0; white-space: nowrap; }
+.acct-sum .as-strip .hs-key.rows .hp, .acct-sum .as-strip .hs-key.rows .hv { min-width: 0; text-align: left; }
+.acct-sum .as-strip .hs-key.rows .hp { order: 3; }
 
 </style>
 </head>
