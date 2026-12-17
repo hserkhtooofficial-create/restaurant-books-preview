@@ -3619,6 +3619,19 @@ table.ledger .cw2-top > .clip { overflow: hidden; text-overflow: ellipsis; white
   .acct-split table.ledger td.c-acc .cellflag > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 }
 
+/* Pass 61, wide screen: a top card whose key has three lines follows the same standard as one with two. The figure sits
+   on the left and the strip with its three lines stacked on the right, so the top right of the card is no longer empty. */
+@media screen and (min-width: 1200px) {
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: var(--s6); }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > :is(.k, .vrow, .n) { grid-column: 1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin-top: 0; padding-inline-start: var(--s6); border-inline-start: 1px solid var(--divider); }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > :not(.k, .vrow, .n, .hstrip) { grid-column: 1 / -1; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows { grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 8px; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows > li, :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows > li:nth-child(even), :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows > li:nth-child(3) { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows > li + li { border-top: 1px solid var(--divider); }
+  :is(main > .metrics, .card.year .year-hero) > .metric.hero:not(.ov):has(> .hstrip):not(:has(> .hchart)):has(> .hstrip .hs-key > li:nth-child(3)):not(:has(> .hstrip .hs-key > li:nth-child(4))) > .hstrip .hs-key.rows .hk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+
 </style>
 </head>
 <body>
